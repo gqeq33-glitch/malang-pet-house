@@ -680,15 +680,16 @@ function star(cx, cy, R, r, n = 5) {
    ========================================================= */
 const SPECIES = {
   bear: {
-    name: '포근이', kind: '곰 선생님', color: '#D9A066', bg: '#FFF1DC', fav: 'apple',
+    name: '포근이', kind: '곰 선생님', color: '#F2BE85', bg: '#FFF1DC', fav: 'apple',
     hatTop: 68, eye: 122, mouth: 145,
     desc: '따뜻하고 믿음직한 영어 선생님이에요. 동그란 안경을 쓰고 차근차근 알려 줘요.',
     draw() {
-      const f = '#D9A066';
+      // 3D 말랑 베어(GLB)와 같은 크림색 털·복숭아색 귀·배의 하트 + 곰 선생님의 동그란 파란 안경
+      const f = '#FFDCB0';
       return {
-        back: ol('<circle cx="58" cy="76" r="20"/><circle cx="142" cy="76" r="20"/>', f) + '<circle cx="58" cy="77" r="10" fill="#F4CFA0"/><circle cx="142" cy="77" r="10" fill="#F4CFA0"/>',
-        body: ol('<ellipse cx="100" cy="128" rx="62" ry="55"/>', f) + '<ellipse cx="100" cy="164" rx="34" ry="18" fill="#FBE6C8"/><ellipse cx="100" cy="142" rx="24" ry="18" fill="#FBE6C8"/>' + `<ellipse cx="100" cy="135" rx="7" ry="5" fill="${INK}"/>`,
-        front: `<g fill="none" stroke="#4A7FD6" stroke-width="3.5"><circle cx="78" cy="122" r="16"/><circle cx="122" cy="122" r="16"/><path d="M94 120 Q100 116 106 120"/></g>` + ol('<ellipse cx="80" cy="181" rx="13" ry="7"/><ellipse cx="120" cy="181" rx="13" ry="7"/>', '#B57E48', 6)
+        back: ol('<circle cx="58" cy="76" r="20"/><circle cx="142" cy="76" r="20"/>', f) + '<circle cx="58" cy="77" r="10" fill="#F7B3A3"/><circle cx="142" cy="77" r="10" fill="#F7B3A3"/>',
+        body: ol('<ellipse cx="100" cy="128" rx="62" ry="55"/>', f) + '<ellipse cx="100" cy="142" rx="24" ry="18" fill="#FFF3E3"/>' + `<ellipse cx="100" cy="135" rx="7" ry="5" fill="${INK}"/>` + '<path d="M100 179 C86 170 84 158 93 156 C96.5 155 99 157.5 100 160 C101 157.5 103.5 155 107 156 C116 158 114 170 100 179Z" fill="#FFFFFF" opacity=".92"/>',
+        front: `<g fill="none" stroke="#4A7FD6" stroke-width="3.5"><circle cx="78" cy="122" r="16"/><circle cx="122" cy="122" r="16"/><path d="M94 120 Q100 116 106 120"/></g>` + ol('<ellipse cx="80" cy="181" rx="13" ry="7"/><ellipse cx="120" cy="181" rx="13" ry="7"/>', '#F2B79A', 6)
       };
     }
   },
@@ -1501,7 +1502,7 @@ const World = (() => {
     tennis: { c: '#BFEFD9', t: '#FFFFFF', skirt: true }
   };
   const PET3 = {
-    bear:     { body: '#D9A066', R: .6, cy: 1.02, hat: 1.68, accent: '#75CFFF', twoBody: true, eye: { w: 1.08, h: 1.12, x: .24 } },
+    bear:     { body: '#FFDCB0', R: .6, cy: 1.02, hat: 1.68, accent: '#75CFFF', twoBody: true, eye: { w: 1.08, h: 1.12, x: .24 } },
     kitten: { body: '#FFCF93', R: .6, cy: 1.02, hat: 1.66, accent: '#FF8FA3', twoBody: true, eye: { w: 1.1, h: 1.12 }, iris: '#B9792A', hand: '#FFF6E9' },
     puppy:  { body: '#FFE7C4', R: .6, cy: 1.02, hat: 1.7, accent: '#7EC8F2', twoBody: true, eye: { w: 1.16, h: 1.16 }, iris: '#6E4330' },
     otter:  { body: '#B98A62', R: .6, cy: 0.98, hat: 1.5,  accent: '#7ED9C3', twoBody: true, headW: 1.2, headH: .78, longBody: true },
@@ -1716,6 +1717,22 @@ const World = (() => {
     pt.legL = n('MB_legL'); pt.legR = n('MB_legR'); pt.footL = pt.legL; pt.footR = pt.legR; pt.footBase = pt.legL.position.y;
     pt.armL = n('MB_armL'); pt.armR = n('MB_armR'); pt.earL = n('MB_earL'); pt.earR = n('MB_earR'); pt.earBase = 0; pt.tail = n('MB_tail');
     pt.mbFace = { eye: 'open', shown: '', mouthK: '', eyeL: n('MB_eyeL').material, eyeR: n('MB_eyeR').material, mouth: n('MB_mouth').material };
+    // 곰 선생님의 동그란 파란 안경 (2D 그림·시작 화면 설명과 같은 모습). 모델 파일은 그대로 두고, 두 눈 자리를 재서 머리 뼈에 붙인다 → 애니메이션을 그대로 따라간다
+    const skull = n('MB_skull');
+    if (skull) {
+      g.updateMatrixWorld(true);
+      const ws = skull.getWorldScale(new T.Vector3()).x || 1, gm = new T.MeshStandardMaterial({ color: '#4F86E8', roughness: .35, metalness: .05 }); own.push(gm);
+      const geos = [], ctr = [];
+      for (const k of ['MB_eyeL', 'MB_eyeR']) {
+        const box = new T.Box3().setFromObject(n(k)), c = skull.worldToLocal(box.getCenter(new T.Vector3())), sz = box.getSize(new T.Vector3());
+        const r = Math.max(sz.x, sz.y) / ws * .58, tg = new T.TorusGeometry(r, r * .11, 8, 28); geos.push(tg);
+        const ring = new T.Mesh(tg, gm); ring.position.copy(c).add(c.clone().normalize().multiplyScalar(r * .35));
+        ring.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), c.clone().normalize()); skull.add(ring); ctr.push({ p: ring.position, r });
+      }
+      const [A, B] = ctr, mid = A.p.clone().add(B.p).multiplyScalar(.5), gap = A.p.distanceTo(B.p) - A.r - B.r;
+      if (gap > 0) { const bg = new T.CylinderGeometry(A.r * .11, A.r * .11, gap, 6); geos.push(bg); const br = new T.Mesh(bg, gm); br.position.copy(mid); br.rotation.z = Math.PI / 2; skull.add(br); }
+      const before = pt.dispose; pt.dispose = () => { geos.forEach(x => x.dispose()); before && before(); };
+    }
     if (cloth) { const sh = new T.Mesh(SPH, new T.MeshStandardMaterial({ color: cloth.c, roughness: .6, emissive: cloth.c, emissiveIntensity: .15 })); own.push(sh.material); sh.position.set(0, .7, 0); sh.scale.set(.62, .61, .58); sh.castShadow = true; n('MB_body').add(sh); }
     // 깜빡임: 게임이 eyesOpen 크기를 줄이는 순간 눈 그림을 감은 눈으로 바꾼다
     n('MB_skull').onBeforeRender = () => {
@@ -2031,14 +2048,15 @@ const World = (() => {
     if (nb) glbBearInto(pt, body, tint, cloth);
     else if (spId === 'bear') {
       pt.earL = pivot(-.42, cy + .42, -.03); pt.earR = pivot(.42, cy + .42, -.03); pt.earBase = .1;
-      for (const e of [pt.earL, pt.earR]) { add(bc, 0, .08, 0, .19, .19, .11, e, 1.1); add('#F4CFA0', 0, .08, .08, .1, .1, .03, e, 0); }
-      add('#FBE6C8', 0, cy - .22, zAt(0, cy - .22) - .14, .3, .21, .2, body, 0);
+      // 저사양 곰도 기본 3D 말랑 베어와 같은 크림색·복숭아색 귀 (안경은 그대로)
+      for (const e of [pt.earL, pt.earR]) { add(bc, 0, .08, 0, .19, .19, .11, e, 1.1); add('#F7B3A3', 0, .08, .08, .1, .1, .03, e, 0); }
+      add('#FFF3E3', 0, cy - .22, zAt(0, cy - .22) - .14, .3, .21, .2, body, 0);
       add(INK, 0, cy - .13, zAt(0, cy - .13) + .025, .07, .05, .03, body, 0);
       add('#FFFFFF', -.02, cy - .115, zAt(0, cy - .13) + .055, .016, .011, .006, body, 0);
-      add('#FBE6C8', 0, .44, .24, .22, .28, .12, body, 0);
+      add('#FFFFFF', 0, .44, .24, .22, .28, .12, body, 0);
       pt.tail = pivot(0, .34, -.3);
       add(bc, 0, 0, 0, .1, .1, .1, pt.tail, 1.08);
-      feet('#B57E48');
+      feet('#F2B79A');
     } else if (spId === 'kitten') {
       pt.earL = pivot(-.36, cy + .42, -.04); pt.earR = pivot(.36, cy + .42, -.04); pt.earBase = .2;
       for (const [e, sd] of [[pt.earL, 1], [pt.earR, -1]]) { add(bc, 0, .13, 0, .2, .32, .1, e, 1.1, CONE); add('#FFB6C6', 0, .11, .06, .11, .2, .03, e, 0, CONE); e.rotation.z = sd * .2; }
@@ -6585,7 +6603,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
-  { v: '4.7', date: '11월 27일', items: ['🍯 빵집 영어 주문! 토실 아저씨에게 "I’d like a bun, please."로 꿀빵을 주문해서 광장의 솜솜에게 배달해요 (힌트·듣기 있음)', '💞 마을 친구와 친해지면 새 친구 → 친구 → 단짝! 단계마다 스티커와 가구 선물, 새 인사말', '⏭️ 친구와 이야기할 때 "건너뛰기"로 바로 끝낼 수 있어요', '🐲 꼬미의 가방끈이 얼굴을 가리지 않게, 말풍선은 머리 위로'] },
+  { v: '4.7', date: '11월 27일', items: ['🍯 빵집 영어 주문! 토실 아저씨에게 "I’d like a bun, please."로 꿀빵을 주문해서 광장의 솜솜에게 배달해요 (힌트·듣기 있음)', '💞 마을 친구와 친해지면 새 친구 → 친구 → 단짝! 단계마다 스티커와 가구 선물, 새 인사말', '⏭️ 친구와 이야기할 때 "건너뛰기"로 바로 끝낼 수 있어요', '🐲 꼬미의 가방끈이 얼굴을 가리지 않게, 말풍선은 머리 위로', '🐻 포근이 선생님이 어디서나 같은 모습! 크림색 털에 동그란 파란 안경 (3D 곰도 안경을 썼어요)'] },
   { v: '4.6', date: '11월 27일', items: ['🧒 사람 주인공이 생겼어요! 처음 시작할 때 하나·소라·준·민 중에서 "나"를 골라요 (설정 › 주인공에서 언제든 바꿔요)', '🏡 집에서는 주인공이 펫 곁을 따라다니고, 쓰다듬으면 펫과 하이파이브! 마을에서는 내가 걷고 펫이 뒤를 따라와요', '👋 마을 친구와 이야기하면 펫도 손을 흔들어 인사해요', '💾 기록이 저장되지 않으면 바로 알려 드려요'] },
   { v: '4.5', date: '11월 11일', items: ['⭐ 첫 모험 「첫 번째 별빛 조각」! 마을 광장에서 솜솜의 빨간 열쇠를 찾아 주세요', '🔑 가까이 가면 큰 노란 버튼이 나와요. 어려우면 힌트 3단계', '🌟 별빛 상자를 열면 하늘의 말랑별이 밝아지고 광장에 빛이 돌아와요', '📚 모험에서 만난 단어 red·key가 복습에 들어가요'] },
   { v: '4.4', date: '11월 10일', items: ['🔑 보호자 PIN을 만들면 복구 코드를 드려요. PIN을 잊으면 복구 코드로만 지울 수 있어요', '📄 보호자 메뉴에서 개인정보처리방침을 볼 수 있어요', '🛡️ 이름 칸에는 전화번호·이메일을 쓸 수 없어요'] },

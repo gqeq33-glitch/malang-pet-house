@@ -346,3 +346,12 @@ test('게임 스크립트 전체에 문법 오류가 없다 (따옴표 하나만
   assert.ok(scripts.length >= 1);
   for (const [i, code] of scripts.entries()) assert.doesNotThrow(() => new vm.Script(code, { filename: `index.html 스크립트 ${i + 1}` }));
 });
+
+test('곰 선생님: 2D·저사양 3D는 크림색, 기본 3D(GLB) 곰은 코드로 안경을 쓴다', () => {
+  const bear = html.slice(html.indexOf('  bear: {'), html.indexOf('  bunny: {'));
+  assert.ok(bear.includes("const f = '#FFDCB0';") && bear.includes('stroke="#4A7FD6"'), '2D: 크림색 + 파란 안경');
+  assert.match(html, /bear: +\{ body: '#FFDCB0'/);
+  assert.match(html, /const skull = n\('MB_skull'\);\n    if \(skull\) \{/);
+  assert.match(html, /new T\.TorusGeometry\(r, r \* \.11, 8, 28\)/);
+  assert.match(html, /pt\.dispose = \(\) => \{ geos\.forEach\(x => x\.dispose\(\)\);/);
+});
