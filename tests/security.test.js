@@ -435,3 +435,56 @@ test('빵집: 영어를 몰라도 힌트 3단계로 끝까지, 이상한 저장�
   const code = html.slice(html.indexOf('/* BAKERY-START'), html.indexOf('/* BAKERY-END */'));
   assert.ok(!/setTimeout|setInterval|coins\s*-=|streak|연속/.test(code.replace(/연속 기록 없음/, '')));
 });
+
+// ---------- 도서관 책 빌리기 (fs('kokkal').q: none → ask → carry → done) ----------
+function libraryBox() {
+  const box = { S: { coins: 0, friends: {} }, said: [], deco: [] };
+  vm.createContext(box);
+  vm.runInContext(`const persist = () => {}, sfx = () => {}, engSay = t => said.push(t), confetti = () => {}, render = () => {}, addXP = () => {}, mission = () => {};
+    const today = () => 'Sun Nov 29 2026', menu = id => ({ text: 'menu:' + id }), back = id => ({ label: 'back', fn: () => menu(id) });
+    const shuffle = a => a.slice(), addFriend = (id, n) => { fs(id).pts += n; }, World = { setLibraryDone: on => deco.push(on) };
+    ${html.slice(html.indexOf('function fs(id) {'), html.indexOf('const heartsOf = '))}
+    const normEn = ${html.match(/const normEn = ([\s\S]*?);\nconst BUN_SET/)[1]};
+    ${html.slice(html.indexOf('/* LIBRARY-START'), html.indexOf('/* LIBRARY-END */'))}
+    this.libraryQuest = libraryQuest; this.libDeliver = libDeliver; this.libOK = libOK; this.libQ = libQ; this.fs = fs;`, box);
+  return box;
+}
+const strictL = d => saveGuard(d, Object.assign({}, cat, { FRIENDS: table('somsom', 'kokkal', 'banjjak') }), { now: 5000 });
+test('도서관: 허용 답변 (Can/May/Could, please 유무, 대소문자·문장부호)', () => {
+  const b = libraryBox();
+  for (const t of ['Can I borrow this book?', 'May I borrow this book?', 'could i borrow this book', 'MAY I BORROW THIS BOOK, PLEASE!', 'Can I borrow this book please']) assert.ok(b.libOK(t), t);
+  for (const t of ['Can I eat this book?', 'Give me book!', 'I borrow you this book.', 'Can I borrow this cat?', '']) assert.ok(!b.libOK(t), t);
+});
+test('도서관: 틀려도 벌점 없이 다시 → 고르기 → 전달 → 선물 한 번만, 저장·백업 복원 뒤에도 진행 유지', () => {
+  const b = libraryBox();
+  let n = tap(b.libraryQuest(), '좋아요!'); assert.equal(b.fs('kokkal').q, 'ask');
+  const c0 = b.S.coins;
+  n = tap(n, 'Can I eat this book?'); assert.match(n.text, /먹는 게 아니에요/); assert.match(n.text, /Can I borrow this book\?/);
+  assert.equal(b.fs('kokkal').q, 'ask'); assert.equal(b.S.coins, c0, '벌점 없음');
+  tap(n, '🔊 듣기'); assert.equal(b.said.at(-1), 'Can I borrow this book?');
+  n = tap(n, 'May I borrow this book?'); assert.equal(b.fs('kokkal').q, 'carry');
+  // 백업 코드 왕복과 같은 JSON → 저장 검사 → 다시 불러오기
+  const saved = strictL(JSON.parse(JSON.stringify(save({ friends: b.S.friends }))));
+  assert.equal(saved.err, undefined); assert.equal(saved.data.friends.kokkal.q, 'carry');
+  const b2 = libraryBox(); b2.S.friends = JSON.parse(JSON.stringify(saved.data.friends));
+  assert.equal(b2.libQ(), 'carry');
+  n = b2.libDeliver(); assert.equal(b2.S.coins, 25); assert.equal(b2.libQ(), 'done'); assert.deepEqual([...b2.deco], [true], '도서관 장식');
+  assert.ok(b2.fs('kokkal').pts >= 30 && b2.fs('banjjak').pts >= 20, '친밀도 반영');
+  b2.libDeliver(); b2.libDeliver(); assert.equal(b2.S.coins, 25, '선물은 한 번만');
+  const again = strictL(JSON.parse(JSON.stringify(save({ friends: b2.S.friends }))));
+  const b3 = libraryBox(); b3.S.friends = JSON.parse(JSON.stringify(again.data.friends));
+  assert.equal(b3.libQ(), 'done'); assert.equal(b3.libDeliver().text, 'menu:banjjak');
+});
+test('도서관: 힌트 3단계(뜻 → 어색한 말 지우기 → ⭐ 정답)로 영어를 몰라도 끝까지, 이상한 저장값은 처음으로', () => {
+  const b = libraryBox();
+  let n = tap(b.libraryQuest(), '좋아요!');
+  const opts = x => x.choices.filter(c => !/^🔊|^💡/.test(c.label));
+  assert.equal(opts(n).length, 5);
+  n = tap(n, '💡 힌트 1/3'); assert.ok(opts(n).every(c => c.label.includes(' · ')), '뜻');
+  n = tap(n, '💡 힌트 2/3'); assert.equal(opts(n).length, 3);
+  n = tap(n, '💡 힌트 3/3'); const star = opts(n).filter(c => c.label.startsWith('⭐'));
+  assert.equal(star.length, 2); star[0].fn(); assert.equal(b.fs('kokkal').q, 'carry');
+  const c = libraryBox(); c.S.friends.kokkal = { pts: 0, met: true, q: 'hack' }; assert.equal(c.libQ(), 'none');
+  const code = html.slice(html.indexOf('/* LIBRARY-START'), html.indexOf('/* LIBRARY-END */'));
+  assert.ok(!/setTimeout|setInterval|coins\s*-=|streak/.test(code));
+});

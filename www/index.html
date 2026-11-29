@@ -1517,6 +1517,7 @@ const World = (() => {
   };
 
   let ok = false, renderer, scene, camera, grad, gradSoft, inkMat, petInk, dirtMat, hemi, sun, lamp, wallMat, rugMat, glassMat;
+  let libDeco = null;
   let glossMat = null, pet = null, petKey = '', ball = null, food = null, onTap = null;
   const pickH = [], pickV = [];
   let curPick = pickH, curParent = null;
@@ -3806,6 +3807,19 @@ const World = (() => {
       goTo(VX + n.x + dx / d * 1.7, n.z + dz / d * 1.7, true, () => { st.faceGoal = Math.atan2(VX + n.x - st.x, n.z - st.z); cb(); });
     },
     setTalking(id, on) { if (npcs[id]) npcs[id].talking = on; },
+    // 도서관 퀘스트를 끝내면 도서관 앞벽에 '독서 별' 깃발과 책 더미가 생긴다 (장식만, 누르기·충돌 없음)
+    setLibraryDone(on) {
+      if (!ok || !villageG) return;
+      if (!libDeco && on) {
+        libDeco = new T.Group(); libDeco.position.set(VX, 0, -8.7); villageG.add(libDeco);
+        const prev = curPick; curPick = [];   // 누르기 목록에 넣지 않는다
+        mesh(BOX, '#FFF6D8', 0, 3.05, .02, 2.2, .55, .06, libDeco, { outline: 1.05 });
+        for (const x of [-.7, 0, .7]) { const st2 = new T.Mesh(STAR, toon('#FFD84D')); st2.position.set(x, 3.05, .07); st2.scale.setScalar(.17); libDeco.add(st2); }
+        [['#FF8FA3', .34], ['#7FC8FF', .3], ['#8FDB86', .32], ['#FFC36E', .28]].forEach(([c, w], i) => mesh(BOX, c, -2.7, .09 + i * .17, .18, w * 1.6, .15, .5, libDeco, { outline: 1.06 }));
+        curPick = prev;
+      }
+      if (libDeco) libDeco.visible = !!on;
+    },
     showWater(flags) { waterMarks.forEach((m, i) => { m.visible = !flags[i]; }); },
     spawnStars(n, cb) {
       stars.forEach(s => villageG.remove(s)); stars = []; onStar = cb;
@@ -4349,6 +4363,8 @@ function friendAlert(id) {
   if (!f.met) return true;
   if (id === 'tosil' && (bunQ() === 'none' || bunQ() === 'order')) return true;
   if (id === 'somsom' && bunQ() === 'carry') return true;
+  if (id === 'kokkal' && (libQ() === 'none' || libQ() === 'ask')) return true;
+  if (id === 'banjjak' && libQ() === 'carry') return true;
   if (id === 'porong' && f.q === 'active' && watered.every(Boolean)) return true;
   if (id === 'banjjak' && f.q === 'active' && starsStarted && World.starsLeft() === 0) return true;
   if (id === 'neurit' && f.q === 'active' && shellsStarted && World.shellsLeft() === 0) return true;
@@ -4420,6 +4436,7 @@ function menu(id, greet) {
   const p = P();
   return {
     text: greet && (p.back || p.neck) && Math.random() < .3 ? pick([`우와, ${WEAR[p.back || p.neck].name}! 정말 멋지다!`, `${josa(p.name, '이', '')} 오늘 멋 좀 냈네? ${WEAR[p.back || p.neck].e}`, `나도 ${WEAR[p.back || p.neck].name} 갖고 싶다~`])
+      : greet && id === 'kokkal' && libQ() === 'done' && Math.random() < .4 ? pick(['네가 책을 전해 준 뒤로 반짝이가 매일 도서관에 온단다. 고마워!', '도서관 앞 독서 별 깃발 봤니? 너 덕분이야!', '"May I borrow this book?" 이제 척척이지? 후후.'])
       : greet && bondOf(id) && Math.random() < .5 ? BOND_GREET[id][bondOf(id) - 1]
       : greet ? (SEASON && Math.random() < .35 ? pick(['해피 할로윈! 🎃 마을에 사탕이 숨어 있대!', '호박 등불 봤어? 밤이 되면 더 예뻐!', '나는 할로윈에 유령 분장을 할 거야! 우우~']) : pick(GREET[id](p))) : '또 무슨 이야기 할까?',
     choices: [{ label: '📚 영어 배우고 싶어!', fn: () => { setTimeout(openEnglish, 50); return null; } }, { label: '💬 이야기하자', fn: () => chat(id) }, ...SPECIAL[id](), followChoice(id), { label: '👋 안녕!', fn: bye }]
@@ -4527,6 +4544,65 @@ function bunDeliver() {
     back('somsom')] };
 }
 /* BAKERY-END */
+/* LIBRARY-START: 도서관 책 빌리기 (꼬깔에게 빌리기 → 반짝에게 전달). 진행은 fs('kokkal').q 하나에 저장:
+   'none' → 'ask'(영어로 빌려 달라고 말하기) → 'carry'(책 전달 중) → 'done'(선물 받음, 한 번만). 제한 시간·벌점·연속 기록 없음 */
+const LIB_MODEL = 'Can I borrow this book?';
+// 상황에 맞는 자연스러운 표현은 모두 정답. normEn으로 대소문자·문장부호·축약형 차이를 맞춘다
+const LIB_OK = ['Can I borrow this book?', 'May I borrow this book?', 'Could I borrow this book?', 'Can I borrow this book, please?', 'May I borrow this book, please?', 'Could I borrow this book, please?'];
+const LIB_SET = new Set(LIB_OK.map(normEn));
+const libOK = t => LIB_SET.has(normEn(t));
+// 고르기 보기: 정답 2개 + 어색한 말 3개 (왜 어색한지 알려 준다)
+const LIB_PICK = [
+  { en: 'Can I borrow this book?', ko: '이 책 빌려도 될까요?' },
+  { en: 'May I borrow this book?', ko: '이 책 빌려도 될까요? (더 공손하게)' },
+  { en: 'Can I eat this book?', ko: '이 책 먹어도 돼요?', why: '책은 먹는 게 아니에요! eat = 먹다' },
+  { en: 'Give me book!', ko: '책 내놔!', why: '조금 무례하게 들려요. Can I ~? / May I ~? 로 부탁해요' },
+  { en: 'I borrow you this book.', ko: '(말이 어색해요)', why: '순서가 어색해요. Can I borrow ~? 로 물어봐요' }
+];
+const libQ = () => { const q = fs('kokkal').q; return q === 'ask' || q === 'carry' || q === 'done' ? q : 'none'; };
+let libHint = 0, libOrder = null;
+function libraryQuest() {
+  const s = fs('kokkal'), q = libQ();
+  if (q === 'none') return { text: '어서 오렴. 반짝이가 공룡 그림책을 무척 읽고 싶어 하는데, 놀이터를 비울 수가 없대. 네가 빌려서 가져다줄래? 도서관에서는 영어로 공손하게 부탁하는 연습을 하고 있단다.', choices: [
+    { label: '좋아요! 📚', fn: () => { s.q = 'ask'; persist(); libHint = 0; libOrder = null; return libAsk(); } },
+    { label: '다음에 할게요', fn: () => menu('kokkal', false) }] };
+  if (q === 'ask') return libAsk();
+  if (q === 'carry') return { text: '공룡 그림책은 놀이터의 반짝이에게 가져다주렴. 천천히 다녀와도 괜찮아.', choices: [{ label: '다녀올게요!', fn: () => null }] };
+  return { text: `반짝이가 그 책을 벌써 세 번이나 읽었대! "${LIB_MODEL}" = 이 책 빌려도 될까요?`, choices: [{ label: '🔊 다시 듣기', fn: () => { engSay(LIB_MODEL); return libraryQuest(); } }, back('kokkal')] };
+}
+function libAsk(msg) {
+  if (!libOrder) libOrder = shuffle(LIB_PICK.map((_, i) => i));
+  const hidden = libHint >= 2 ? new Set(libOrder.filter(i => LIB_PICK[i].why).slice(0, 2)) : new Set();   // 힌트 2: 어색한 말 2개를 지운다
+  const opts = libOrder.filter(i => !hidden.has(i)).map(i => LIB_PICK[i]);
+  const tip = libHint >= 3 ? ' 💡 ⭐ 표시가 정답이에요!' : libHint === 2 ? ' 💡 어색한 말 2개를 지웠어요.' : libHint === 1 ? ' 💡 보기 옆에 뜻을 적었어요.' : '';
+  return {
+    text: (msg || '꼬깔 선생님께 책을 빌려 달라고 영어로 말해 볼까? 알맞은 말을 골라요. (🔊 듣기로 들어 볼 수 있어요)') + tip,
+    choices: [
+      ...opts.map(o => ({ label: `${libHint >= 3 && !o.why ? '⭐ ' : ''}${o.en}${libHint >= 1 ? ` · ${o.ko}` : ''}`, fn: () => libPick(o) })),
+      { label: '🔊 듣기', fn: () => { engSay(LIB_MODEL); return libAsk(msg); } },
+      ...(libHint < 3 ? [{ label: `💡 힌트 ${libHint + 1}/3`, fn: () => { libHint++; return libAsk(msg); } }] : [])
+    ]
+  };
+}
+function libPick(o) {
+  // 틀려도 벌점 없이 왜 어색한지와 정답을 보여 주고 다시
+  if (!libOK(o.en)) { sfx('bad'); return libAsk(`음, "${o.en}"는 ${o.why} 이렇게 말해 볼까: "${LIB_MODEL}" (이 책 빌려도 될까요?)`); }
+  fs('kokkal').q = 'carry'; libHint = 0; libOrder = null; persist(); sfx('up'); engSay('Sure! Here you are.');
+  return { text: `"${o.en}" 아주 공손하구나! 꼬깔: "Sure! Here you are." (그럼! 여기 있단다) 반짝이에게 이 공룡 그림책을 전해 주렴.`, choices: [
+    { label: '🔊 Sure! Here you are. 듣기', fn: () => { engSay('Sure! Here you are.'); return { text: '"Sure!"는 "그럼, 좋아!"라는 뜻이에요. 부탁을 들어줄 때 써요.', choices: [{ label: '다녀올게요! 📚', fn: () => null }] }; } },
+    { label: '다녀올게요! 📚', fn: () => null }] };
+}
+function libDeliver() {
+  if (libQ() !== 'carry') return menu('banjjak', false);
+  const s = fs('kokkal');
+  s.q = 'done'; s.qday = today(); S.coins += 25; addXP(10); mission('quest');   // 선물은 'done'이 된 이 한 번만
+  addFriend('kokkal', 30); addFriend('banjjak', 20); confetti(60); sfx('up'); render(); persist();
+  World.setLibraryDone(true); engSay('Thank you so much!');
+  return { text: '우와, 공룡 그림책이다! 내가 제일 읽고 싶던 책이야! "Thank you so much!" (정말 고마워!) 선물로 25코인 줄게! 도서관에 가 보면 뭔가 달라졌을걸?', choices: [
+    { label: '🔊 Thank you so much! 듣기', fn: () => { engSay('Thank you so much!'); return { text: '"Thank you so much!"는 "정말 정말 고마워!"예요.', choices: [back('banjjak')] }; } },
+    back('banjjak')] };
+}
+/* LIBRARY-END */
 function porongQuest() {
   const s = fs('porong');
   if (s.q === 'none') return { text: '꽃밭 세 곳에 물을 줘야 하는데, 오늘은 손님이 많아서 바빠... 도와줄래?', choices: [
@@ -4584,7 +4660,7 @@ function careTip() {
 const SPECIAL = {
   somsom: () => [...(bunQ() === 'carry' ? [{ label: '🍯 꿀빵 배달 왔어요!', fn: bunDeliver }] : []), { label: '💖 나 어때?', fn: compliment }, { label: '🫧 돌보기 꿀팁', fn: careTip }],
   tosil: () => [{ label: { none: '📦 도와줄 일 있어요?', order: '🗣️ 영어로 주문할래요', carry: '🍯 꿀빵 배달 중이에요', done: '🍯 영어 주문 다시 듣기' }[bunQ()], fn: bakeryQuest }, { label: '🍯 꿀빵 주세요', fn: bread }],
-  kokkal: () => [{ label: '🤔 수수께끼 내 주세요', fn: riddle }],
+  kokkal: () => [{ label: { none: '📚 도와줄 일 있어요?', ask: '🗣️ 책 빌려 주세요', carry: '📚 책 전달 중이에요', done: '📚 책 빌리기 다시 듣기' }[libQ()], fn: libraryQuest }, { label: '🤔 수수께끼 내 주세요', fn: riddle }],
   porong: () => [{ label: fs('porong').q === 'active' ? '💧 꽃밭에 물 다 줬어요' : '🌸 도와줄 일 있어요?', fn: porongQuest }],
   banjjak: () => [{ label: fs('banjjak').q === 'active' ? '⭐ 별 조각 가져왔어!' : '🌠 같이 모험하자!', fn: starQuest }]
 };
@@ -4751,7 +4827,7 @@ function startRace() {
 }
 
 Object.assign(SPECIAL, {
-  banjjak: () => [{ label: '🏃 달리기 시합 하자!', fn: () => { setTimeout(startRace, 50); return null; } }, { label: fs('banjjak').q === 'active' ? '⭐ 별 조각 가져왔어!' : '🌠 같이 모험하자!', fn: starQuest }],
+  banjjak: () => [...(libQ() === 'carry' ? [{ label: '📚 책 가져왔어!', fn: libDeliver }] : []), { label: '🏃 달리기 시합 하자!', fn: () => { setTimeout(startRace, 50); return null; } }, { label: fs('banjjak').q === 'active' ? '⭐ 별 조각 가져왔어!' : '🌠 같이 모험하자!', fn: starQuest }],
   ruru: () => [{ label: '🔥 마시멜로 굽자!', fn: () => { setTimeout(roast, 50); return null; } }],
   neurit: () => [{ label: fs('neurit').q === 'active' ? '🐚 조개 가져왔어!' : '🏖️ 도와줄 일 있어?', fn: shellQuest }],
   mongsil: () => [{ label: '🙈 숨바꼭질 하자!', fn: hideSeek }]
@@ -6327,7 +6403,7 @@ const STORY_DONE = {
   outside: () => World.area() === 'village' || !!(S.badges && S.badges.village),
   meet: () => metCount() >= 3,
   bread: () => !!fs('tosil').gday,
-  quest: () => ['porong', 'banjjak', 'neurit', 'tosil'].some(k => fs(k).q === 'done'),
+  quest: () => ['porong', 'banjjak', 'neurit', 'tosil', 'kokkal'].some(k => fs(k).q === 'done'),
   decor: () => Object.keys(decorState().placed).length > 0,
   plant: () => !!S.farm && (S.farm.plots.some(pl => pl && pl.wet) || S.farm.harvested > 0),
   harvest: () => !!(S.farm && S.farm.harvested),
@@ -6685,6 +6761,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '4.8', date: '11월 29일', items: ['📚 도서관 책 빌리기! 꼬깔 선생님께 “May I borrow this book?” 하고 공룡 그림책을 빌려 놀이터의 반짝이에게 전해 줘요', '🧸 펫들이 보송보송한 털 느낌으로 새로워졌어요 (설정의 예전 그래픽에서는 그대로)', '☀️ 광장에 따뜻한 햇빛, 나무결·돌·반짝이는 분수 물'] },
   { v: '4.7', date: '11월 27일', items: ['🍯 빵집 영어 주문! 토실 아저씨에게 "I’d like a bun, please."로 꿀빵을 주문해서 광장의 솜솜에게 배달해요 (힌트·듣기 있음)', '💞 마을 친구와 친해지면 새 친구 → 친구 → 단짝! 단계마다 스티커와 가구 선물, 새 인사말', '⏭️ 친구와 이야기할 때 "건너뛰기"로 바로 끝낼 수 있어요', '🐲 꼬미의 가방끈이 얼굴을 가리지 않게, 말풍선은 머리 위로', '🐻 포근이 선생님이 어디서나 같은 모습! 크림색 털에 동그란 파란 안경 (3D 곰도 안경을 썼어요)'] },
   { v: '4.6', date: '11월 27일', items: ['🧒 사람 주인공이 생겼어요! 처음 시작할 때 하나·소라·준·민 중에서 "나"를 골라요 (설정 › 주인공에서 언제든 바꿔요)', '🏡 집에서는 주인공이 펫 곁을 따라다니고, 쓰다듬으면 펫과 하이파이브! 마을에서는 내가 걷고 펫이 뒤를 따라와요', '👋 마을 친구와 이야기하면 펫도 손을 흔들어 인사해요', '💾 기록이 저장되지 않으면 바로 알려 드려요'] },
   { v: '4.5', date: '11월 11일', items: ['⭐ 첫 모험 「첫 번째 별빛 조각」! 마을 광장에서 솜솜의 빨간 열쇠를 찾아 주세요', '🔑 가까이 가면 큰 노란 버튼이 나와요. 어려우면 힌트 3단계', '🌟 별빛 상자를 열면 하늘의 말랑별이 밝아지고 광장에 빛이 돌아와요', '📚 모험에서 만난 단어 red·key가 복습에 들어가요'] },
@@ -9375,7 +9452,7 @@ let worldReady = false;
 function showHome() {
   $('#start').hidden = true; $('#home').hidden = false;
   buildStats();
-  if (!worldReady) { World.init(); worldReady = true; World.setDecor(decorState().placed); World.setGarden(farm().plots); World.setEvent(!!SEASON); spawnStickers(); syncPals(); }
+  if (!worldReady) { World.init(); worldReady = true; World.setLibraryDone(libQ() === 'done'); World.setDecor(decorState().placed); World.setGarden(farm().plots); World.setEvent(!!SEASON); spawnStickers(); syncPals(); }
   render();
 }
 
