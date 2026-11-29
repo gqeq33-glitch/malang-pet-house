@@ -1535,6 +1535,31 @@ const World = (() => {
   const toon = c => cache[c] || (cache[c] = new T.MeshToonMaterial({ color: c, gradientMap: grad }));
   // 펫 전용: 그늘이 더 옅고 부드러운 재질 (말랑한 인형 느낌)
   const toonSoft = c => cache['s' + c] || (cache['s' + c] = new T.MeshToonMaterial({ color: c, gradientMap: gradSoft || grad }));
+  // 동화풍 펫 재질: 보송한 털 결(게임 안에서 만드는 128px 노멀 타일, 외부 파일 없음) + 부드러운 빛.
+  // 저사양 기기(LOW_GFX)와 '예전 그래픽'(gfxOld)은 기존 만화 재질을 그대로 쓴다. 대표 2종(토끼·여우)으로 화면·성능을 본 뒤 12종에 넓혔다.
+  // 용·거북·펭귄은 털 대신 매끈한 피부·등껍질·깃털이라 결을 옅게 하고 살짝 윤기를 준다 (곰은 GLB 재질)
+  const PLUSH_SP = new Set(['bunny', 'fox', 'kitten', 'puppy', 'otter', 'hamster', 'squirrel', 'sheep', 'bear', 'dragon', 'turtle', 'penguin']), SMOOTH_SP = new Set(['dragon', 'turtle', 'penguin']);
+  let furTex = null;
+  function furNormal() {
+    if (furTex) return furTex;
+    const N = 128, h = new Float32Array(N * N); let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 1400; k++) {   // 짧은 털 가닥: 길쭉한 작은 언덕을 겹친다 (가장자리가 이어지게 감싼다)
+      const x = rnd() * N, y = rnd() * N, a = rnd() * Math.PI, len = 2 + rnd() * 4, s = .5 + rnd() * .5;
+      for (let t = -len; t <= len; t++) { const px = ((Math.round(x + Math.cos(a) * t) % N) + N) % N, py = ((Math.round(y + Math.sin(a) * t) % N) + N) % N; h[py * N + px] += s * (1 - Math.abs(t) / (len + 1)); }
+    }
+    const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), img = g.createImageData(N, N);
+    const H = (x, y) => h[((y + N) % N) * N + ((x + N) % N)];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = (H(x + 1, y) - H(x - 1, y)) * 1.6, dy = (H(x, y + 1) - H(x, y - 1)) * 1.6, l = Math.hypot(dx, dy, 1), i = (y * N + x) * 4;
+      img.data[i] = (-dx / l * .5 + .5) * 255; img.data[i + 1] = (-dy / l * .5 + .5) * 255; img.data[i + 2] = (1 / l * .5 + .5) * 255; img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    furTex = new T.CanvasTexture(c); furTex.wrapS = furTex.wrapT = T.RepeatWrapping; furTex.repeat.set(6, 4);
+    return furTex;
+  }
+  const plush = (c, smooth) => cache[(smooth ? 'q' : 'p') + c] || (cache[(smooth ? 'q' : 'p') + c] = new T.MeshStandardMaterial({ color: c, roughness: smooth ? .55 : .88, metalness: 0, normalMap: furNormal(), normalScale: new T.Vector2(smooth ? .1 : .3, smooth ? .1 : .3), emissive: c, emissiveIntensity: .24 }));
+  const petMat = (spId, c) => !LOW_GFX && !S.gfxOld && PLUSH_SP.has(spId) && c !== INK && c !== '#FFFFFF' ? plush(c, SMOOTH_SP.has(spId)) : toonSoft(c);
   let SPH, BOX, CYL, CONE, STAR, HALF;
 
   function mesh(geo, color, x, y, z, sx = 1, sy = 1, sz = 1, parent, o = {}) {
@@ -2023,7 +2048,7 @@ const World = (() => {
     pt.top = c.hat + .15 + .38 + (spId === 'bunny' && !nb ? .22 : 0) + (hatId ? .2 : 0);
     body.position.y = .15;      // 다리가 보이도록 몸을 올린다
     const cloth = TOP3[top];
-    const add = (color, x, y, z, sx, sy, sz, parent = body, ol = 1.07, geo = SPH) => mesh(geo, color, x, y, z, sx, sy, sz, parent, { outline: ol ? 1 + (ol - 1) * .6 : 0, ink: petInk, mat: toonSoft(color) });
+    const add = (color, x, y, z, sx, sy, sz, parent = body, ol = 1.07, geo = SPH) => mesh(geo, color, x, y, z, sx, sy, sz, parent, { outline: ol ? 1 + (ol - 1) * .6 : 0, ink: petInk, mat: petMat(spId, color) });
     const zAt = (x, y) => Math.sqrt(Math.max(0, R * R - x * x - (y - cy) * (y - cy)));
     const pivot = (x, y, z, parent = body) => group(x, y, z, parent);
     const bc = tint || c.body;

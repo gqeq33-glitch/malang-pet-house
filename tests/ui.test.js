@@ -135,7 +135,8 @@ test('어른 영어는 직접 떠올려 쓰는 문제(받아쓰기, 한국어 �
   assert.ok(html.includes('i === 0 || !!st.free || engDone'));
 });
 test('펫은 부드러운 테두리와 재질을 쓴다', () => {
-  assert.ok(html.includes("ink: petInk, mat: toonSoft(color)") && html.includes('gradSoft = new T.DataTexture'));
+  // 기본은 동화풍 재질(petMat), 저사양·예전 그래픽은 부드러운 만화 재질(toonSoft)
+  assert.ok(html.includes("ink: petInk, mat: petMat(spId, color)") && html.includes(": toonSoft(c);") && html.includes('gradSoft = new T.DataTexture'));
 });
 test('MALANG WORLD 2차: 새 표정과 동작, 정답·오답 반응, 영어 메뉴 7개', () => {
   for (const k of ["clap: 1.4", "think: 1.8", "curious: 1.3", "celebrate: 2", "case 'clap'", "case 'think'", "case 'celebrate'", "pt.mouthFlat", "pt.sparkle"]) assert.ok(html.includes(k), k);
@@ -354,4 +355,16 @@ test('곰 선생님: 2D·저사양 3D는 크림색, 기본 3D(GLB) 곰은 코드
   assert.match(html, /const skull = n\('MB_skull'\);\n    if \(skull\) \{/);
   assert.match(html, /new T\.TorusGeometry\(r, r \* \.11, 8, 28\)/);
   assert.match(html, /pt\.dispose = \(\) => \{ geos\.forEach\(x => x\.dispose\(\)\);/);
+});
+
+test('동화풍 펫 재질: 게임 안에서 만든 털 결, 저사양·예전 그래픽은 기존 만화 재질', () => {
+  assert.match(html, /const petMat = \(spId, c\) => !LOW_GFX && !S\.gfxOld && PLUSH_SP\.has\(spId\)/);
+  assert.match(html, /'#FFFFFF' \? plush\(c, SMOOTH_SP\.has\(spId\)\) : toonSoft\(c\);/);
+  assert.match(html, /ink: petInk, mat: petMat\(spId, color\) \}\);/);
+  assert.ok(html.includes("SMOOTH_SP = new Set(['dragon', 'turtle', 'penguin'])"));
+  const plushList = html.slice(html.indexOf('const PLUSH_SP = new Set(['), html.indexOf('SMOOTH_SP = new Set'));
+  for (const sp of order) assert.ok(plushList.includes(`'${sp}'`), sp + ' 재질 목록');
+  // 털 결은 캔버스로 만든다 (외부 이미지 파일 없음)
+  const fur = html.slice(html.indexOf('function furNormal()'), html.indexOf('const plush = '));
+  assert.ok(fur.includes("document.createElement('canvas')") && !/\.png|\.jpg|loader|fetch/i.test(fur));
 });
