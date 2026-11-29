@@ -368,3 +368,15 @@ test('동화풍 펫 재질: 게임 안에서 만든 털 결, 저사양·예전 �
   const fur = html.slice(html.indexOf('function furNormal()'), html.indexOf('const plush = '));
   assert.ok(fur.includes("document.createElement('canvas')") && !/\.png|\.jpg|loader|fetch/i.test(fur));
 });
+
+test('광장 재질·빛: 나무·돌·물을 나누고, 저사양은 기존 재질·가벼운 그림자, 밤 설정과 이어지는 햇빛', () => {
+  assert.match(html, /if \(!kind \|\| LOW_GFX\) return glbMat\(src\);/);
+  assert.match(html, /if \(!LOW_GFX\) ensureUV\(o\.geometry\); o\.material = plazaMat\(o\.material\);/);
+  assert.ok(html.includes("renderer.shadowMap.type = LOW_GFX ? T.PCFShadowMap : T.PCFSoftShadowMap"));
+  assert.ok(html.includes('sun.shadow.mapSize.set(LOW_GFX ? 512 : 1024, LOW_GFX ? 512 : 1024)'));
+  assert.ok(html.includes('sun.color.setRGB(1, .95 - .13 * st.night, .86 + .14 * st.night)'));
+  // 예전 그래픽(gfxOld)에서는 광장 모델 자체를 쓰지 않는다 (되돌리기 유지)
+  assert.match(html, /function usePlaza\(\) \{\n    if \(!glbPlaza \|\| !villageG \|\| S\.gfxOld\) return;/);
+  const tiles = html.slice(html.indexOf('function normalTile(kind)'), html.indexOf('function ensureUV('));
+  assert.ok(tiles.includes("document.createElement('canvas')") && !/\.png|\.jpg|fetch|loader/i.test(tiles), '결 타일은 게임 안에서 만든다');
+});
