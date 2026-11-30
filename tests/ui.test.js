@@ -393,3 +393,21 @@ test('주인공(사람) 4명: 코드로 만든 둥근 동화풍 모습, 쓰는 �
   assert.ok(html.includes('dispose() { own.forEach(x => x.dispose()); }'), '공유 도형·재질은 지우지 않고 자기 것만 정리');
   assert.ok(html.includes('<img src="${World.heroPortrait(id) || `models/people/hero-${id}.png`}"'));
 });
+
+test('주인공 그림체 맞추기: 4명 모델 정의·대체 초상 파일·동작 이름·표정 부품·크기, 성별 고정 설정 없음', () => {
+  const fs2 = require('node:fs'), path2 = require('node:path');
+  for (const id of ['female-b', 'female-c', 'male-a', 'male-e']) {
+    assert.ok(fs2.existsSync(path2.join(__dirname, '..', 'www', 'models', 'people', `hero-${id}.png`)), '대체 초상 ' + id);
+    assert.ok(fs2.existsSync(path2.join(__dirname, '..', 'www', 'models', 'people', `character-${id}.glb`)), '라이선스와 함께 보관한 원본 ' + id);
+  }
+  assert.ok(fs2.existsSync(path2.join(__dirname, '..', 'www', 'models', 'people', 'LICENSE-Kenney-CC0.txt')));
+  const H = html.slice(html.indexOf('const HUMAN = {'), html.indexOf('const HERO_CLIPS'));
+  assert.ok(!/girl|boy|여자|남자/.test(H), '성별을 정하는 설정 없음');
+  for (const k of ["const face = k => {   // idle | talk | happy | worry", "face(h.talking ? 'talk' : c === 'emote-yes' || c === 'interact-right' ? 'happy' : c === 'emote-no' ? 'worry' : 'idle');", 'hero.talking = !!talking && heroAct <= 0;'])
+    assert.ok(html.includes(k), k);
+  const sc = +html.match(/root\.scale\.setScalar\(([\d.]+)\);   \/\/ 펫보다 살짝 큰 키/)[1];
+  assert.ok(sc >= 1 && sc <= 1.2, '주인공 크기 ' + sc);
+  // 저장 호환: 주인공 저장값은 예전 그대로
+  assert.ok(html.includes("const HERO_IDS = ['none', 'female-b', 'female-c', 'male-a', 'male-e'];"));
+  assert.ok(html.includes("const HEROES = { 'female-b': '하나', 'female-c': '소라', 'male-a': '준', 'male-e': '민' };"));
+});
