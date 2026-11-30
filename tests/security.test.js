@@ -567,3 +567,86 @@ test('내 땅 저장 창구(WorldStore)와 화면 연결: get·save로만 쓰고
   assert.ok(html.includes("} else if (st.area === 'land' && landRules && !landRules.free(landIsland,"), '걷기 충돌');
   assert.ok(html.includes("const list = st.area === 'village' ? pickV : st.area === 'land' ? pickL : pickH;"));
 });
+
+// ---------- 자동차 조립 · 내 나라 ----------
+function carBox(opt = {}) {
+  const box = { S: { coins: 0, land: undefined, friends: {}, rides: [] }, Q: Object.assign({ tosil: 'none', kokkal: 'none', neurit: 'none', adv: 0 }, opt) };
+  vm.createContext(box);
+  vm.runInContext(`${section}\nconst persist = () => {}, World = { landRefresh: () => {}, portrait: () => '' };
+    const FRIENDS = { tosil: { name: '토실' }, kokkal: { name: '꼬깔' }, somsom: { name: '솜솜' }, neurit: { name: '느릿' }, porong: { name: '포롱' }, banjjak: { name: '반짝' }, ruru: { name: '루루' }, mongsil: { name: '몽실' }, extra: { name: 'x' } };
+    ${html.slice(html.indexOf('function fs(id) {'), html.indexOf('let watered = '))}
+    const bunQ = () => Q.tosil, libQ = () => Q.kokkal, advS = () => ({ q1: Q.adv });
+    ${html.slice(html.indexOf('const LAND_ITEMS = {'), html.indexOf('const LAND_RULES'))}
+    ${html.slice(html.indexOf('const CAR_PART_INFO = {'), html.indexOf('function openGarage()'))}
+    ${html.slice(html.indexOf('const nationState = L =>'), html.indexOf('function openNation()'))}
+    this.WorldStore = WorldStore; this.landRewards = landRewards; this.carCollect = carCollect; this.carLessonPart = carLessonPart; this.carBuild = carBuild; this.carState = carState;
+    this.nationState = nationState; this.nationToggle = nationToggle; this.nationCanFlag = nationCanFlag; this.nationSnapshot = nationSnapshot; this.fs = fs; this.landFree = landFree;`, box);
+  return box;
+}
+test('자동차: 차고가 열려야 부품을 받고, 부품은 레슨·부탁·탐험에서 한 번씩, 다 모아야 조립', () => {
+  const b = carBox({ tosil: 'done', kokkal: 'done', adv: 4 });
+  b.fs('neurit').q = 'done';   // 해변 조개 찾기 끝냄
+  b.landRewards(10);
+  assert.deepEqual([...b.carCollect(b.WorldStore.get())], [], '차고 전에는 없음');
+  assert.equal(b.carLessonPart(), false);
+  b.landRewards(15);
+  assert.deepEqual([...b.carCollect(b.WorldStore.get())].sort(), ['engine', 'paint', 'seat', 'wheel']);
+  assert.deepEqual([...b.carCollect(b.WorldStore.get())], [], '다시 모아도 같은 부품을 또 받지 않음');
+  assert.equal(b.carBuild(b.WorldStore.get()).ok, false, '차체가 없으면 조립 못 함');
+  assert.equal(b.carLessonPart(), true); assert.equal(b.carLessonPart(), false, '차체도 한 번만');
+  const c0 = b.S.coins, r1 = b.carBuild(b.WorldStore.get());
+  assert.equal(r1.ok, true); assert.equal(r1.first, true); assert.equal(b.S.coins, c0 + 50);
+  assert.deepEqual([...b.S.rides], ['car']);
+  const r2 = b.carBuild(b.WorldStore.get()); assert.equal(r2.first, false); assert.equal(b.S.coins, c0 + 50, '완성 보상은 한 번만');
+  assert.deepEqual([...b.S.rides], ['car'], '탈것 목록에 한 번만');
+  const saved = strictLand(save({ land: JSON.parse(JSON.stringify(b.WorldStore.get())) })); assert.equal(saved.err, undefined); assert.equal(saved.data.land.car.built, true);
+});
+test('자동차 저장 검사: 부품이 모자란데 완성·보상받음, 모르는 부품, 완성 안 한 차를 탈것 목록에 넣은 값은 거부', () => {
+  const L = Object.assign(landBase(), { claimed: ['garden', 'house', 'isle2', 'garage'] });
+  for (const car of [{ parts: ['body'], built: true }, { parts: ['rocket'] }, { parts: [], rewarded: true }, { parts: [], color: 99 }, 'car'])
+    assert.ok(strictLand(save({ land: Object.assign({}, L, { car }) })).err, JSON.stringify(car));
+  assert.ok(strictLand(save({ land: Object.assign(landBase(), { car: { parts: CAR_ALL(), built: true } }) })).err, '차고 없이 완성');
+  const catCar = Object.assign({}, landCat, { RIDES: table('bike', 'car') });
+  assert.ok(saveGuard(save({ rides: ['car'], land: Object.assign({}, L, { car: { parts: ['body'] } }) }), catCar, { now: 5000 }).err, '조립 안 한 차');
+  const ok = saveGuard(save({ rides: ['car'], rideSel: 'car', land: Object.assign({}, L, { car: { parts: CAR_ALL(), color: 2, built: true, rewarded: true } }) }), catCar, { now: 5000 });
+  assert.equal(ok.err, undefined); assert.deepEqual(plain(ok.data.rides), ['car']);
+});
+function CAR_ALL() { return ['body', 'wheel', 'seat', 'engine', 'paint']; }
+test('자동차 탑승·이동·충돌: 집 안에서는 못 타고, 달리기보다 조금만 빠르며, 내 땅에서는 같은 충돌 규칙을 쓴다', () => {
+  const m = html.match(/car: \{ lift: ([\d.]+), mul: ([\d.]+) \}/); assert.ok(m);
+  const mul = +m[2]; assert.ok(mul > 1 && mul <= 1.3, '달리기보다 조금 빠름: ' + mul);
+  assert.ok(5.6 * mul < 7.5, '최대 속도 제한');
+  assert.ok(html.includes("rideKind = ok && kind && RIDE3[kind] && (st.area === 'village' || st.area === 'land') ? kind : null;"), '집 안(실내)에서는 소환 안 됨');
+  assert.ok(html.includes("if (a !== 'village' && a !== 'land' && rideKind) setRide(null);"), '집에 들어가면 내림');
+  // 탈것이든 걷기든 내 땅 이동은 landMove(같은 충돌)를 거친다
+  assert.ok(html.includes("const l = Math.min(1, Math.hypot(drive.x, drive.z)), a = Math.atan2(drive.x, drive.z), sp = (2.2 + 3.4 * l) * dt * (rideKind ? RIDE3[rideKind].mul : 1)"));
+  const b = carBox(); b.landRewards(15); const L = b.WorldStore.get(); L.placed.push(['fence', 'home', 12, 12, 0]);
+  assert.equal(b.landFree(L, 'home', 12.5, 12.5), false); assert.equal(b.landFree(L, 'home', 6.5, 37.5), true, '차고 바닥은 지나갈 수 있음');
+  assert.ok(html.includes("rideWheels.push({ m: w, r: .16 })"), '바퀴는 다른 탈것과 같은 형식');
+  assert.match(html, /const lo = LOW_GFX \|\| S\.gfxOld, ol = lo \? \{\} : \{ outline: 1\.04 \};/);
+});
+const natCat = Object.assign({}, cat, { FRIENDS: table('tosil', 'kokkal', 'somsom', 'neurit', 'porong', 'banjjak', 'ruru', 'mongsil') });
+const strictNat = d => saveGuard(d, natCat, { now: 5000 });
+test('내 나라: 20등급 마을회관 뒤에만, 국기는 30등급, 주민은 친구 단계 이상 8명까지, 공유는 초대한 친구만', () => {
+  const b = carBox();
+  b.landRewards(19); assert.equal(strictNat(save({ land: Object.assign(JSON.parse(JSON.stringify(b.WorldStore.get())), { nation: { name: 0 } }) })).err !== undefined, true, '회관 전 나라 자료 거부');
+  b.landRewards(20); const L = b.WorldStore.get(); assert.equal(b.nationCanFlag(L), false);
+  const N = b.nationState(L);
+  b.S.friends = {}; for (const id of ['tosil', 'kokkal', 'somsom', 'neurit', 'porong', 'banjjak', 'ruru', 'mongsil', 'extra']) b.fs(id).met = true;
+  assert.equal(b.nationToggle(L, 'tosil'), '친구 단계(하트 2개)가 되면 초대할 수 있어요');
+  for (const id of ['tosil', 'kokkal', 'somsom', 'neurit', 'porong', 'banjjak', 'ruru', 'mongsil', 'extra']) b.fs(id).pts = 250;
+  for (const id of ['tosil', 'kokkal', 'somsom', 'neurit', 'porong', 'banjjak', 'ruru', 'mongsil']) assert.equal(b.nationToggle(L, id), '');
+  assert.equal(b.nationToggle(L, 'extra'), '주민은 8명까지예요'); assert.equal(N.residents.length, 8);
+  assert.equal(b.nationToggle(L, 'ruru'), ''); assert.equal(N.residents.length, 7, '다시 누르면 내보냄');
+  b.landRewards(30); assert.equal(b.nationCanFlag(L), true);
+  assert.equal(b.nationSnapshot(L, 'pal1'), null, '기본은 나만 보기');
+  N.share = { mode: 'invited', invited: ['pal1'] };
+  const snap = b.nationSnapshot(L, 'pal1'); assert.ok(snap && snap.v === 1 && !('pos' in snap)); assert.equal(b.nationSnapshot(L, 'stranger'), null, '초대 안 한 사람은 못 봄');
+  const ok = strictNat(save({ land: JSON.parse(JSON.stringify(L)) }));
+  assert.equal(ok.err, undefined);
+  for (const nation of [{ name: 99 }, { name: '내이름' }, { flag: { c: 77 } }, { residents: ['nobody'] }, { share: { mode: 'public' } }, { school: 'x' }])
+    assert.ok(strictNat(save({ land: Object.assign(JSON.parse(JSON.stringify(L)), { nation: Object.assign({ name: 0 }, nation) }) })).err, JSON.stringify(nation));
+  // 아이가 글자를 직접 쓰는 칸이 없다
+  const ui = html.slice(html.indexOf('function openNation()'), html.indexOf('function landTalk('));
+  assert.ok(!/<input|<textarea|contenteditable/i.test(ui));
+});

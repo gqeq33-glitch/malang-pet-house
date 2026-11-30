@@ -1031,7 +1031,8 @@ const LAND_SITES = [
   { id: 'garage', i: 'home', x0: 3, x1: 9, z0: 35, z1: 40, solid: false, need: 'garage' },
   { id: 'hall', i: 'home', x0: 20, x1: 26, z0: 34, z1: 39, solid: true, need: 'hall' },
   { id: 'plaza', i: 'home', x0: 36, x1: 43, z0: 36, z1: 43, solid: false, need: 'flag' },
-  { id: 'flagpole', i: 'home', x0: 39, x1: 40, z0: 39, z1: 40, solid: true, need: 'flag' }
+  { id: 'flagpole', i: 'home', x0: 39, x1: 40, z0: 39, z1: 40, solid: true, need: 'flag' },
+  { id: 'resYard', i: 'home', x0: 19, x1: 28, z0: 40, z1: 44, solid: false, need: 'hall' }   // 주민들이 지내는 마당 (물건을 놓지 않는다)
 ];
 const landSite = (L, i, x, z) => LAND_SITES.find(t => t.i === i && x >= t.x0 && x <= t.x1 && z >= t.z0 && z <= t.z1 && (!t.need || landHas(L, t.need))) || null;
 // 자동차(차고) · 내 나라 — 이름과 국기는 정해진 목록에서만 고른다 (아이가 직접 글자를 쓰지 않는다)
@@ -1127,6 +1128,8 @@ function saveGuard(raw, cat, opt = {}) {
     idOf(d, 'room', cat.ROOMS, 'mint'); if (!d.room) d.room = 'mint';
     list(d, 'dyes', cat.DYES, 100); list(d, 'wear', cat.WEAR, 200); list(d, 'rides', cat.RIDES, 100);
     idOf(d, 'rideSel', cat.RIDES); idOf(d, 'duoSp', cat.SPECIES);
+    // 자동차는 차고에서 다 조립했을 때만 탈것 목록에 있다
+    if (Array.isArray(d.rides) && d.rides.includes('car') && !(isObj(d.land) && isObj(d.land.car) && d.land.car.built === true)) { fail('rides.car'); d.rides = d.rides.filter(x => x !== 'car'); if (d.rideSel === 'car') delete d.rideSel; }
     // 마을 주인공(사람): 정해진 4명 또는 'none'(펫만). 다른 값은 빼고 통과(고르기 화면이 다시 나온다)
     if (d.hero !== undefined && !HERO_IDS.includes(d.hero)) { fail('hero'); delete d.hero; }
     // 내 땅: 받은 보상만큼만 청크·방이 열리고, 물건은 열린 청크 안·건물 자리 밖·한 칸에 하나·최대 500개
@@ -1544,7 +1547,7 @@ function renderHUD() {
   $('#photoBtn').hidden = egg || inObby || bathing || !!placing;
   $('#jumpBtn').hidden = egg || inObby || bathing || !!placing || !!p.asleep;
   const riding = World.riding();
-  $('#rideBtn').hidden = egg || !outside || !!p.asleep;
+  $('#rideBtn').hidden = egg || (!outside && !inLand) || !!p.asleep;
   $('#rideBtn').classList.toggle('on', !!riding); $('#rideBtn').setAttribute('aria-pressed', String(!!riding));
   $('#rideBtn').textContent = riding ? '🛑' : (RIDES[S.rideSel] || RIDES.scooter).e;
   $('#rideBtn').setAttribute('aria-label', riding ? '탈것에서 내리기' : '탈것 타기');
@@ -1623,7 +1626,8 @@ const World = (() => {
   // 직접 조종 입력 (화면 끌기·WASD). 길: x = 오른쪽, z = 화면 아래쪽. 크기 0~1
   const drive = { x: 0, z: 0 };
   // 탈것: 마을에서만 탄다. lift = 펫이 올라서는 높이, mul = 빨라지는 배수
-  const RIDE3 = { scooter: { lift: .2, mul: 1.7 }, bike: { lift: .42, mul: 2.1 }, cloud: { lift: .4, mul: 2.5, hover: true }, rainbow: { lift: .4, mul: 2.8, hover: true } };
+  const RIDE3 = { scooter: { lift: .2, mul: 1.7 }, bike: { lift: .42, mul: 2.1 }, cloud: { lift: .4, mul: 2.5, hover: true }, rainbow: { lift: .4, mul: 2.8, hover: true }, car: { lift: .34, mul: 1.15 } };   // 자동차: 달리기보다 조금만 빠르게
+  let carColor = '#FF8FA3';
   let rideKind = null, rideG = null, rideWheels = [], rideLast = null;
   const RIDE_SCALE = 1.3;   // 펫 크기(변신하면 1.1~1.5배)에 맞춘 탈것 크기
   let duo = null, pals = [];
@@ -3424,7 +3428,9 @@ const World = (() => {
       if (rooms.includes('room')) { const rm = tag(mesh(BOX, '#FFE7C8', 3.45, .9, 0, 2.9, 1.8, 3.3, cab, { outline: 1.03 }), 'cabin'); mesh(BOX, '#E9A066', 3.45, 1.9, 0, 3.1, .25, 3.5, cab); mesh(BOX, '#CFEFFF', 3.45, 1.05, 1.66, .6, .5, .06, cab, { cast: false }); }
       if (rooms.includes('yard')) { mesh(BOX, '#C6EDA6', 0, .02, 3.4, 7, .04, 2.6, cab, { cast: false, receive: true }); mesh(CYL, '#E3BE8E', 2.6, .45, 3.6, .05, .9, .05, cab); mesh(BOX, '#FF8FA3', 2.6, .95, 3.6, .35, .26, .26, cab); }
       if (landHas(L, 'garage')) { const gr = site('garage', 6.5, 38); mesh(BOX, '#C9C2DA', 0, .03, 0, 7, .06, 6, gr, { cast: false, receive: true }); for (const x of [-2.5, 0, 2.5]) mesh(BOX, '#FFFFFF', x, .07, 0, .12, .02, 4.6, gr, { cast: false }); mesh(BOX, '#5A4E72', -3.2, 1, -2.7, .12, 2, .12, gr); tag(mesh(BOX, '#FFD36E', -3.2, 1.9, -2.7, 1.3, .55, .1, gr), 'garage'); }
-      if (landHas(L, 'hall')) { const h = site('hall', 23.5, 36.5); tag(mesh(BOX, '#FFF6D8', 0, 1.6, 0, 6.6, 3.2, 5.4, h, { outline: 1.02 }), 'hall'); mesh(BOX, '#B99CFF', 0, 3.45, 0, 7.2, .5, 6, h); mesh(CYL, '#FFFFFF', 0, 4.1, 0, 1.4, .8, 1.4, h); for (const x of [-2.4, -.8, .8, 2.4]) mesh(CYL, '#FFFFFF', x, 1.4, 2.85, .18, 2.8, .18, h); tag(mesh(BOX, '#B57E48', 0, .9, 2.72, 1.2, 1.8, .08, h), 'hall'); }
+      if (landHas(L, 'hall')) { const h = site('hall', 23.5, 36.5); tag(mesh(BOX, '#FFF6D8', 0, 1.6, 0, 6.6, 3.2, 5.4, h, { outline: 1.02 }), 'hall'); mesh(BOX, '#B99CFF', 0, 3.45, 0, 7.2, .5, 6, h); mesh(CYL, '#FFFFFF', 0, 4.1, 0, 1.4, .8, 1.4, h); for (const x of [-2.4, -.8, .8, 2.4]) mesh(CYL, '#FFFFFF', x, 1.4, 2.85, .18, 2.8, .18, h); tag(mesh(BOX, '#B57E48', 0, .9, 2.72, 1.2, 1.8, .08, h), 'hall');
+        const nm = NATION_NAMES[(L.nation || {}).name || 0], cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c2 = cv.getContext('2d'); c2.fillStyle = '#FFF6D8'; c2.fillRect(0, 0, 256, 64); c2.fillStyle = '#35435A'; c2.font = 'bold 30px sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(L.nation ? nm : '마을회관', 128, 33);
+        const sg = new T.Mesh(new T.PlaneGeometry(2.6, .65), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv) })); sg.position.set(0, 2.85, 2.74); sg.userData.dispose = true; h.add(sg); }
       if (landHas(L, 'flag')) {
         const pz = site('plaza', 40, 40); mesh(CYL, '#E9E3F5', 0, .03, 0, 4.2, .06, 4.2, pz, { cast: false, receive: true }); mesh(CYL, '#C9C2DA', 0, .05, 0, 3.4, .06, 3.4, pz, { cast: false, receive: true });
         mesh(CYL, '#7A6A92', 0, 2.2, 0, .07, 4.4, .07, pz); mesh(SPH, '#FFD84D', 0, 4.45, 0, .12, .12, .12, pz);
@@ -3461,6 +3467,16 @@ const World = (() => {
       g.position.set(LX + it[2] + .5, 0, it[3] + .5); g.userData.use = `land:${it[2]},${it[3]}`; pickL.push(g);
     }
     landSites(L, landChunkG);
+    if (landIsland === 'home' && landHas(L, 'hall') && L.nation) {
+      const prev = curPick; curPick = pickL;
+      L.nation.residents.slice(0, NATION_MAX_RES).forEach((id, k) => {
+        const f = FRIENDS[id]; if (!f) return;
+        const pt = buildPet(f.sp, f.hat, 1, null), hx = 20.5 + (k % 4) * 2.3, hz = 41.2 + Math.floor(k / 4) * 2;
+        pt.root.position.set(LX + hx, 0, hz); pt.root.scale.setScalar(.85); (landChunkG[landChunkKey('home', hx, hz)] || landG).add(pt.root);
+        tag(pt.root, 'res:' + id); landResidents.push({ pt, hx, hz, ph: k * 1.3 });
+      });
+      curPick = prev;
+    }
     if (landGridG) { landG.remove(landGridG); landGridG.geometry.dispose(); landGridG = null; }
   }
   function landGridShow(on) {
@@ -3487,6 +3503,12 @@ const World = (() => {
     if (free(nx, z)) return [nx, z];
     if (free(x, nz)) return [x, nz];
     return [x, z];
+  }
+  function landResAnim(dt) {
+    for (const r of landResidents) {   // 마당 안에서만 천천히 원을 그리며 거닌다
+      const a = st.t * .35 + r.ph; r.pt.root.position.x = LX + r.hx + Math.sin(a) * .5; r.pt.root.position.z = r.hz + Math.cos(a) * .35;
+      r.pt.root.rotation.y = a + Math.PI / 2; r.pt.body.position.y = .15 + Math.abs(Math.sin(st.t * 3 + r.ph)) * .04;
+    }
   }
   function landCull() {
     for (const g of Object.values(landChunkG)) g.visible = Math.hypot(g.userData.cx - st.camX, g.userData.cz - st.camZ) < 30;
@@ -3534,6 +3556,15 @@ const World = (() => {
     } else if (kind === 'rainbow') {
       for (const [x, z, r, col] of [[0, .46, .4, '#FF9DB5'], [0, .1, .46, '#FFE27A'], [0, -.28, .44, '#7ED9C3'], [0, -.6, .34, '#A9DDF7']]) mesh(SPH, col, x, .18, z, r, r * .42, r, g, { outline: 1.05 });
       for (const [x, z] of [[-.55, .1], [.55, -.1], [0, .85]]) mesh(STAR, '', x, .34, z, .08, .08, .08, g, { mat: basic('#FFFFFF'), cast: false });
+    } else if (kind === 'car') {
+      // 차고에서 조립한 내 자동차 (코드로 만든 간단한 모델). 저사양·예전 그래픽은 테두리 없는 가벼운 모습
+      const lo = LOW_GFX || S.gfxOld, ol = lo ? {} : { outline: 1.04 };
+      mesh(BOX, carColor, 0, .3, 0, .9, .28, 1.5, g, ol);
+      mesh(BOX, carColor, 0, .5, -.32, .82, .16, .62, g, ol);
+      mesh(BOX, '#FFF6E6', 0, .47, .2, .5, .05, .34, g, { cast: false });
+      mesh(BOX, '#CFEFFF', 0, .6, .5, .74, .22, .05, g, { cast: false });
+      for (const [x, z] of [[-.47, .5], [.47, .5], [-.47, -.5], [.47, -.5]]) { const w = mesh(new T.TorusGeometry(.16, .07, 8, 16), INK, x, .19, z, 1, 1, 1, g); w.rotation.y = Math.PI / 2; rideWheels.push({ m: w, r: .16 }); }
+      if (!lo) for (const x of [-.28, .28]) mesh(SPH, '#FFF3B0', x, .34, .76, .07, .07, .04, g, { cast: false });
     } else if (kind === 'cloud') {
       for (const [x, z, r] of [[0, 0, .5], [-.36, -.25, .36], [.36, -.2, .38], [0, .42, .38], [-.3, .3, .3], [.3, .32, .3]]) mesh(SPH, '#FFFFFF', x, .18, z, r, r * .45, r, g, { outline: 1.05 });
       for (const [x, z] of [[-.5, .1], [.52, -.05], [0, -.55]]) mesh(STAR, '', x, .32, z, .07, .07, .07, g, { mat: basic('#FFE27A'), cast: false });
@@ -3776,7 +3807,7 @@ const World = (() => {
     // 카메라: 펫을 부드럽게 따라간다 (점프 코스에서는 높이도 따라간다)
     const vill = st.area === 'village', inOb = st.area === 'obby', inLand = st.area === 'land';
     if (inLand) {
-      landCull();
+      landCull(); landResAnim(dt);
       st.camX += (clamp(st.x, LX + landBounds.x0 + 3, LX + landBounds.x1 - 3) - st.camX) * Math.min(1, dt * 2.5);
       st.camZ += (clamp(st.z, landBounds.z0 + 1, landBounds.z1 - 2) - st.camZ) * Math.min(1, dt * 2.5); st.camY = 0;
     } else if (inOb) { st.camX += (st.x - st.camX) * Math.min(1, dt * 4); st.camZ += (st.z - st.camZ) * Math.min(1, dt * 4); st.camY = (st.camY || 0) + (st.lift - (st.camY || 0)) * Math.min(1, dt * 3); }
@@ -4021,6 +4052,8 @@ const World = (() => {
       });
     },
     landRefresh(L) { if (landG && st.area === 'land') landRebuild(L); },
+    setCarColor(c) { carColor = c; if (rideKind === 'car') setRide('car'); },
+    landResidentCount() { return landResidents.length; },
     landPos() { return st.area === 'land' ? [landIsland, Math.round((st.x - LX) * 10) / 10, Math.round(st.z * 10) / 10] : null; },
     landCellOf(pt) { return [landIsland, Math.floor(pt.x - LX), Math.floor(pt.z)]; },
     landGhost(spec) { landGhost(spec); },
@@ -4725,6 +4758,7 @@ function landTap(hit) {
   if (u.use === 'cabin') { if (!landMode) { sfx('tap'); landSavePos(); World.leaveLand('house'); } return true; }
   if (u.use === 'garage' && !landMode) { openGarage(); return true; }
   if ((u.use === 'hall' || u.use === 'flag') && !landMode) { openNation(); return true; }
+  if (u.use && u.use.startsWith('res:') && !landMode) { landTalk(u.use.slice(4)); return true; }
   if (!landMode) return !!(u.use && u.use.startsWith('land:'));   // 놓인 물건은 그냥 누르면 아무 일 없음
   const [i, x, z] = u.use && u.use.startsWith('land:') ? [WorldStore.get().activeIsland, ...u.use.slice(5).split(',').map(Number)] : World.landCellOf(hit.point);
   if (landMode.t === 'remove') { const why = landRemove(i, x, z); if (why) toast(why); else { sfx('coin'); World.landRefresh(WorldStore.get()); renderHUD(); } return true; }
@@ -4757,9 +4791,108 @@ $('#bOk').addEventListener('click', () => {
   sfx('buy'); World.landRefresh(WorldStore.get()); renderHUD(); landGhostUpdate();
 });
 $('#bEnd').addEventListener('click', () => { sfx('tap'); landEnd(); });
-// 차고·내 나라 창은 다음 단계에서 채운다 (자리만 연결)
-function openGarage() { toast('🚗 차고: 곧 자동차를 조립할 수 있어요'); }
-function openNation() { toast('🏛️ 내 나라: 곧 꾸밀 수 있어요'); }
+/* ---------- 자동차 조립 (차고: 영어 15등급) ----------
+   부품 5개는 정해진 곳에서 한 번씩만 받는다: 영어 레슨·마을 부탁·탐험. 뽑기·결제·반복 노가다 없음 */
+const CAR_PART_INFO = {
+  body:   { e: '🚙', name: '차체', how: '차고가 열린 뒤 영어 레슨 하나 끝내기' },
+  wheel:  { e: '🛞', name: '바퀴', how: '빵집 토실 아저씨 부탁 (꿀빵 배달)' },
+  seat:   { e: '💺', name: '좌석', how: '도서관 꼬깔 선생님 부탁 (책 전달)' },
+  engine: { e: '⚙️', name: '동력 장치', how: '첫 모험 「별빛 조각」 끝내기' },
+  paint:  { e: '🎨', name: '색칠 도구', how: '해변 느릿의 조개 찾기' }
+};
+const carState = L => L.car || (L.car = { parts: [], color: 0, built: false, rewarded: false });
+const CAR_COND = { wheel: () => bunQ() === 'done', seat: () => libQ() === 'done', engine: () => advS().q1 >= 4, paint: () => fs('neurit').q === 'done' };
+// 조건을 채운 부품을 모은다 (차고가 열렸을 때만). 새로 받은 부품 목록을 돌려준다
+function carCollect(L) {
+  if (!landHas(L, 'garage')) return [];
+  const C = carState(L), got = [];
+  for (const [k, ok] of Object.entries(CAR_COND)) if (!C.parts.includes(k) && ok()) { C.parts.push(k); got.push(k); }
+  return got;
+}
+function carLessonPart() {
+  const L = S.land; if (!L || !landHas(L, 'garage')) return false;
+  const C = carState(L); if (C.parts.includes('body')) return false;
+  C.parts.push('body'); WorldStore.save(); return true;
+}
+// 조립: 5개 다 모았을 때 한 번. 완성 보상(50코인)은 rewarded로 한 번만
+function carBuild(L) {
+  const C = carState(L);
+  if (!landHas(L, 'garage') || CAR_PARTS.some(k => !C.parts.includes(k))) return { ok: false, why: '부품이 아직 모자라요' };
+  const first = !C.rewarded;
+  C.built = true; S.rides = S.rides || []; if (!S.rides.includes('car')) S.rides.push('car'); S.rideSel = 'car';
+  if (first) { C.rewarded = true; S.coins += 50; }
+  WorldStore.save(); return { ok: true, first };
+}
+function openGarage() {
+  const L = WorldStore.get();
+  if (!landHas(L, 'garage')) return toast('🔒 영어 15등급에 레슨을 끝내면 차고 부지가 열려요');
+  const C = carState(L), fresh = carCollect(L);
+  if (fresh.length) { WorldStore.save(); setTimeout(() => toast(`🔧 새 부품! ${fresh.map(k => CAR_PART_INFO[k].e + ' ' + CAR_PART_INFO[k].name).join(', ')}`), 300); }
+  const all = CAR_PARTS.every(k => C.parts.includes(k));
+  const rows = CAR_PARTS.map(k => `<div class="dex-card"><span class="art" style="font-size:34px;display:grid;place-items:center">${CAR_PART_INFO[k].e}</span><span class="txt"><span class="t1">${C.parts.includes(k) ? '✅' : '⬜'} ${CAR_PART_INFO[k].name}</span><br><span class="t2">${C.parts.includes(k) ? '모았어요' : CAR_PART_INFO[k].how}</span></span></div>`).join('');
+  const colors = CAR_COLORS.map((c, i) => `<button class="item${C.color === i ? ' on' : ''}" data-carc="${i}" aria-label="자동차 색 ${i + 1}"><span class="swatch" style="background:${c}"></span></button>`).join('');
+  const act = C.built ? '<button class="candy primary" id="carGo" style="width:100%">🚗 타고 달리기</button>' : `<button class="candy primary" id="carBuild" style="width:100%"${all ? '' : ' disabled'}>${all ? '🔧 조립하기!' : `부품 ${C.parts.length}/5 모았어요`}</button>`;
+  openSheet('🚗 내 차고', `<p class="msub">부품은 영어 레슨·마을 부탁·탐험에서 한 번씩 받아요. 뽑기나 결제는 없어요.</p><div class="dex">${rows}</div><h3 class="wear-h">🎨 자동차 색</h3><div class="grid">${colors}</div>${act}`, body => body.addEventListener('click', e => {
+    const cc = e.target.closest('[data-carc]');
+    if (cc) { C.color = +cc.dataset.carc; World.setCarColor(CAR_COLORS[C.color]); WorldStore.save(); sfx('tap'); return openGarage(); }
+    if (e.target.closest('#carBuild')) {
+      const r = carBuild(L); if (!r.ok) return toast(r.why);
+      World.setCarColor(CAR_COLORS[C.color]); sfx('fanfare'); confetti(80); renderHUD();
+      toast(r.first ? '🎉 자동차 완성! +50코인. 오른쪽 🚗 버튼으로 타요' : '자동차를 다시 꺼냈어요'); return openGarage();
+    }
+    if (e.target.closest('#carGo')) { closeSheet(); S.rideSel = 'car'; if (World.riding() !== 'car') { if (World.riding()) World.setRide(null); toggleRide(); } }
+  }));
+}
+
+/* ---------- 내 나라 (영어 20등급 마을회관 · 30등급 국기와 중앙광장 · 40등급 새 지형) ----------
+   이름·국기는 정해진 목록에서 고른다 (아이의 실명·학교·주소를 쓰는 칸 없음). 주민은 기존 동물 친구 8명 이하.
+   다른 사람에게 보여 주기는 아직 없다. 다음 온라인 단계에서 '초대한 친구만' 볼 수 있게 share 자료만 준비한다 */
+const nationState = L => L.nation || (L.nation = { name: 0, flag: { c: 0, e: 0 }, residents: [], share: { mode: 'private', invited: [] } });
+const nationCanFlag = L => landHas(L, 'flag');
+// 주민이 될 수 있는 친구: 만나서 '친구' 단계(하트 2개) 이상
+const nationCanJoin = id => !!FRIENDS[id] && fs(id).met && bondOf(id) >= 1;
+function nationToggle(L, id) {
+  const N = nationState(L), k = N.residents.indexOf(id);
+  if (k >= 0) { N.residents.splice(k, 1); return ''; }
+  if (!nationCanJoin(id)) return '친구 단계(하트 2개)가 되면 초대할 수 있어요';
+  if (N.residents.length >= NATION_MAX_RES) return `주민은 ${NATION_MAX_RES}명까지예요`;
+  N.residents.push(id); return '';
+}
+// 다음 온라인 방문 단계용: 초대받은 친구에게만 줄 수 있는 요약 (아이 개인정보 없음, 목록 번호와 배치만)
+function nationSnapshot(L, palId) {
+  const N = L.nation; if (!N || N.share.mode !== 'invited' || !N.share.invited.includes(palId)) return null;
+  return { v: 1, name: N.name, flag: { c: N.flag.c, e: N.flag.e }, residents: N.residents.slice(), rooms: L.house.rooms.slice(), placed: L.placed.filter(t => t[1] === 'home').map(t => t.slice()) };
+}
+function openNation() {
+  const L = WorldStore.get();
+  if (!landHas(L, 'hall')) return toast('🔒 영어 20등급에 레슨을 끝내면 마을회관이 생겨요');
+  const N = nationState(L), flagOk = nationCanFlag(L);
+  const names = NATION_NAMES.map((n, i) => `<button class="item${N.name === i ? ' on' : ''}" data-nname="${i}"><span class="nm">${n}</span></button>`).join('');
+  const flagC = FLAG_COLORS.map((c, i) => `<button class="item${N.flag.c === i ? ' on' : ''}" data-fc="${i}"${flagOk ? '' : ' disabled'} aria-label="국기 색 ${i + 1}"><span class="swatch" style="background:linear-gradient(${c[0]} 66%, ${c[1]} 66%)"></span></button>`).join('');
+  const flagE = FLAG_EMBLEMS.map((e2, i) => `<button class="item${N.flag.e === i ? ' on' : ''}" data-fe="${i}"${flagOk ? '' : ' disabled'}><span class="em">${e2}</span></button>`).join('');
+  const res = Object.keys(FRIENDS).map(id => { const on = N.residents.includes(id), can = nationCanJoin(id); return `<button class="item${on ? ' on' : ''}" data-res="${id}"${!on && !can ? ' disabled' : ''}><span class="art"><img src="${World.portrait(id)}" alt=""></span><span class="nm">${fs(id).met ? FRIENDS[id].name : '???'}</span><span class="pr">${on ? '주민이에요' : can ? '초대하기' : '하트 2개 필요'}</span></button>`; }).join('');
+  openSheet(`🏛️ ${NATION_NAMES[N.name]}`, `<p class="msub">나라 이름과 국기는 목록에서 골라요. 지금은 나만 볼 수 있어요.</p><h3 class="wear-h">🏷️ 나라 이름</h3><div class="grid">${names}</div>
+    <h3 class="wear-h">🚩 국기 ${flagOk ? '' : '(영어 30등급에 열려요)'}</h3><div class="grid">${flagC}</div><div class="grid">${flagE}</div>
+    <h3 class="wear-h">🐾 주민 ${N.residents.length}/${NATION_MAX_RES}</h3><div class="grid">${res}</div>`, body => body.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.nname !== undefined) N.name = +b.dataset.nname;
+    else if (b.dataset.fc !== undefined && flagOk) N.flag.c = +b.dataset.fc;
+    else if (b.dataset.fe !== undefined && flagOk) N.flag.e = +b.dataset.fe;
+    else if (b.dataset.res) { const why = nationToggle(L, b.dataset.res); if (why) return toast(why); }
+    else return;
+    sfx('tap'); WorldStore.save(); World.landRefresh(L); openNation();
+  }));
+}
+// 내 나라 주민과 대화: 기존 대화·부탁 구조(menu)를 그대로 쓴다
+function landTalk(id) {
+  if (talking || !FRIENDS[id]) return;
+  const f = FRIENDS[id];
+  talking = id; talkReturnFocus = $('#world'); World.trick('wave');
+  $('#talkFace').innerHTML = `<img src="${World.portrait(id)}" alt="${f.name}">`;
+  $('#talkName').textContent = f.name; $('#talkJob').textContent = `${NATION_NAMES[nationState(WorldStore.get()).name]} 주민`;
+  $('#talk').hidden = false; pushBack(); sfx('pop');
+  showNode(menu(id, true)); mission('talk');
+}
 
 /* ---------- 대화창 ---------- */
 let talking = null, typeTimer = 0, fullText = '', talkReturnFocus = null;
@@ -7025,7 +7158,8 @@ const RIDES = {
   scooter: { e: '🛴', name: '씽씽 킥보드', price: 0, desc: '걷기보다 1.7배 빨라요' },
   bike:    { e: '🚲', name: '꼬마 자전거', price: 90, desc: '2배 넘게 빨라요' },
   cloud:   { e: '☁️', name: '구름 보드',  price: 160, desc: '둥실둥실 떠서 아주 빨라요' },
-  rainbow: { e: '🌈', name: '무지개 보드', pass: 15, desc: '성장길 선물. 제일 빨라요' }
+  rainbow: { e: '🌈', name: '무지개 보드', pass: 15, desc: '성장길 선물. 제일 빨라요' },
+  car:     { e: '🚗', name: '내 자동차', garage: true, desc: '내 땅 차고에서 조립해요. 달리기보다 조금 빨라요' }
 };
 function toggleRide() {
   const p = P(); if (!p || !p.hatched || p.asleep || round) return;
@@ -7151,6 +7285,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '4.9', date: '11월 30일', items: ['🌱 내 땅이 생겼어요! 집이나 마을에서 “🌱 내 땅”을 눌러 가요. 🔨 짓기로 바닥·길·울타리·나무·꽃·가로등을 놓아요 (돌리기·되돌리기·치우기)', '🏡 영어 등급이 오르면(레슨을 끝냈을 때) 정원·오두막 방·2층·두 번째 섬·차고가 열려요', '🚗 차고에서 부품 5개를 모아 자동차를 조립해요 (영어 레슨·마을 부탁·탐험에서 받아요)', '🏛️ 영어 20등급부터 내 나라! 이름과 국기를 고르고 동물 친구를 주민으로 초대해요'] },
   { v: '4.8', date: '11월 29일', items: ['📚 도서관 책 빌리기! 꼬깔 선생님께 “May I borrow this book?” 하고 공룡 그림책을 빌려 놀이터의 반짝이에게 전해 줘요', '🧸 펫들이 보송보송한 털 느낌으로 새로워졌어요 (설정의 예전 그래픽에서는 그대로)', '☀️ 광장에 따뜻한 햇빛, 나무결·돌·반짝이는 분수 물'] },
   { v: '4.7', date: '11월 27일', items: ['🍯 빵집 영어 주문! 토실 아저씨에게 "I’d like a bun, please."로 꿀빵을 주문해서 광장의 솜솜에게 배달해요 (힌트·듣기 있음)', '💞 마을 친구와 친해지면 새 친구 → 친구 → 단짝! 단계마다 스티커와 가구 선물, 새 인사말', '⏭️ 친구와 이야기할 때 "건너뛰기"로 바로 끝낼 수 있어요', '🐲 꼬미의 가방끈이 얼굴을 가리지 않게, 말풍선은 머리 위로', '🐻 포근이 선생님이 어디서나 같은 모습! 크림색 털에 동그란 파란 안경 (3D 곰도 안경을 썼어요)'] },
   { v: '4.6', date: '11월 27일', items: ['🧒 사람 주인공이 생겼어요! 처음 시작할 때 하나·소라·준·민 중에서 "나"를 골라요 (설정 › 주인공에서 언제든 바꿔요)', '🏡 집에서는 주인공이 펫 곁을 따라다니고, 쓰다듬으면 펫과 하이파이브! 마을에서는 내가 걷고 펫이 뒤를 따라와요', '👋 마을 친구와 이야기하면 펫도 손을 흔들어 인사해요', '💾 기록이 저장되지 않으면 바로 알려 드려요'] },
@@ -7282,7 +7417,7 @@ function openShop(tab = 'hat') {
   const rideOwned = S.rides || [];
   const rideHTML = `<p class="msub">마을에서 오른쪽 🛴 버튼(키보드 R)으로 타고 내려요. 고른 탈것을 타요.</p><div class="grid">${Object.entries(RIDES).map(([id, r]) => {
     const own = rideOwned.includes(id), on = S.rideSel === id && own;
-    return `<button class="item${on ? ' on' : ''}" data-ride="${id}"><span class="em">${r.e}</span><span class="nm">${r.name}</span>${own ? `<span class="pr">${on ? '고른 탈것' : '가지고 있어요'}</span>` : (r.pass ? `<span class="pr">🎖️ 성장길 ${r.pass}칸</span>` : r.price ? priceTag(r.price) : '<span class="pr">무료로 받기</span>')}<span class="eff">${r.desc}</span></button>`;
+    return `<button class="item${on ? ' on' : ''}" data-ride="${id}"><span class="em">${r.e}</span><span class="nm">${r.name}</span>${own ? `<span class="pr">${on ? '고른 탈것' : '가지고 있어요'}</span>` : (r.garage ? '<span class="pr">🔧 차고에서 조립</span>' : r.pass ? `<span class="pr">🎖️ 성장길 ${r.pass}칸</span>` : r.price ? priceTag(r.price) : '<span class="pr">무료로 받기</span>')}<span class="eff">${r.desc}</span></button>`;
   }).join('')}</div>`;
   const wearOwned = S.wear || [];
   const wearGrid = slot => Object.entries(WEAR).filter(([, w]) => w.slot === slot).map(([id, w]) => {
@@ -7305,6 +7440,7 @@ function openShop(tab = 'hat') {
       if (rd) {
         const id = rd.dataset.ride, r = RIDES[id]; S.rides = S.rides || [];
         if (!S.rides.includes(id)) {
+          if (r.garage) return toast('🚗 내 땅의 차고에서 부품 5개를 모아 조립해요');
           if (r.pass) return toast(`🎖️ 성장길 ${r.pass}칸에서 받을 수 있어요`);
           if (S.coins < r.price) return toast(`코인이 ${r.price - S.coins}개 모자라요`);
           S.coins -= r.price; S.rides.push(id); sfx('buy'); toast(`${r.e} ${josa(r.name, '을', '를')} ${r.price ? '샀어요' : '받았어요'}! 마을에서 타 봐요`);
@@ -8744,6 +8880,7 @@ function engLesson(stageIdx, unit, reviewList) {
     if (unit.exam && passed && !review) { const old = e.grad; e.grad = { date: old ? old.date : new Date().toLocaleDateString('ko-KR'), score: Math.max(score, old ? old.score : 0) }; badge('engGrad'); }
     const goals = engCheckGoals();
     const landGot = review ? [] : landRewards(e.level);   // 내 땅 보상: 레슨을 끝냈을 때만, 등급마다 한 번
+    if (!review && carLessonPart()) landGot.push({ name: '🚙 자동차 차체를 받았어요! 차고에서 확인해요' });
     const newAreas = Object.keys(AREA_NEED).filter(k => areaOpen(k) && !openBefore.includes(k));
     const pet = P(), form = formOf(pet.level), nextForm = FORMS[form + 1];
     sfx(ups.length ? 'fanfare' : stars === 3 ? 'hatch' : 'up'); if (stars >= 2 || ups.length) confetti(ups.length ? 80 : 40);
@@ -9844,7 +9981,7 @@ let worldReady = false;
 function showHome() {
   $('#start').hidden = true; $('#home').hidden = false;
   buildStats();
-  if (!worldReady) { World.init(); worldReady = true; World.setLibraryDone(libQ() === 'done'); World.setDecor(decorState().placed); World.setGarden(farm().plots); World.setEvent(!!SEASON); spawnStickers(); syncPals(); }
+  if (!worldReady) { World.init(); worldReady = true; World.setLibraryDone(libQ() === 'done'); if (S.land && S.land.car) World.setCarColor(CAR_COLORS[S.land.car.color] || CAR_COLORS[0]); World.setDecor(decorState().placed); World.setGarden(farm().plots); World.setEvent(!!SEASON); spawnStickers(); syncPals(); }
   render();
 }
 
