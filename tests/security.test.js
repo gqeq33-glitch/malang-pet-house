@@ -650,3 +650,87 @@ test('내 나라: 20등급 마을회관 뒤에만, 국기는 30등급, 주민은
   const ui = html.slice(html.indexOf('function openNation()'), html.indexOf('function landTalk('));
   assert.ok(!/<input|<textarea|contenteditable/i.test(ui));
 });
+
+// ---------- 꽃집 퀘스트 (fs('porong').q2: none → ask → plant → done) ----------
+function flowerBox() {
+  const box = { S: { coins: 0, friends: {} }, said: [], bed: [] };
+  vm.createContext(box);
+  vm.runInContext(`const persist = () => {}, sfx = () => {}, engSay = t => said.push(t), confetti = () => {}, render = () => {}, addXP = () => {}, mission = () => {}, say = () => {};
+    const menu = id => ({ text: 'menu:' + id }), back = id => ({ label: 'back', fn: () => menu(id) }), shuffle = a => a.slice();
+    const addFriend = (id, n) => { fs(id).pts += n; }, World = { setFlowerBed: s => bed.push(s), goVillage: (n, r, cb) => cb() };
+    ${html.slice(html.indexOf('function fs(id) {'), html.indexOf('const heartsOf = '))}
+    const normEn = ${html.match(/const normEn = ([\s\S]*?);\nconst BUN_SET/)[1]};
+    ${html.slice(html.indexOf('/* FLOWER-START'), html.indexOf('/* FLOWER-END */'))}
+    this.flowerQuest = flowerQuest; this.flwPlant = flwPlant; this.flwBedTap = flwBedTap; this.flwOK = flwOK; this.flwQ = flwQ; this.fs = fs;`, box);
+  return box;
+}
+const strictF = d => saveGuard(d, Object.assign({}, cat, { FRIENDS: table('somsom', 'porong') }), { now: 5000 });
+test('꽃집: 허용 답(Can I have / I\'d like / May I, please 유무, 대소문자·문장부호)', () => {
+  const b = flowerBox();
+  for (const t of ['Can I have a red flower?', "I'd like a red flower, please.", 'i would like a red flower please', 'MAY I HAVE A RED FLOWER', 'A red flower, please!', 'Can I have a red flower please']) assert.ok(b.flwOK(t), t);
+  for (const t of ['Can I eat a red flower?', 'I have a blue car.', 'Red flower give me now!', 'Can I have a blue flower?', '']) assert.ok(!b.flwOK(t), t);
+});
+test('꽃집: 틀려도 벌점 없이 다시 → 고르기 → 화단에 심기 → 꽃이 핌, 선물 한 번만, 저장 다시 불러와도 단계 유지, 물주기 부탁과 따로', () => {
+  const b = flowerBox();
+  b.fs('porong').q = 'done';   // 예전 물주기 부탁을 끝낸 저장
+  let n = tap(b.flowerQuest(), '좋아요!'); assert.equal(b.fs('porong').q2, 'ask'); assert.equal(b.fs('porong').q, 'done', '물주기 부탁은 그대로');
+  n = tap(n, 'Can I eat a red flower?'); assert.match(n.text, /먹는 게 아니에요/); assert.equal(b.S.coins, 0); assert.equal(b.flwQ(), 'ask');
+  tap(n, '🔊 듣기'); assert.equal(b.said.at(-1), 'Can I have a red flower?');
+  n = tap(n, "I'd like a red flower, please."); assert.equal(b.flwQ(), 'plant'); assert.deepEqual([...b.bed], ['plant']);
+  const saved = strictF(JSON.parse(JSON.stringify(save({ friends: b.S.friends })))); assert.equal(saved.err, undefined); assert.equal(saved.data.friends.porong.q2, 'plant');
+  const b2 = flowerBox(); b2.S.friends = JSON.parse(JSON.stringify(saved.data.friends)); assert.equal(b2.flwQ(), 'plant');
+  b2.flwBedTap(); assert.equal(b2.flwQ(), 'done'); assert.equal(b2.S.coins, 25); assert.ok(b2.bed.includes('bloom'));
+  b2.flwBedTap(); assert.equal(b2.flwPlant(), false); assert.equal(b2.S.coins, 25, '선물은 한 번만');
+  assert.ok(b2.fs('porong').pts >= 30, '친밀도 반영');
+});
+test('꽃집: 힌트 3단계로 영어를 몰라도 끝까지, 이상한 저장값은 처음, 마을 화단·대사 반영, 제한 시간 없음', () => {
+  const b = flowerBox();
+  let n = tap(b.flowerQuest(), '좋아요!');
+  const opts = x => x.choices.filter(c => !/^🔊|^💡/.test(c.label));
+  n = tap(n, '💡 힌트 1/3'); assert.ok(opts(n).every(c => c.label.includes(' · ')));
+  n = tap(n, '💡 힌트 2/3'); assert.equal(opts(n).length, 3);
+  n = tap(n, '💡 힌트 3/3'); const star = opts(n).filter(c => c.label.startsWith('⭐')); assert.equal(star.length, 2); star[1].fn(); assert.equal(b.flwQ(), 'plant');
+  const c = flowerBox(); c.S.friends.porong = { pts: 0, met: true, q2: 'hacked' }; assert.equal(c.flwQ(), 'none');
+  assert.ok(html.includes("World.setFlowerBed(flwQ());"), '켤 때 화단 상태 복구');
+  assert.ok(html.includes("greet && id === 'porong' && flwQ() === 'done'"), '포롱 대사 반영');
+  const code = html.slice(html.indexOf('/* FLOWER-START'), html.indexOf('/* FLOWER-END */'));
+  assert.ok(!/setTimeout|setInterval|coins\s*-=|streak/.test(code));
+  assert.ok(strictF(save({ friends: { porong: { pts: 1, q2: 'plant' } } })).err === undefined, 'q2 저장 허용');
+});
+
+// ---------- 내 땅 사용성: 분류·미리보기 정보·다음 할 일·진행·경계 ----------
+test('내 땅 건축 분류: 7가지 분류에 모든 물건, 크기·방향·비용 정보, 새 물건도 저장 검사 통과', () => {
+  const cats = html.match(/const LAND_CATS = (\[[^\n]+\]);/)[1];
+  for (const c of ['floor', 'path', 'fence', 'tree', 'flower', 'light', 'house']) assert.ok(cats.includes(`'${c}'`), c);
+  const b = landBox(200);
+  assert.equal(b.landPlace('hut', 'home', 15, 10, 1, []), ''); assert.equal(b.landPlace('bush', 'home', 16, 10, 0, []), ''); assert.equal(b.landPlace('brick', 'home', 15, 15, 0, []), '');
+  const L = b.WorldStore.get();
+  assert.equal(b.landFree(L, 'home', 15.5, 10.5), false, '놀이집 못 지나감'); assert.equal(b.landFree(L, 'home', 15.5, 15.5), true, '벽돌길 지나감');
+  assert.equal(strictLand(save({ land: JSON.parse(JSON.stringify(L)) })).err, undefined);
+  assert.match(html, /const landItemInfo = \(kind, r\) => \{ const it = LAND_ITEMS\[kind\]; return `\$\{it\.e\} \$\{it\.name\} · 1×1칸/);
+});
+test('내 땅 청크 경계·위치 복구: 이웃 청크 칸도 같은 규칙, 열리지 않은 청크는 막힘, 위치는 옆 칸으로 넘어가지 않게 저장', () => {
+  const b = landBox(100), L = b.WorldStore.get();
+  assert.equal(b.landPlace('tree', 'home', 15, 3, 0, []), ''); assert.equal(b.landPlace('tree', 'home', 16, 3, 0, []), '');
+  assert.equal(b.landFree(L, 'home', 15.99, 3.5), false); assert.equal(b.landFree(L, 'home', 16.01, 3.5), false); assert.equal(b.landFree(L, 'home', 15.5, 4.5), true);
+  assert.equal(b.landFree(L, 'home', 31.99, 5), true); assert.equal(b.landFree(L, 'home', 32.01, 5), false, '열리지 않은 이웃 청크');
+  assert.equal(b.landPlace('flower', 'home', 31, 31, 0, []), ''); assert.equal(b.landPlace('flower', 'home', 32, 31, 0, []), '아직 열리지 않은 땅이에요');
+  assert.ok(html.includes('Math.round((st.x - LX) * 1000) / 1000'), '위치는 0.001 단위로 저장');
+});
+test('내 땅 다음에 할 일·진행 화면: 하나만 추천, 등급·다음 보상·필요한 경험치', () => {
+  const box = { S: { coins: 100, land: undefined, friends: {} }, E: { level: 1, xp: 10 } };
+  vm.createContext(box);
+  vm.runInContext(`${section}\nconst persist = () => {}, World = { landRefresh: () => {} }, engState = () => E;
+    ${lineOf('engNeed')}\n${lineOf('ENG_RANKS')}\n${lineOf('engRank')}
+    ${html.slice(html.indexOf('const LAND_ITEMS = {'), html.indexOf('const LAND_RULES'))}
+    const CAR_PART_INFO = { body: { e: '🚙', name: '차체', how: '레슨' }, wheel: { e: '🛞', name: '바퀴', how: '빵집' }, seat: { e: '💺', name: '좌석', how: '도서관' }, engine: { e: '⚙️', name: '동력', how: '모험' }, paint: { e: '🎨', name: '색', how: '해변' } };
+    ${html.slice(html.indexOf('function landNextTip(L) {'), html.indexOf('function openLandProgress()'))}
+    this.WorldStore = WorldStore; this.landNextTip = landNextTip; this.landProgress = landProgress; this.landRewards = landRewards; this.landPlace = landPlace;`, box);
+  const L = box.WorldStore.get();
+  assert.equal(box.landNextTip(L).act, 'build');
+  box.landPlace('flower', 'home', 9, 9, 0, []);
+  assert.match(box.landNextTip(L).t, /Lv\.3/);
+  const pg = box.landProgress(L); assert.equal(pg.next.id, 'garden'); assert.equal(pg.xpNeed, 55 + 60 - 10); assert.equal(pg.lessons, 2);
+  box.landRewards(15); L.car = { parts: ['body'] }; assert.equal(box.landNextTip(L).act, 'garage'); assert.match(box.landNextTip(L).t, /바퀴/);
+  box.landRewards(20); L.car = { parts: ['body', 'wheel', 'seat', 'engine', 'paint'], built: true }; assert.equal(box.landNextTip(L).act, 'nation');
+});

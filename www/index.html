@@ -264,6 +264,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .item.hero-card .art{width:96px;height:96px}
 .build-bar{position:absolute;left:8px;right:8px;top:104px;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 0 0 2px var(--ink) inset}
 .build-bar span{flex:1 1 140px;font-size:14px}
+.land-tip{position:absolute;left:8px;right:8px;top:104px;z-index:6;padding:7px 12px;border:0;border-radius:14px;background:rgba(255,255,255,.92);box-shadow:0 0 0 2px var(--ink) inset;font:inherit;font-size:14px;text-align:left;color:var(--ink);cursor:pointer}
+.land-next{padding:10px 12px;border-radius:14px;background:var(--soft);margin:8px 0}
+.land-steps{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px}.land-steps li{font-size:14px;color:var(--muted)}.land-steps li.got{color:var(--ink)}
 .item .nm{font-family:var(--display);font-size:15px}
 .item .pr{font-size:13px;display:flex;align-items:center;gap:4px;color:var(--muted)}
 .item .eff{font-size:13px;color:var(--muted)}
@@ -602,8 +605,9 @@ body{-webkit-touch-callout:none}
         <button data-go="living">🛋️ 거실</button><button data-go="kitchen">🍳 부엌</button><button data-go="bedroom">🛏️ 침실</button><button data-go="bath">🛁 욕실</button><button data-go="door">🚪 밖으로</button><button data-go="land">🌱 내 땅</button>
       </div>
       <div class="room-tabs" id="landTabs" hidden>
-        <button data-land="home">🏠 집으로</button><button data-land="village">🏘️ 마을로</button><button data-land="build">🔨 짓기</button><button data-land="remove">🧹 치우기</button><button data-land="undo">↶ 되돌리기</button><button data-land="isle" hidden>⛵ 섬 이동</button><button data-land="garage" hidden>🚗 차고</button><button data-land="nation" hidden>🏛️ 내 나라</button>
+        <button data-land="home">🏠 집으로</button><button data-land="village">🏘️ 마을로</button><button data-land="build">🔨 짓기</button><button data-land="remove">🧹 치우기</button><button data-land="undo">↶ 되돌리기</button><button data-land="isle" hidden>⛵ 섬 이동</button><button data-land="garage" hidden>🚗 차고</button><button data-land="nation" hidden>🏛️ 내 나라</button><button data-land="progress">📈 진행</button>
       </div>
+      <button class="land-tip" id="landTip" hidden></button>
       <div class="build-bar" id="buildBar" hidden><span id="buildMsg">놓을 자리를 눌러요</span><button class="mini-btn" id="bRot" aria-label="90도 돌리기">↻ 돌리기</button><button class="mini-btn" id="bOk">✅ 놓기</button><button class="mini-btn" id="bEnd">✕ 그만</button></div>
       <div class="room-tabs" id="villageTabs" hidden>
         <button data-go="home">🏠 집으로</button><button data-go="myland">🌱 내 땅</button><button data-go="plaza">⛲ 광장</button><button data-go="bakery">🍯 빵집</button><button data-go="library">📚 도서관</button><button data-go="flower">🌸 꽃집</button><button data-go="playground">🛝 놀이터</button><button data-go="camp">⛺ 캠핑장</button><button data-go="beach">🏖️ 해변</button><button data-go="meadow">🌼 꽃언덕</button><button data-go="garden">🥕 텃밭</button><button data-go="portal">🌈 점프 코스</button>
@@ -1021,7 +1025,7 @@ const LAND_REWARDS = [
   { id: 'flag', lv: 30, chunks: ['home:2,2'], rooms: [], name: '🚩 국기와 중앙광장이 생겼어요' },
   { id: 'terrain', lv: 40, chunks: ['isle2:0,1', 'isle2:1,1'], rooms: [], name: '🏔️ 두 번째 섬에 새 지형 구역이 열렸어요' }
 ];
-const LAND_ITEM_IDS = ['tile', 'path', 'fence', 'tree', 'flower', 'lamp'], LAND_SOLID = ['fence', 'tree', 'lamp'];
+const LAND_ITEM_IDS = ['tile', 'path', 'brick', 'fence', 'tree', 'bush', 'flower', 'lamp', 'hut'], LAND_SOLID = ['fence', 'tree', 'bush', 'lamp', 'hut'];
 const landChunkKey = (i, x, z) => `${i}:${Math.floor(x / LAND_CHUNK)},${Math.floor(z / LAND_CHUNK)}`;
 const landHas = (L, id) => !!L && Array.isArray(L.claimed) && L.claimed.includes(id);
 // 건물 자리(물건을 놓을 수 없다). solid = 걸어서도 못 지나감
@@ -1215,7 +1219,7 @@ function saveGuard(raw, cat, opt = {}) {
     if (ms) { if (!Array.isArray(ms.list) || ms.list.length > 20 || !ms.list.every(x => isObj(x) && own(cat.MISSIONS, x.id) && typeof x.prog === 'number' && x.prog >= 0 && x.prog <= 1000000)) delete d.missions; }
     const dec = sub(d, 'decor', ['owned', 'placed']);
     if (dec) { list(dec, 'owned', cat.DECOR, 300, 'decor.owned'); if (!dec.owned) dec.owned = []; const pl = sub(dec, 'placed', null, 'decor.placed') || {}; for (const k of Object.keys(pl)) { if (!own(cat.DECOR, k) || !isObj(pl[k])) { delete pl[k]; continue; } for (const a of ['x', 'z', 'r']) num(pl[k], a, -1000, 1000, { def: 0 }, 'decor.placed.' + a); for (const a of Object.keys(pl[k])) if (!['x', 'z', 'r'].includes(a)) delete pl[k][a]; } dec.placed = pl; }
-    const fr = sub(d, 'friends'); if (fr) for (const k of Object.keys(fr)) { if (!own(cat.FRIENDS, k) || !isObj(fr[k])) { delete fr[k]; continue; } num(fr[k], 'pts', 0, 10000000, {}, 'friends.pts'); bool(fr[k], 'met', 'friends.met'); for (const a of ['day', 'q', 'qday', 'gday', 'rday']) str(fr[k], a, 'friends.' + a); for (const a of ['rcount', 'rid', 'rtotal']) num(fr[k], a, 0, 1000000, {}, 'friends.' + a); num(fr[k], 'tier', 0, 2, { int: true }, 'friends.tier'); for (const a of Object.keys(fr[k])) if (!['pts', 'met', 'day', 'q', 'qday', 'gday', 'rday', 'rcount', 'rid', 'rtotal', 'tier'].includes(a)) delete fr[k][a]; }
+    const fr = sub(d, 'friends'); if (fr) for (const k of Object.keys(fr)) { if (!own(cat.FRIENDS, k) || !isObj(fr[k])) { delete fr[k]; continue; } num(fr[k], 'pts', 0, 10000000, {}, 'friends.pts'); bool(fr[k], 'met', 'friends.met'); for (const a of ['day', 'q', 'q2', 'qday', 'gday', 'rday']) str(fr[k], a, 'friends.' + a); for (const a of ['rcount', 'rid', 'rtotal']) num(fr[k], a, 0, 1000000, {}, 'friends.' + a); num(fr[k], 'tier', 0, 2, { int: true }, 'friends.tier'); for (const a of Object.keys(fr[k])) if (!['pts', 'met', 'day', 'q', 'q2', 'qday', 'gday', 'rday', 'rcount', 'rid', 'rtotal', 'tier'].includes(a)) delete fr[k][a]; }
     const flat = (k, ok) => { const m = sub(d, k); if (m) for (const x of Object.keys(m)) if (!ok(x, m[x])) { fail(k + '.' + x); delete m[x]; } };
     flat('badges', (x, v) => ['string', 'number', 'boolean'].includes(typeof v));
     flat('daily', (x, v) => (x === 'day' ? typeof v === 'string' : typeof v === 'number' && v >= 0 && v <= 10000000));
@@ -1617,7 +1621,7 @@ const World = (() => {
   };
 
   let ok = false, renderer, scene, camera, grad, gradSoft, inkMat, petInk, dirtMat, hemi, sun, lamp, wallMat, rugMat, glassMat;
-  let libDeco = null;
+  let libDeco = null, fbedG = null, fbedFlowers = null, fbedMark = null, fbedBloom = 0;
   let glossMat = null, pet = null, petKey = '', ball = null, food = null, onTap = null;
   const pickH = [], pickV = [];
   let curPick = pickH, curParent = null;
@@ -3488,6 +3492,12 @@ const World = (() => {
     else if (kind === 'tree') { mesh(CYL, '#B57E48', 0, .45, 0, .12, .9, .12, g); mesh(SPH, '#7ED67F', 0, 1.25, 0, .56, .5, .56, g); mesh(SPH, '#93DE85', .2, 1.55, .08, .32, .3, .32, g); }
     else if (kind === 'flower') { const c = ['#FF8FB1', '#FFE27A', '#B99CFF', '#FFFFFF'][r & 3]; mesh(CYL, '#6CC46C', 0, .18, 0, .03, .36, .03, g, { cast: false }); mesh(SPH, c, 0, .4, 0, .14, .11, .14, g); mesh(SPH, '#FFD84D', 0, .43, .06, .05, .05, .05, g, { cast: false }); }
     else if (kind === 'lamp') { mesh(CYL, '#5A4E72', 0, .8, 0, .05, 1.6, .05, g); const h = new T.Mesh(SPH, landLampMat()); h.position.set(0, 1.66, 0); h.scale.setScalar(.17); g.add(h); }
+    else if (kind === 'brick') { mesh(BOX, '#E9A07A', 0, .04, 0, .96, .08, .96, g, { cast: false, receive: true }); for (const z of [-.24, .24]) mesh(BOX, '#F6C7A8', 0, .085, z, .9, .01, .03, g, { cast: false }); }
+    else if (kind === 'bush') { mesh(SPH, '#6CC46C', -.15, .3, 0, .36, .3, .34, g); mesh(SPH, '#86D67E', .2, .34, .05, .3, .28, .3, g); mesh(SPH, '#FF9DB5', .1, .55, .2, .06, .06, .06, g, { cast: false }); }
+    else if (kind === 'hut') {   // 펫 놀이집: 문이 앞(돌린 방향)을 본다
+      mesh(BOX, '#FFE7C8', 0, .35, 0, .8, .7, .8, g, { outline: 1.04 }); const rf = new T.Mesh(ROOF4 || CONE, toon('#FF8FA3')); rf.position.set(0, .92, 0); rf.scale.set(.66, .45, .66); rf.rotation.y = Math.PI / 4; rf.castShadow = true; g.add(rf);
+      mesh(CYL, '#8A5A3A', 0, .26, .405, .16, .02, .16, g, { cast: false }).rotation.x = Math.PI / 2;
+    }
     g.rotation.y = (r & 3) * Math.PI / 2;
     return g;
   }
@@ -3879,6 +3889,7 @@ const World = (() => {
     sun.color.setRGB(1, .95 - .13 * st.night, .86 + .14 * st.night);   // 낮: 따뜻한 햇빛, 밤: 기존 밤 설정과 이어지는 푸른 달빛
     scene.background.setRGB(.75 - .55 * st.night, .91 - .66 * st.night, 1 - .45 * st.night); scene.fog.color.copy(scene.background);
     glassMat.color.set(st.night > .5 ? '#3A3F8F' : '#CFEFFF');
+    if (fbedBloom > 0 && fbedFlowers) { fbedBloom = Math.max(0, fbedBloom - dt); const k = 1 - fbedBloom / 1.4; fbedFlowers.scale.set(1, .01 + .99 * (1 - Math.pow(1 - k, 3)), 1); }   // 꽃이 쑥쑥 자라 핀다
     if (st.area === 'village') { animateVillage(dt); if (portalCore) portalCore.material.opacity = .45 + Math.sin(st.t * 3) * .15; }
     if (st.area === 'obby') { if (trophy) trophy.rotation.y = st.t * 1.5; for (const pl of PLATS) if (pl.jelly) pl.mesh.scale.y = .45 * (1 + Math.sin(st.t * 8) * .12); }
     updateGuide();
@@ -4132,7 +4143,7 @@ const World = (() => {
     landRefresh(L) { if (landG && st.area === 'land') landRebuild(L); },
     setCarColor(c) { carColor = c; if (rideKind === 'car') setRide('car'); },
     landResidentCount() { return landResidents.length; },
-    landPos() { return st.area === 'land' ? [landIsland, Math.round((st.x - LX) * 10) / 10, Math.round(st.z * 10) / 10] : null; },
+    landPos() { return st.area === 'land' ? [landIsland, Math.round((st.x - LX) * 1000) / 1000, Math.round(st.z * 1000) / 1000] : null; },   // 반올림이 옆 칸(울타리)으로 넘어가지 않게 작게
     landCellOf(pt) { return [landIsland, Math.floor(pt.x - LX), Math.floor(pt.z)]; },
     landGhost(spec) { landGhost(spec); },
     landGrid(on) { landGridShow(on); },
@@ -4170,6 +4181,21 @@ const World = (() => {
       goTo(VX + n.x + dx / d * 1.7, n.z + dz / d * 1.7, true, () => { st.faceGoal = Math.atan2(VX + n.x - st.x, n.z - st.z); cb(); });
     },
     setTalking(id, on) { if (npcs[id]) npcs[id].talking = on; },
+    // 꽃집 앞 빈 화단: 'plant'면 🌱 표시, 'bloom'이면 빨간 튤립이 자라며 핀다, 'done'이면 핀 채로
+    setFlowerBed(state) {
+      if (!ok || !villageG) return;
+      if (!fbedG) {
+        fbedG = group(VX + 9.4, 0, -3.6, villageG);
+        const prev = curParent, prevPick = curPick; curParent = null; curPick = pickV;   // 마을 누르기 목록에 넣는다
+        tag(mesh(BOX, '#9C6B45', 0, .14, 0, 1.6, .28, 1, fbedG, { outline: 1.03 }), 'fbed'); mesh(BOX, '#6B4A33', 0, .29, 0, 1.4, .02, .8, fbedG, { cast: false });
+        fbedFlowers = new T.Group(); fbedG.add(fbedFlowers);
+        for (let k = 0; k < 6; k++) { const x = -.55 + (k % 3) * .55, z = k < 3 ? -.2 : .2; mesh(CYL, '#6CC46C', x, .45, z, .025, .32, .025, fbedFlowers); mesh(SPH, '#FF4D5E', x, .66, z, .1, .12, .1, fbedFlowers); mesh(SPH, '#FFE27A', x, .7, z + .06, .035, .035, .035, fbedFlowers, { cast: false }); }
+        fbedMark = emojiSprite('🌱', .6); fbedMark.position.set(0, 1.3, 0); fbedG.add(fbedMark);
+        curParent = prev; curPick = prevPick;
+      }
+      fbedFlowers.visible = state === 'done' || state === 'bloom'; fbedMark.visible = state === 'plant';
+      if (state === 'bloom') { fbedBloom = 1.4; fbedFlowers.scale.set(1, .01, 1); } else fbedFlowers.scale.set(1, 1, 1);
+    },
     // 도서관 퀘스트를 끝내면 도서관 앞벽에 '독서 별' 깃발과 책 더미가 생긴다 (장식만, 누르기·충돌 없음)
     setLibraryDone(on) {
       if (!ok || !villageG) return;
@@ -4407,6 +4433,7 @@ World.onTap = hit => {
   if (u.use && u.use.startsWith('bush:')) return hideGuess(+u.use.slice(5));
   if (u.use && u.use.startsWith('plot:')) return tapPlot(+u.use.slice(5));
   if (u.use === 'portal') return World.goVillage('portal', true, startObby);
+  if (u.use === 'fbed') return flwBedTap();
   if (u.use && u.use.startsWith('bld:')) return World.goVillage(u.use.slice(4), true);
   if (u.use && /^q(key:|chest$|board$|portal$)/.test(u.use)) return advTap(u.use);
   if (u.use) return useThing(u.use);
@@ -4743,6 +4770,7 @@ function friendAlert(id) {
   if (id === 'somsom' && bunQ() === 'carry') return true;
   if (id === 'kokkal' && (libQ() === 'none' || libQ() === 'ask')) return true;
   if (id === 'banjjak' && libQ() === 'carry') return true;
+  if (id === 'porong' && (flwQ() === 'none' || flwQ() === 'ask')) return true;
   if (id === 'porong' && f.q === 'active' && watered.every(Boolean)) return true;
   if (id === 'banjjak' && f.q === 'active' && starsStarted && World.starsLeft() === 0) return true;
   if (id === 'neurit' && f.q === 'active' && shellsStarted && World.shellsLeft() === 0) return true;
@@ -4750,7 +4778,15 @@ function friendAlert(id) {
 }
 
 /* ---------- 내 땅: 저장 창구(WorldStore)·규칙·건축 모드 ---------- */
-const LAND_ITEMS = { tile: { name: '나무 바닥', e: '🟫', price: 2 }, path: { name: '돌길', e: '🪨', price: 2 }, fence: { name: '울타리', e: '🚧', price: 3 }, tree: { name: '나무', e: '🌳', price: 6 }, flower: { name: '꽃', e: '🌷', price: 2 }, lamp: { name: '가로등', e: '💡', price: 8 } };
+// 물건은 모두 격자 1칸. rot = 돌리면 방향이 바뀜, color = 돌리면 색이 바뀜
+const LAND_ITEMS = {
+  tile: { cat: 'floor', name: '나무 바닥', e: '🟫', price: 2 }, path: { cat: 'path', name: '돌길', e: '🪨', price: 2 }, brick: { cat: 'path', name: '벽돌길', e: '🧱', price: 3 },
+  fence: { cat: 'fence', name: '울타리', e: '🚧', price: 3, rot: true }, tree: { cat: 'tree', name: '나무', e: '🌳', price: 6 }, bush: { cat: 'tree', name: '덤불', e: '🌿', price: 4 },
+  flower: { cat: 'flower', name: '꽃', e: '🌷', price: 2, color: true }, lamp: { cat: 'light', name: '가로등', e: '💡', price: 8 }, hut: { cat: 'house', name: '펫 놀이집', e: '🏠', price: 15, rot: true }
+};
+const LAND_CATS = [['floor', '🟫 바닥'], ['path', '🪨 길'], ['fence', '🚧 울타리'], ['tree', '🌳 나무'], ['flower', '🌷 꽃'], ['light', '💡 조명'], ['house', '🏠 집']];
+const LAND_DIRS = ['↓ 앞', '← 왼쪽', '↑ 뒤', '→ 오른쪽'], LAND_FLOWER_COLORS = ['분홍', '노랑', '보라', '하양'];
+const landItemInfo = (kind, r) => { const it = LAND_ITEMS[kind]; return `${it.e} ${it.name} · 1×1칸${it.rot ? ' · 방향 ' + LAND_DIRS[r & 3] : it.color ? ' · ' + LAND_FLOWER_COLORS[r & 3] : ''} · ${it.price}코인${LAND_SOLID.includes(kind) ? ' · 못 지나감' : ''}`; };
 const landNew = () => ({ version: 1, unlockedChunks: LAND_START.slice(), placed: [], house: { rooms: [] }, activeIsland: 'home', claimed: [] });
 // 저장 창구: 지금은 기존 저장(localStorage)에 함께 넣는다. 커지면 이 객체만 IndexedDB용으로 바꾸면 된다 (게임 코드는 get·save만 쓴다)
 const WorldStore = {
@@ -4829,18 +4865,18 @@ function goLand() {
 var landMode = null;   // { t: 'build', kind, x, z, r } | { t: 'remove' }  (renderHUD가 먼저 불릴 수 있어 var)
 function landSavePos() { const p = World.landPos(); if (p) { WorldStore.get().pos = p; } }
 function landTabsSync() {
-  const L = WorldStore.get();
+  const L = WorldStore.get(); landTipShow();
   $('#landTabs [data-land="isle"]').hidden = !landHas(L, 'isle2');
   $('#landTabs [data-land="garage"]').hidden = !landHas(L, 'garage');
   $('#landTabs [data-land="nation"]').hidden = !landHas(L, 'hall');
 }
-function landBarShow(msg) { const b = $('#buildBar'); b.hidden = !landMode; if (!landMode) return; $('#buildMsg').textContent = msg; $('#bRot').hidden = $('#bOk').hidden = landMode.t !== 'build'; }
+function landBarShow(msg) { const b = $('#buildBar'); b.hidden = !landMode; landTipShow(); if (!landMode) return; $('#buildMsg').textContent = msg; $('#bRot').hidden = $('#bOk').hidden = landMode.t !== 'build'; }
 function landEnd() { landMode = null; World.landGhost(null); World.landGrid(false); landBarShow(''); }
 function landGhostUpdate() {
   const m = landMode; if (!m || m.t !== 'build' || m.x === undefined) return;
   const why = landCanPlace(WorldStore.get(), m.i, m.x, m.z, [[World.st.x - LAND_OFFSET_X, World.st.z]]);
   World.landGhost({ kind: m.kind, x: m.x, z: m.z, r: m.r, ok: !why });
-  landBarShow(why ? `🚫 ${why}` : `${LAND_ITEMS[m.kind].e} ${LAND_ITEMS[m.kind].name} (${LAND_ITEMS[m.kind].price}코인) · ✅ 놓기를 눌러요`);
+  landBarShow(why ? `🚫 ${why}` : `${landItemInfo(m.kind, m.r)} · ✅ 놓기`);
 }
 const LAND_OFFSET_X = -200;   // World 안 LX와 같은 값 (펫이 서 있는 칸 계산용)
 function landTap(hit) {
@@ -4855,11 +4891,37 @@ function landTap(hit) {
   Object.assign(landMode, { i, x, z }); landGhostUpdate(); return true;
 }
 function openLandBuild() {
-  const cards = Object.entries(LAND_ITEMS).map(([id, it]) => `<button class="item" data-lb="${id}"><span class="em">${it.e}</span><span class="nm">${it.name}</span><span class="pr"><i class="coin"></i>${it.price}</span></button>`).join('');
-  openSheet('🔨 무엇을 놓을까요?', `<p class="msub">놓은 물건은 🧹 치우기로 치우면 코인을 모두 돌려받아요. 물건 ${WorldStore.get().placed.length}/${LAND_MAX_ITEMS}개</p><div class="grid">${cards}</div>`, body => body.addEventListener('click', e => {
+  const card = ([id, it]) => `<button class="item" data-lb="${id}"><span class="em">${it.e}</span><span class="nm">${it.name}</span><span class="pr"><i class="coin"></i>${it.price}</span><span class="eff">1×1칸${it.rot ? ' · ↻ 방향' : it.color ? ' · ↻ 색' : ''}${LAND_SOLID.includes(id) ? ' · 못 지나감' : ''}</span></button>`;
+  const groups = LAND_CATS.map(([c, label]) => `<h3 class="wear-h">${label}</h3><div class="grid">${Object.entries(LAND_ITEMS).filter(([, it]) => it.cat === c).map(card).join('')}</div>`).join('');
+  openSheet('🔨 무엇을 놓을까요?', `<p class="msub">고른 뒤 땅을 누르면 놓기 전에 투명하게 미리 보여요. 🧹 치우기로 치우면 코인을 모두 돌려받아요. 물건 ${WorldStore.get().placed.length}/${LAND_MAX_ITEMS}개</p>${groups}`, body => body.addEventListener('click', e => {
     const b = e.target.closest('[data-lb]'); if (!b) return;
-    closeSheet(); landMode = { t: 'build', kind: b.dataset.lb, r: 0 }; World.landGrid(true); landBarShow('놓을 자리를 눌러요 (격자 한 칸에 하나)');
+    closeSheet(); landMode = { t: 'build', kind: b.dataset.lb, r: 0 }; World.landGrid(true); landBarShow(`${landItemInfo(b.dataset.lb, 0)} · 놓을 자리를 눌러요`);
   }));
+}
+// 처음 하는 아이를 위한 '다음에 할 일' 하나
+function landNextTip(L) {
+  if (!L.placed.length) return { t: '🔨 짓기로 꽃 한 송이를 놓아 봐요', act: 'build' };
+  if (landHas(L, 'garage') && !(L.car && L.car.built)) { const C = L.car || { parts: [] }, k = CAR_PARTS.find(x => !C.parts.includes(x)); if (k) return { t: `🔧 자동차 부품 모으기: ${CAR_PART_INFO[k].e} ${CAR_PART_INFO[k].name} — ${CAR_PART_INFO[k].how}`, act: 'garage' }; return { t: '🔧 부품을 다 모았어요! 차고에서 조립해요', act: 'garage' }; }
+  if (landHas(L, 'hall') && !(L.nation && L.nation.residents.length)) return { t: '🏛️ 내 나라에 친구를 주민으로 초대해요', act: 'nation' };
+  const nx = LAND_REWARDS.find(r => !L.claimed.includes(r.id));
+  if (nx) return { t: `📚 영어 Lv.${nx.lv}이 되면 ${nx.rooms.length && nx.id !== 'garden' ? '집 방이 늘어나요' : '새 땅이 열려요'} (지금 Lv.${engState().level})`, act: 'progress' };
+  return { t: '🌷 마음껏 꾸며 봐요!', act: 'build' };
+}
+// 진행 상황: 현재 등급, 다음 땅 보상, 필요한 영어 활동 수(경험치와 처음 하는 레슨 수 어림)
+function landProgress(L, e = engState()) {
+  const nx = LAND_REWARDS.find(r => !L.claimed.includes(r.id));
+  let need = 0; if (nx) { for (let lv = e.level; lv < nx.lv; lv++) need += engNeed(lv); need = Math.max(0, need - (e.xp || 0)); }
+  return { level: e.level, rank: engRank(e.level).cur, next: nx || null, xpNeed: need, lessons: nx ? Math.ceil(need / 60) : 0 };
+}
+function openLandProgress() {
+  const L = WorldStore.get(), pg = landProgress(L);
+  const rows = LAND_REWARDS.map(r => `<li class="${L.claimed.includes(r.id) ? 'got' : ''}">${L.claimed.includes(r.id) ? '✅' : '🔒'} <b>Lv.${r.lv}</b> ${r.name}</li>`).join('');
+  openSheet('📈 내 땅 진행', `<p class="msub">영어 ${pg.rank[1]} ${pg.rank[2]} · Lv.${pg.level}</p>${pg.next ? `<p class="land-next">다음 보상: <b>Lv.${pg.next.lv}</b> ${pg.next.name}<br>경험치 ${pg.xpNeed} 남음 · 처음 하는 레슨으로 약 ${pg.lessons}번 (복습도 조금씩 쌓여요)</p>` : '<p class="land-next">모든 땅 보상을 받았어요! 🎉</p>'}<ul class="land-steps">${rows}</ul><p class="msub">보상은 레슨을 끝냈을 때 한 번씩 받아요. 안 해도 잃는 것은 없어요.</p>`);
+}
+function landTipShow() {
+  const el = $('#landTip'); if (!el) return;
+  const on = World.area() === 'land' && !landMode; el.hidden = !on; if (!on) return;
+  const tip = landNextTip(WorldStore.get()); el.textContent = '👉 ' + tip.t; el.dataset.act = tip.act;
 }
 $('#landTabs').addEventListener('click', e => {
   const b = e.target.closest('[data-land]'); if (!b || talking) return;
@@ -4871,7 +4933,9 @@ $('#landTabs').addEventListener('click', e => {
   if (k === 'isle') { const L = WorldStore.get(); landEnd(); landSavePos(); L.activeIsland = L.activeIsland === 'home' ? 'isle2' : 'home'; delete L.pos; WorldStore.save(); return World.enterLand(L, LAND_RULES); }
   if (k === 'garage') return openGarage();
   if (k === 'nation') return openNation();
+  if (k === 'progress') return openLandProgress();
 });
+$('#landTip').addEventListener('click', () => { sfx('tap'); const a = $('#landTip').dataset.act; if (a === 'build') openLandBuild(); else if (a === 'garage') openGarage(); else if (a === 'nation') openNation(); else openLandProgress(); });
 $('#bRot').addEventListener('click', () => { if (landMode && landMode.t === 'build') { landMode.r = (landMode.r + 1) & 3; sfx('tap'); landGhostUpdate(); } });
 $('#bOk').addEventListener('click', () => {
   const m = landMode; if (!m || m.t !== 'build') return;
@@ -5049,6 +5113,7 @@ function menu(id, greet) {
   const p = P();
   return {
     text: greet && (p.back || p.neck) && Math.random() < .3 ? pick([`우와, ${WEAR[p.back || p.neck].name}! 정말 멋지다!`, `${josa(p.name, '이', '')} 오늘 멋 좀 냈네? ${WEAR[p.back || p.neck].e}`, `나도 ${WEAR[p.back || p.neck].name} 갖고 싶다~`])
+      : greet && id === 'porong' && flwQ() === 'done' && Math.random() < .4 ? pick(['네가 심은 빨간 튤립, 오늘도 활짝 폈어!', '"Can I have a red flower?" 이제 척척이지? 헤헤.', '화단 덕분에 손님이 늘었어. 고마워!'])
       : greet && id === 'kokkal' && libQ() === 'done' && Math.random() < .4 ? pick(['네가 책을 전해 준 뒤로 반짝이가 매일 도서관에 온단다. 고마워!', '도서관 앞 독서 별 깃발 봤니? 너 덕분이야!', '"May I borrow this book?" 이제 척척이지? 후후.'])
       : greet && bondOf(id) && Math.random() < .5 ? BOND_GREET[id][bondOf(id) - 1]
       : greet ? (SEASON && Math.random() < .35 ? pick(['해피 할로윈! 🎃 마을에 사탕이 숨어 있대!', '호박 등불 봤어? 밤이 되면 더 예뻐!', '나는 할로윈에 유령 분장을 할 거야! 우우~']) : pick(GREET[id](p))) : '또 무슨 이야기 할까?',
@@ -5216,6 +5281,63 @@ function libDeliver() {
     back('banjjak')] };
 }
 /* LIBRARY-END */
+/* FLOWER-START: 꽃집 퀘스트 (포롱에게 꽃 추천받기 → 영어로 고르기 → 꽃집 앞 빈 화단에 심기 → 꽃이 핌).
+   진행은 fs('porong').q2: 'none' → 'ask' → 'plant' → 'done'(선물 한 번). 예전 물주기 부탁(fs('porong').q)과 따로 저장한다. 제한 시간·벌점·연속 기록 없음 */
+const FLW_MODEL = 'Can I have a red flower?';
+const FLW_OK = ['Can I have a red flower?', 'Can I have a red flower, please?', "I'd like a red flower, please.", "I'd like a red flower.", 'May I have a red flower?', 'May I have a red flower, please?', 'A red flower, please.'];
+const FLW_SET = new Set(FLW_OK.map(normEn));
+const flwOK = t => FLW_SET.has(normEn(t));
+const FLW_PICK = [
+  { en: 'Can I have a red flower?', ko: '빨간 꽃 하나 주실래요?' },
+  { en: "I'd like a red flower, please.", ko: '빨간 꽃 하나 주세요.' },
+  { en: 'Can I eat a red flower?', ko: '빨간 꽃 먹어도 돼요?', why: '꽃은 먹는 게 아니에요! eat = 먹다' },
+  { en: 'I have a blue car.', ko: '나는 파란 차가 있어요.', why: '꽃이 아니라 차 이야기예요. flower = 꽃' },
+  { en: 'Red flower give me now!', ko: '빨간 꽃 당장 줘!', why: '조금 무례하게 들려요. Can I have ~? 로 부탁해요' }
+];
+const flwQ = () => { const q = fs('porong').q2; return q === 'ask' || q === 'plant' || q === 'done' ? q : 'none'; };
+let flwHint = 0, flwOrder = null;
+function flowerQuest() {
+  const s = fs('porong'), q = flwQ();
+  if (q === 'none') return { text: '어서 와! 오늘은 빨간 튤립이 제일 예뻐. 영어로 "빨간 꽃 주세요"라고 말하면 한 송이 줄게. 꽃집 앞 빈 화단에 같이 심어 볼래?', choices: [
+    { label: '좋아요! 🌷', fn: () => { s.q2 = 'ask'; persist(); flwHint = 0; flwOrder = null; return flwAsk(); } },
+    { label: '다음에 할게요', fn: () => menu('porong', false) }] };
+  if (q === 'ask') return flwAsk();
+  if (q === 'plant') return { text: '빨간 튤립은 꽃집 앞 빈 화단(🌱 표시)에 심어 주렴. 화단을 누르면 돼!', choices: [{ label: '심으러 갈게요!', fn: () => null }] };
+  return { text: `네가 심은 빨간 튤립 덕분에 꽃집이 환해졌어! "${FLW_MODEL}" = 빨간 꽃 하나 주실래요?`, choices: [{ label: '🔊 다시 듣기', fn: () => { engSay(FLW_MODEL); return flowerQuest(); } }, back('porong')] };
+}
+function flwAsk(msg) {
+  if (!flwOrder) flwOrder = shuffle(FLW_PICK.map((_, i) => i));
+  const hidden = flwHint >= 2 ? new Set(flwOrder.filter(i => FLW_PICK[i].why).slice(0, 2)) : new Set();
+  const opts = flwOrder.filter(i => !hidden.has(i)).map(i => FLW_PICK[i]);
+  const tip = flwHint >= 3 ? ' 💡 ⭐ 표시가 정답이에요!' : flwHint === 2 ? ' 💡 어색한 말 2개를 지웠어요.' : flwHint === 1 ? ' 💡 보기 옆에 뜻을 적었어요.' : '';
+  return {
+    text: (msg || '포롱에게 빨간 꽃을 달라고 영어로 말해 볼까? 알맞은 말을 골라요. (🔊 듣기로 들어 볼 수 있어요)') + tip,
+    choices: [
+      ...opts.map(o => ({ label: `${flwHint >= 3 && !o.why ? '⭐ ' : ''}${o.en}${flwHint >= 1 ? ` · ${o.ko}` : ''}`, fn: () => flwPick(o) })),
+      { label: '🔊 듣기', fn: () => { engSay(FLW_MODEL); return flwAsk(msg); } },
+      ...(flwHint < 3 ? [{ label: `💡 힌트 ${flwHint + 1}/3`, fn: () => { flwHint++; return flwAsk(msg); } }] : [])
+    ]
+  };
+}
+function flwPick(o) {
+  if (!flwOK(o.en)) { sfx('bad'); return flwAsk(`음, "${o.en}"는 ${o.why} 이렇게 말해 볼까: "${FLW_MODEL}" (빨간 꽃 하나 주실래요?)`); }
+  fs('porong').q2 = 'plant'; flwHint = 0; flwOrder = null; persist(); sfx('up'); engSay('Here you are!'); World.setFlowerBed('plant');
+  return { text: `"${o.en}" 아주 예쁘게 말했어! 포롱: "Here you are!" (여기 있어) 빨간 튤립이야. 꽃집 앞 빈 화단(🌱)에 심어 줄래?`, choices: [{ label: '심으러 갈게요! 🌷', fn: () => null }] };
+}
+// 화단에 심기: 'plant'일 때 한 번만 꽃이 피고 선물을 받는다
+function flwPlant() {
+  if (flwQ() !== 'plant') return false;
+  const s = fs('porong');
+  s.q2 = 'done'; S.coins += 25; addXP(10); mission('quest');
+  addFriend('porong', 30); World.setFlowerBed('bloom'); confetti(60); sfx('up'); render(); persist();
+  return true;
+}
+function flwBedTap() {
+  const q = flwQ();
+  if (q !== 'plant') return say(q === 'done' ? '포롱이랑 심은 빨간 튤립이 활짝 피었어요! 🌷' : '꽃집 앞 빈 화단이에요. 포롱에게 꽃을 추천받아 봐요!', 3000);
+  World.goVillage('flower', true, () => { if (flwPlant()) { engSay('Thank you!'); say('쏙! 빨간 튤립이 활짝 피었어요! 🌷 포롱이 25코인을 줬어요', 4500); } });
+}
+/* FLOWER-END */
 function porongQuest() {
   const s = fs('porong');
   if (s.q === 'none') return { text: '꽃밭 세 곳에 물을 줘야 하는데, 오늘은 손님이 많아서 바빠... 도와줄래?', choices: [
@@ -5274,7 +5396,7 @@ const SPECIAL = {
   somsom: () => [...(bunQ() === 'carry' ? [{ label: '🍯 꿀빵 배달 왔어요!', fn: bunDeliver }] : []), { label: '💖 나 어때?', fn: compliment }, { label: '🫧 돌보기 꿀팁', fn: careTip }],
   tosil: () => [{ label: { none: '📦 도와줄 일 있어요?', order: '🗣️ 영어로 주문할래요', carry: '🍯 꿀빵 배달 중이에요', done: '🍯 영어 주문 다시 듣기' }[bunQ()], fn: bakeryQuest }, { label: '🍯 꿀빵 주세요', fn: bread }],
   kokkal: () => [{ label: { none: '📚 도와줄 일 있어요?', ask: '🗣️ 책 빌려 주세요', carry: '📚 책 전달 중이에요', done: '📚 책 빌리기 다시 듣기' }[libQ()], fn: libraryQuest }, { label: '🤔 수수께끼 내 주세요', fn: riddle }],
-  porong: () => [{ label: fs('porong').q === 'active' ? '💧 꽃밭에 물 다 줬어요' : '🌸 도와줄 일 있어요?', fn: porongQuest }],
+  porong: () => [{ label: { none: '🌷 꽃 추천해 주세요', ask: '🗣️ 꽃 주세요', plant: '🌱 꽃 심으러 가요', done: '🌷 꽃 이야기 다시 듣기' }[flwQ()], fn: flowerQuest }, { label: fs('porong').q === 'active' ? '💧 꽃밭에 물 다 줬어요' : '🌸 도와줄 일 있어요?', fn: porongQuest }],
   banjjak: () => [{ label: fs('banjjak').q === 'active' ? '⭐ 별 조각 가져왔어!' : '🌠 같이 모험하자!', fn: starQuest }]
 };
 
@@ -7016,7 +7138,7 @@ const STORY_DONE = {
   outside: () => World.area() === 'village' || !!(S.badges && S.badges.village),
   meet: () => metCount() >= 3,
   bread: () => !!fs('tosil').gday,
-  quest: () => ['porong', 'banjjak', 'neurit', 'tosil', 'kokkal'].some(k => fs(k).q === 'done'),
+  quest: () => ['porong', 'banjjak', 'neurit', 'tosil', 'kokkal'].some(k => fs(k).q === 'done') || fs('porong').q2 === 'done',
   decor: () => Object.keys(decorState().placed).length > 0,
   plant: () => !!S.farm && (S.farm.plots.some(pl => pl && pl.wet) || S.farm.harvested > 0),
   harvest: () => !!(S.farm && S.farm.harvested),
@@ -7375,6 +7497,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '4.10', date: '11월 30일', items: ['🌷 꽃집 퀘스트! 포롱에게 “Can I have a red flower?” 하고 빨간 튤립을 받아 꽃집 앞 화단에 심어요', '🔨 내 땅 짓기가 바닥·길·울타리·나무·꽃·조명·집으로 나뉘고, 놓기 전에 크기·방향·값을 보여 줘요 (벽돌길·덤불·펫 놀이집 추가)', '👉 내 땅에서 “다음에 할 일” 하나와 📈 진행 화면을 볼 수 있어요', '😊 주인공이 기쁠 때·걱정될 때·말할 때 표정이 바뀌어요'] },
   { v: '4.9', date: '11월 30일', items: ['🧒 하나·소라·준·민이 펫처럼 동글동글 귀여운 모습으로 새로 태어났어요 (반짝이는 눈, 머리 모양, 안경)', '🌱 내 땅이 생겼어요! 집이나 마을에서 “🌱 내 땅”을 눌러 가요. 🔨 짓기로 바닥·길·울타리·나무·꽃·가로등을 놓아요 (돌리기·되돌리기·치우기)', '🏡 영어 등급이 오르면(레슨을 끝냈을 때) 정원·오두막 방·2층·두 번째 섬·차고가 열려요', '🚗 차고에서 부품 5개를 모아 자동차를 조립해요 (영어 레슨·마을 부탁·탐험에서 받아요)', '🏛️ 영어 20등급부터 내 나라! 이름과 국기를 고르고 동물 친구를 주민으로 초대해요'] },
   { v: '4.8', date: '11월 29일', items: ['📚 도서관 책 빌리기! 꼬깔 선생님께 “May I borrow this book?” 하고 공룡 그림책을 빌려 놀이터의 반짝이에게 전해 줘요', '🧸 펫들이 보송보송한 털 느낌으로 새로워졌어요 (설정의 예전 그래픽에서는 그대로)', '☀️ 광장에 따뜻한 햇빛, 나무결·돌·반짝이는 분수 물'] },
   { v: '4.7', date: '11월 27일', items: ['🍯 빵집 영어 주문! 토실 아저씨에게 "I’d like a bun, please."로 꿀빵을 주문해서 광장의 솜솜에게 배달해요 (힌트·듣기 있음)', '💞 마을 친구와 친해지면 새 친구 → 친구 → 단짝! 단계마다 스티커와 가구 선물, 새 인사말', '⏭️ 친구와 이야기할 때 "건너뛰기"로 바로 끝낼 수 있어요', '🐲 꼬미의 가방끈이 얼굴을 가리지 않게, 말풍선은 머리 위로', '🐻 포근이 선생님이 어디서나 같은 모습! 크림색 털에 동그란 파란 안경 (3D 곰도 안경을 썼어요)'] },
@@ -10071,7 +10194,7 @@ let worldReady = false;
 function showHome() {
   $('#start').hidden = true; $('#home').hidden = false;
   buildStats();
-  if (!worldReady) { World.init(); worldReady = true; World.setLibraryDone(libQ() === 'done'); if (S.land && S.land.car) World.setCarColor(CAR_COLORS[S.land.car.color] || CAR_COLORS[0]); World.setDecor(decorState().placed); World.setGarden(farm().plots); World.setEvent(!!SEASON); spawnStickers(); syncPals(); }
+  if (!worldReady) { World.init(); worldReady = true; World.setLibraryDone(libQ() === 'done'); World.setFlowerBed(flwQ()); if (S.land && S.land.car) World.setCarColor(CAR_COLORS[S.land.car.color] || CAR_COLORS[0]); World.setDecor(decorState().placed); World.setGarden(farm().plots); World.setEvent(!!SEASON); spawnStickers(); syncPals(); }
   render();
 }
 
