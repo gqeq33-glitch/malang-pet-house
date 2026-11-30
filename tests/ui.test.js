@@ -380,3 +380,16 @@ test('광장 재질·빛: 나무·돌·물을 나누고, 저사양은 기존 재
   const tiles = html.slice(html.indexOf('function normalTile(kind)'), html.indexOf('function ensureUV('));
   assert.ok(tiles.includes("document.createElement('canvas')") && !/\.png|\.jpg|fetch|loader/i.test(tiles), '결 타일은 게임 안에서 만든다');
 });
+
+test('주인공(사람) 4명: 코드로 만든 둥근 동화풍 모습, 쓰는 동작 이름이 모두 있고, 고르기 카드는 새 모습 초상', () => {
+  const H = html.slice(html.indexOf('const HUMAN = {'), html.indexOf('const HERO_CLIPS'));
+  for (const id of ['female-b', 'female-c', 'male-a', 'male-e']) assert.ok(H.includes(`'${id}':`), id);
+  const clips = JSON.parse(html.match(/const HERO_CLIPS = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
+  const trick = html.match(/HERO_TRICK = \{([^}]+)\}/)[1].match(/'([a-z-]+)'/g).map(x => x.slice(1, -1));
+  const used = new Set([...trick, ...[...html.matchAll(/heroPlay\(([^;]+)\);/g)].flatMap(m => (m[1].match(/'([a-z-]+)'/g) || []).map(x => x.slice(1, -1)))]);
+  for (const c of used) assert.ok(clips.includes(c), '동작 없음: ' + c);
+  assert.ok(html.includes('canHero() { return ok && !S.gfxOld; },'), '외부 모델 없이 바로 보임');
+  assert.match(html, /if \(hero\) \{ scene\.remove\(hero\.g\); hero\.dispose\(\); hero = null; \}/);
+  assert.ok(html.includes('dispose() { own.forEach(x => x.dispose()); }'), '공유 도형·재질은 지우지 않고 자기 것만 정리');
+  assert.ok(html.includes('<img src="${World.heroPortrait(id) || `models/people/hero-${id}.png`}"'));
+});
