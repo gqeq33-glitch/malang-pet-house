@@ -262,6 +262,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .item .art svg{width:100%;height:100%}
 .item .art img{width:100%;height:100%;object-fit:contain}
 .item.hero-card .art{width:96px;height:96px}
+.build-bar{position:absolute;left:8px;right:8px;top:104px;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 0 0 2px var(--ink) inset}
+.build-bar span{flex:1 1 140px;font-size:14px}
 .item .nm{font-family:var(--display);font-size:15px}
 .item .pr{font-size:13px;display:flex;align-items:center;gap:4px;color:var(--muted)}
 .item .eff{font-size:13px;color:var(--muted)}
@@ -597,10 +599,14 @@ body{-webkit-touch-callout:none}
       <canvas id="world" tabindex="0" role="application" aria-label="말랑 친구의 집. 화면을 끌면 그쪽으로 직접 달리고, 바닥을 누르면 걸어가고, 친구를 누르면 쓰다듬어요. 키보드: 방향키나 WASD로 달리고, 스페이스바로 점프, Enter로 쓰다듬어요." aria-describedby="bubble"></canvas>
       <div class="tags" id="tags"></div>
       <div class="room-tabs" id="roomTabs">
-        <button data-go="living">🛋️ 거실</button><button data-go="kitchen">🍳 부엌</button><button data-go="bedroom">🛏️ 침실</button><button data-go="bath">🛁 욕실</button><button data-go="door">🚪 밖으로</button>
+        <button data-go="living">🛋️ 거실</button><button data-go="kitchen">🍳 부엌</button><button data-go="bedroom">🛏️ 침실</button><button data-go="bath">🛁 욕실</button><button data-go="door">🚪 밖으로</button><button data-go="land">🌱 내 땅</button>
       </div>
+      <div class="room-tabs" id="landTabs" hidden>
+        <button data-land="home">🏠 집으로</button><button data-land="village">🏘️ 마을로</button><button data-land="build">🔨 짓기</button><button data-land="remove">🧹 치우기</button><button data-land="undo">↶ 되돌리기</button><button data-land="isle" hidden>⛵ 섬 이동</button><button data-land="garage" hidden>🚗 차고</button><button data-land="nation" hidden>🏛️ 내 나라</button>
+      </div>
+      <div class="build-bar" id="buildBar" hidden><span id="buildMsg">놓을 자리를 눌러요</span><button class="mini-btn" id="bRot" aria-label="90도 돌리기">↻ 돌리기</button><button class="mini-btn" id="bOk">✅ 놓기</button><button class="mini-btn" id="bEnd">✕ 그만</button></div>
       <div class="room-tabs" id="villageTabs" hidden>
-        <button data-go="home">🏠 집으로</button><button data-go="plaza">⛲ 광장</button><button data-go="bakery">🍯 빵집</button><button data-go="library">📚 도서관</button><button data-go="flower">🌸 꽃집</button><button data-go="playground">🛝 놀이터</button><button data-go="camp">⛺ 캠핑장</button><button data-go="beach">🏖️ 해변</button><button data-go="meadow">🌼 꽃언덕</button><button data-go="garden">🥕 텃밭</button><button data-go="portal">🌈 점프 코스</button>
+        <button data-go="home">🏠 집으로</button><button data-go="myland">🌱 내 땅</button><button data-go="plaza">⛲ 광장</button><button data-go="bakery">🍯 빵집</button><button data-go="library">📚 도서관</button><button data-go="flower">🌸 꽃집</button><button data-go="playground">🛝 놀이터</button><button data-go="camp">⛺ 캠핑장</button><button data-go="beach">🏖️ 해변</button><button data-go="meadow">🌼 꽃언덕</button><button data-go="garden">🥕 텃밭</button><button data-go="portal">🌈 점프 코스</button>
       </div>
       <div class="bubble" id="bubble">안녕!</div>
       <div class="night"></div>
@@ -1002,6 +1008,37 @@ function newPet(sp, name) {
    저장 데이터 검사. repair가 false면(백업 복원) 이상한 값이 하나라도 있으면 거부하고,
    true면(기기에 있던 저장 읽기) 아이의 기록을 잃지 않도록 이상한 값만 고치거나 뺀다. 원본은 호출한 쪽이 보관한다. */
 const HERO_IDS = ['none', 'female-b', 'female-c', 'male-a', 'male-e'];
+// ---------- 내 땅(land): 16×16칸 청크, 섬 2개. 바닥 장식은 청크 좌표로 정한 시드로 그리므로 저장하지 않는다 ----------
+const LAND_CHUNK = 16, LAND_MAX_ITEMS = 500, LAND_MAX_BYTES = 60000, LAND_ISLANDS = ['home', 'isle2'];
+const LAND_START = ['home:0,0', 'home:1,0', 'home:0,1', 'home:1,1'];   // 첫 땅 2×2 청크
+// 영어 등급(ENG_RANKS)과 같은 문턱. 레슨을 끝냈을 때만, 한 번씩 받는다. 기존 지역 해금(AREA_NEED)과는 따로다
+const LAND_REWARDS = [
+  { id: 'garden', lv: 3, chunks: ['home:2,0'], rooms: ['yard'], name: '🌻 정원이 넓어지고 오두막에 마당이 생겼어요' },
+  { id: 'house', lv: 6, chunks: ['home:2,1'], rooms: ['room', 'floor2'], name: '🏡 오두막에 방과 2층이 생겼어요' },
+  { id: 'isle2', lv: 10, chunks: ['isle2:0,0', 'isle2:1,0'], rooms: [], name: '⛵ 두 번째 섬이 열렸어요' },
+  { id: 'garage', lv: 15, chunks: ['home:0,2'], rooms: [], name: '🚗 차고 부지가 생겼어요' },
+  { id: 'hall', lv: 20, chunks: ['home:1,2'], rooms: [], name: '🏛️ 내 나라 마을회관이 생겼어요' },
+  { id: 'flag', lv: 30, chunks: ['home:2,2'], rooms: [], name: '🚩 국기와 중앙광장이 생겼어요' },
+  { id: 'terrain', lv: 40, chunks: ['isle2:0,1', 'isle2:1,1'], rooms: [], name: '🏔️ 두 번째 섬에 새 지형 구역이 열렸어요' }
+];
+const LAND_ITEM_IDS = ['tile', 'path', 'fence', 'tree', 'flower', 'lamp'], LAND_SOLID = ['fence', 'tree', 'lamp'];
+const landChunkKey = (i, x, z) => `${i}:${Math.floor(x / LAND_CHUNK)},${Math.floor(z / LAND_CHUNK)}`;
+const landHas = (L, id) => !!L && Array.isArray(L.claimed) && L.claimed.includes(id);
+// 건물 자리(물건을 놓을 수 없다). solid = 걸어서도 못 지나감
+const LAND_SITES = [
+  { id: 'cabin', i: 'home', x0: 2, x1: 5, z0: 2, z1: 5, solid: true, need: null },
+  { id: 'cabinRoom', i: 'home', x0: 6, x1: 8, z0: 2, z1: 5, solid: true, need: 'house' },
+  { id: 'garage', i: 'home', x0: 3, x1: 9, z0: 35, z1: 40, solid: false, need: 'garage' },
+  { id: 'hall', i: 'home', x0: 20, x1: 26, z0: 34, z1: 39, solid: true, need: 'hall' },
+  { id: 'plaza', i: 'home', x0: 36, x1: 43, z0: 36, z1: 43, solid: false, need: 'flag' },
+  { id: 'flagpole', i: 'home', x0: 39, x1: 40, z0: 39, z1: 40, solid: true, need: 'flag' }
+];
+const landSite = (L, i, x, z) => LAND_SITES.find(t => t.i === i && x >= t.x0 && x <= t.x1 && z >= t.z0 && z <= t.z1 && (!t.need || landHas(L, t.need))) || null;
+// 자동차(차고) · 내 나라 — 이름과 국기는 정해진 목록에서만 고른다 (아이가 직접 글자를 쓰지 않는다)
+const CAR_PARTS = ['body', 'wheel', 'seat', 'engine', 'paint'], CAR_COLORS = ['#FF8FA3', '#7FC8FF', '#8FDB86', '#FFD36E', '#B99CFF', '#FFFFFF'];
+const NATION_NAMES = ['말랑 왕국', '별빛 나라', '구름 섬나라', '무지개 나라', '꿀빵 공화국', '솜사탕 왕국', '바다별 나라', '숲속 연합'];
+const FLAG_COLORS = [['#FF8FA3', '#FFFFFF'], ['#7FC8FF', '#FFF6D8'], ['#8FDB86', '#FFE27A'], ['#B99CFF', '#FFFFFF'], ['#FFB27A', '#7A6A92'], ['#35435A', '#FFD84D']];
+const FLAG_EMBLEMS = ['⭐', '🌙', '🌸', '🍯', '🐾', '🌈'], NATION_MAX_RES = 8;
 const SAVE_MAX_CODE = 2000000, SAVE_MAX_PETS = 30, SAVE_VERSION = 2;
 // 옛 저장을 지금 형식으로 올린다. 입력은 바꾸지 않는다. 형식이 바뀔 때마다 아래에 한 단계씩 더한다 (v는 호환을 위해 1로 유지)
 function migrateSave(raw) {
@@ -1079,7 +1116,7 @@ function saveGuard(raw, cat, opt = {}) {
     const numMap = (o, k, max, re = ID) => { const m = sub(o, k); if (!m) return; for (const x of Object.keys(m)) { if (!re.test(x)) { fail(k); delete m[x]; continue; } num(m, x, 0, max, {}, k + '.' + x); } };
     const clean = scan(d, 0, 'save');
     Object.keys(d).forEach(k => delete d[k]); Object.assign(d, clean);
-    const TOP = ['v', 'sv', 'coins', 'sound', 'music', 'haptic', 'gfxOld', 'active', 'hats', 'rooms', 'room', 'lastTick', 'lastGift', 'best', 'story', 'parent', 'play', 'farm', 'missions', 'daily', 'rewardClaims', 'badges', 'friends', 'decor', 'dyes', 'wear', 'rides', 'rideSel', 'stickers', 'palId', 'palNote', 'pass', 'season', 'eng', 'duoSp', 'newsSeen', 'tut', 'dayEng', 'qa', 'musicVol', 'sfxVol', 'adv', 'hero'];
+    const TOP = ['v', 'sv', 'coins', 'sound', 'music', 'haptic', 'gfxOld', 'active', 'hats', 'rooms', 'room', 'lastTick', 'lastGift', 'best', 'story', 'parent', 'play', 'farm', 'missions', 'daily', 'rewardClaims', 'badges', 'friends', 'decor', 'dyes', 'wear', 'rides', 'rideSel', 'stickers', 'palId', 'palNote', 'pass', 'season', 'eng', 'duoSp', 'newsSeen', 'tut', 'dayEng', 'qa', 'musicVol', 'sfxVol', 'adv', 'hero', 'land'];
     for (const k of Object.keys(d)) if (!TOP.includes(k)) { fail(k); delete d[k]; }
     num(d, 'coins', 0, 100000000, { req: true, def: 0 });
     bool(d, 'sound'); bool(d, 'music'); bool(d, 'haptic'); bool(d, 'gfxOld'); num(d, 'musicVol', 0, 2, { int: true }); num(d, 'sfxVol', 0, 2, { int: true }); if (d.sound === undefined) d.sound = true;
@@ -1092,6 +1129,65 @@ function saveGuard(raw, cat, opt = {}) {
     idOf(d, 'rideSel', cat.RIDES); idOf(d, 'duoSp', cat.SPECIES);
     // 마을 주인공(사람): 정해진 4명 또는 'none'(펫만). 다른 값은 빼고 통과(고르기 화면이 다시 나온다)
     if (d.hero !== undefined && !HERO_IDS.includes(d.hero)) { fail('hero'); delete d.hero; }
+    // 내 땅: 받은 보상만큼만 청크·방이 열리고, 물건은 열린 청크 안·건물 자리 밖·한 칸에 하나·최대 500개
+    if (d.land !== undefined) {
+      const L = d.land;
+      if (!isObj(L)) { fail('land'); delete d.land; }
+      else {
+        if (L.version !== 1) { fail('land.version'); L.version = 1; }
+        for (const k of Object.keys(L)) if (!['version', 'unlockedChunks', 'placed', 'house', 'activeIsland', 'claimed', 'pos', 'car', 'nation'].includes(k)) { fail('land.' + k); delete L[k]; }
+        if (L.claimed !== undefined && !Array.isArray(L.claimed)) { fail('land.claimed'); L.claimed = []; }
+        L.claimed = [...new Set((L.claimed || []).filter(c => { const ok = LAND_REWARDS.some(r => r.id === c); if (!ok) fail('land.claimed'); return ok; }))];
+        const got = LAND_REWARDS.filter(r => L.claimed.includes(r.id)), allowed = new Set([...LAND_START, ...got.flatMap(r => r.chunks)]);
+        if (L.unlockedChunks !== undefined && !Array.isArray(L.unlockedChunks)) { fail('land.unlockedChunks'); L.unlockedChunks = []; }
+        L.unlockedChunks = [...new Set((L.unlockedChunks || []).filter(c => { const ok = typeof c === 'string' && allowed.has(c); if (!ok) fail('land.unlockedChunks'); return ok; }))];
+        for (const c of allowed) if (!L.unlockedChunks.includes(c)) L.unlockedChunks.push(c);   // 받은 보상의 청크는 늘 열려 있다
+        const roomOk = new Set(got.flatMap(r => r.rooms)), rooms = isObj(L.house) && Array.isArray(L.house.rooms) ? L.house.rooms : (L.house !== undefined && fail('land.house'), []);
+        L.house = { rooms: [...new Set(rooms.filter(x => { const ok = roomOk.has(x); if (!ok) fail('land.house'); return ok; }))] };
+        if (!LAND_ISLANDS.includes(L.activeIsland) || !L.unlockedChunks.some(c => c.startsWith(L.activeIsland + ':'))) { if (L.activeIsland !== undefined) fail('land.activeIsland'); L.activeIsland = 'home'; }
+        const open = new Set(L.unlockedChunks), seen = new Set();
+        if (L.placed !== undefined && !Array.isArray(L.placed)) { fail('land.placed'); L.placed = []; }
+        if ((L.placed || []).length > LAND_MAX_ITEMS) fail('land.placed');
+        L.placed = (L.placed || []).slice(0, LAND_MAX_ITEMS).filter(it => {
+          const ok = Array.isArray(it) && it.length === 5 && LAND_ITEM_IDS.includes(it[0]) && LAND_ISLANDS.includes(it[1]) && [it[2], it[3], it[4]].every(Number.isInteger)
+            && it[2] >= 0 && it[3] >= 0 && it[4] >= 0 && it[4] <= 3 && open.has(landChunkKey(it[1], it[2], it[3])) && !landSite(L, it[1], it[2], it[3]) && !seen.has(`${it[1]}:${it[2]},${it[3]}`);
+          if (!ok) { fail('land.placed'); return false; }
+          seen.add(`${it[1]}:${it[2]},${it[3]}`); return true;
+        });
+        if (L.pos !== undefined && !(Array.isArray(L.pos) && L.pos.length === 3 && LAND_ISLANDS.includes(L.pos[0]) && Number.isFinite(L.pos[1]) && Number.isFinite(L.pos[2]) && open.has(landChunkKey(L.pos[0], Math.floor(L.pos[1]), Math.floor(L.pos[2]))))) { fail('land.pos'); delete L.pos; }
+        if (L.car !== undefined) {   // 자동차: 부품은 정해진 5종, 다 모아야 완성, 완성 보상은 한 번
+          const C = L.car;
+          if (!isObj(C)) { fail('land.car'); delete L.car; }
+          else {
+            for (const k of Object.keys(C)) if (!['parts', 'color', 'built', 'rewarded'].includes(k)) { fail('land.car.' + k); delete C[k]; }
+            if (C.parts !== undefined && !Array.isArray(C.parts)) { fail('land.car.parts'); C.parts = []; }
+            C.parts = [...new Set((C.parts || []).filter(x => { const ok = CAR_PARTS.includes(x); if (!ok) fail('land.car.parts'); return ok; }))];
+            if (!Number.isInteger(C.color) || C.color < 0 || C.color >= CAR_COLORS.length) { if (C.color !== undefined) fail('land.car.color'); C.color = 0; }
+            if (C.built !== undefined && typeof C.built !== 'boolean') { fail('land.car.built'); C.built = false; }
+            if (C.built && (!landHas(L, 'garage') || CAR_PARTS.some(x => !C.parts.includes(x)))) { fail('land.car.built'); C.built = false; }
+            if (C.rewarded !== undefined && typeof C.rewarded !== 'boolean') { fail('land.car.rewarded'); C.rewarded = false; }
+            if (C.rewarded && !C.built) { fail('land.car.rewarded'); C.rewarded = false; }
+          }
+        }
+        if (L.nation !== undefined) {   // 내 나라: 마을회관(20등급) 뒤에만, 이름·국기는 목록 번호, 주민은 동물 친구 8명 이하, 공개는 초대한 친구만
+          const N = L.nation;
+          if (!isObj(N) || !landHas(L, 'hall')) { fail('land.nation'); delete L.nation; }
+          else {
+            for (const k of Object.keys(N)) if (!['name', 'flag', 'residents', 'share'].includes(k)) { fail('land.nation.' + k); delete N[k]; }
+            if (!Number.isInteger(N.name) || N.name < 0 || N.name >= NATION_NAMES.length) { if (N.name !== undefined) fail('land.nation.name'); N.name = 0; }
+            const F = isObj(N.flag) ? N.flag : (N.flag !== undefined && fail('land.nation.flag'), {});
+            N.flag = { c: Number.isInteger(F.c) && F.c >= 0 && F.c < FLAG_COLORS.length ? F.c : (F.c !== undefined && fail('land.nation.flag'), 0), e: Number.isInteger(F.e) && F.e >= 0 && F.e < FLAG_EMBLEMS.length ? F.e : (F.e !== undefined && fail('land.nation.flag'), 0) };
+            if (N.residents !== undefined && !Array.isArray(N.residents)) { fail('land.nation.residents'); N.residents = []; }
+            const res = [...new Set((N.residents || []).filter(x => { const ok = own(cat.FRIENDS, x); if (!ok) fail('land.nation.residents'); return ok; }))];
+            if (res.length > NATION_MAX_RES) fail('land.nation.residents');
+            N.residents = res.slice(0, NATION_MAX_RES);
+            const SH = isObj(N.share) ? N.share : (N.share !== undefined && fail('land.nation.share'), {});
+            N.share = { mode: SH.mode === 'invited' ? 'invited' : (SH.mode !== undefined && SH.mode !== 'private' && fail('land.nation.share'), 'private'), invited: Array.isArray(SH.invited) ? SH.invited.filter(x => { const ok = typeof x === 'string' && ID.test(x); if (!ok) fail('land.nation.share'); return ok; }).slice(0, 8) : [] };
+          }
+        }
+        if (JSON.stringify(L).length > LAND_MAX_BYTES) { fail('land.size'); L.placed = L.placed.slice(0, 200); }
+      }
+    }
     str(d, 'newsSeen');
     if (d.palId !== undefined && (typeof d.palId !== 'string' || !/^[a-z0-9]{1,16}$/.test(d.palId))) { fail('palId'); delete d.palId; }
     if (d.palNote !== undefined && d.palNote !== null) num(d, 'palNote', 0, cat.notes - 1, { int: true });
@@ -1437,9 +1533,10 @@ function renderHUD() {
   $('#sleepTxt').textContent = p.asleep ? '깨우기' : '잠';
   room.classList.toggle('sleeping', !!p.asleep);
   World.setTheme(ROOMS[S.room] || ROOMS.mint);
-  const outside = World.area() === 'village';
+  const outside = World.area() === 'village', inLand = World.area() === 'land';
   const inObby = World.area() === 'obby';
-  $('#roomTabs').hidden = outside || inObby; $('#villageTabs').hidden = !outside;
+  $('#roomTabs').hidden = outside || inObby || inLand; $('#villageTabs').hidden = !outside; $('#landTabs').hidden = !inLand;
+  if (inLand) landTabsSync(); else if (landMode) landEnd();
   const engE = engState(), engN = engE.stage === null || engE.stage === undefined ? null : engNext();
   syncAreaTabs();
   $('#engBar').hidden = egg || inObby || bathing || !!placing || !!round;
@@ -2458,6 +2555,7 @@ const World = (() => {
 
   function goTo(x, z, run, arrive) {
     if (st.area === 'village') { const [lx, lz] = clampVillage(x - VX, z); st.path = villagePath(st.x - VX, st.z, lx, lz).map(([a, b]) => [a + VX, b]); }
+    else if (st.area === 'land') st.path = [[clamp(x, LX + landBounds.x0 + .3, LX + landBounds.x1 - .3), clamp(z, landBounds.z0 + .3, landBounds.z1 - .3)]];   // 내 땅: 곧장 걷다가 막히면 멈춘다
     else { [x, z] = clampToRoom(x, z); st.path = pathTo(x, z); }
     st.run = !!run; st.arrive = arrive || null; st.mode = 'walk'; st.at = null; st.lift = 0;
   }
@@ -3283,9 +3381,121 @@ const World = (() => {
     st.z = 17.2 - Math.min(race.p, L); race.n.z = 17.2 - Math.min(race.q, L); st.faceGoal = Math.PI;
     if (race.p >= L || race.q >= L) { const r = race; race = null; r.n.racing = false; st.run = false; r.cb(r.p >= r.q); }
   }
+  // ---------- 내 땅 (청크 월드) ----------
+  // 집·마을·점프 코스와 떨어진 자리(LX)에 한 번에 한 섬만 그린다. 카메라에서 먼 청크는 그리지 않는다 (휴대폰 성능)
+  const LX = -200, LCH = LAND_CHUNK;
+  let landG = null, landWater = null, landChunkG = {}, landGhostG = null, landGridG = null, landRules = null, landIsland = 'home', landLamp = null;
+  let landBounds = { x0: 0, x1: 32, z0: 0, z1: 32 }, ROOF4 = null, landResidents = [];
+  const pickL = [];
+  function chunkTex(key, terrain) {
+    // 청크 좌표로 정한 시드: 같은 청크는 늘 같은 풀·꽃 무늬 (바닥 장식은 저장하지 않는다)
+    let seed = 7; for (const ch of key) seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = terrain ? '#E6EFF7' : '#A9DE8C'; g.fillRect(0, 0, 128, 128);
+    for (let k = 0; k < 150; k++) { g.fillStyle = terrain ? (rnd() < .5 ? '#D3E1EE' : '#F7FBFF') : (rnd() < .5 ? '#9BD47E' : '#BCE7A2'); g.fillRect(rnd() * 128, rnd() * 128, 3 + rnd() * 5, 2 + rnd() * 3); }
+    for (let k = 0; k < 9; k++) { g.fillStyle = terrain ? '#C3D3E3' : ['#FFE27A', '#FFFFFF', '#FF9DB5', '#B99CFF'][Math.floor(rnd() * 4)]; g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 1.6 + rnd() * 1.8, 0, 7); g.fill(); }
+    return new T.CanvasTexture(c);
+  }
+  const landLampMat = () => landLamp || (landLamp = new T.MeshToonMaterial({ color: '#FFF3B0', emissive: '#FFD36E', emissiveIntensity: .7, gradientMap: grad }));
+  // 땅에 놓는 물건 6종 (코드로 만든 간단한 모델, 외부 파일 없음)
+  function landItemMesh(kind, r, parent) {
+    const g = new T.Group(); (parent || landG).add(g);
+    if (kind === 'tile') mesh(BOX, '#F0D6AA', 0, .04, 0, .98, .08, .98, g, { cast: false, receive: true });
+    else if (kind === 'path') mesh(BOX, '#DCD4E6', 0, .03, 0, .96, .06, .96, g, { cast: false, receive: true });
+    else if (kind === 'fence') { for (const x of [-.42, .42]) mesh(CYL, '#E3BE8E', x, .4, 0, .07, .8, .07, g); for (const y of [.3, .58]) mesh(BOX, '#F2D7AE', 0, y, 0, 1, .08, .07, g); }
+    else if (kind === 'tree') { mesh(CYL, '#B57E48', 0, .45, 0, .12, .9, .12, g); mesh(SPH, '#7ED67F', 0, 1.25, 0, .56, .5, .56, g); mesh(SPH, '#93DE85', .2, 1.55, .08, .32, .3, .32, g); }
+    else if (kind === 'flower') { const c = ['#FF8FB1', '#FFE27A', '#B99CFF', '#FFFFFF'][r & 3]; mesh(CYL, '#6CC46C', 0, .18, 0, .03, .36, .03, g, { cast: false }); mesh(SPH, c, 0, .4, 0, .14, .11, .14, g); mesh(SPH, '#FFD84D', 0, .43, .06, .05, .05, .05, g, { cast: false }); }
+    else if (kind === 'lamp') { mesh(CYL, '#5A4E72', 0, .8, 0, .05, 1.6, .05, g); const h = new T.Mesh(SPH, landLampMat()); h.position.set(0, 1.66, 0); h.scale.setScalar(.17); g.add(h); }
+    g.rotation.y = (r & 3) * Math.PI / 2;
+    return g;
+  }
+  // 건물 자리: 오두막(방·2층·마당), 차고 부지, 마을회관, 중앙광장과 국기
+  function landSites(L, cg) {
+    const prev = curPick; curPick = pickL;
+    const site = (id, cx, cz) => { const k = landChunkKey('home', cx, cz), g = new T.Group(); g.position.set(LX + cx, 0, cz); (cg[k] || landG).add(g); return g; };
+    if (landIsland === 'home') {
+      const rooms = L.house.rooms, cab = site('cabin', 4, 4);
+      tag(mesh(BOX, '#FFF1DC', 0, 1.1, 0, 3.8, 2.2, 3.6, cab, { outline: 1.03 }), 'cabin');
+      const roof = new T.Mesh(ROOF4, toon('#E9A066')); roof.position.set(0, rooms.includes('floor2') ? 4.25 : 2.95, 0); roof.scale.set(3.3, 1.5, 3.1); roof.rotation.y = Math.PI / 4; roof.castShadow = true; cab.add(roof);
+      tag(mesh(BOX, '#B57E48', 0, .75, 1.82, .9, 1.5, .08, cab), 'cabin');
+      mesh(BOX, '#CFEFFF', -1.15, 1.35, 1.81, .7, .6, .06, cab, { cast: false });
+      if (rooms.includes('floor2')) { mesh(BOX, '#FFF6E6', 0, 2.85, 0, 2.8, 1.5, 2.6, cab, { outline: 1.03 }); mesh(BOX, '#CFEFFF', 0, 2.95, 1.31, .7, .5, .06, cab, { cast: false }); }
+      if (rooms.includes('room')) { const rm = tag(mesh(BOX, '#FFE7C8', 3.45, .9, 0, 2.9, 1.8, 3.3, cab, { outline: 1.03 }), 'cabin'); mesh(BOX, '#E9A066', 3.45, 1.9, 0, 3.1, .25, 3.5, cab); mesh(BOX, '#CFEFFF', 3.45, 1.05, 1.66, .6, .5, .06, cab, { cast: false }); }
+      if (rooms.includes('yard')) { mesh(BOX, '#C6EDA6', 0, .02, 3.4, 7, .04, 2.6, cab, { cast: false, receive: true }); mesh(CYL, '#E3BE8E', 2.6, .45, 3.6, .05, .9, .05, cab); mesh(BOX, '#FF8FA3', 2.6, .95, 3.6, .35, .26, .26, cab); }
+      if (landHas(L, 'garage')) { const gr = site('garage', 6.5, 38); mesh(BOX, '#C9C2DA', 0, .03, 0, 7, .06, 6, gr, { cast: false, receive: true }); for (const x of [-2.5, 0, 2.5]) mesh(BOX, '#FFFFFF', x, .07, 0, .12, .02, 4.6, gr, { cast: false }); mesh(BOX, '#5A4E72', -3.2, 1, -2.7, .12, 2, .12, gr); tag(mesh(BOX, '#FFD36E', -3.2, 1.9, -2.7, 1.3, .55, .1, gr), 'garage'); }
+      if (landHas(L, 'hall')) { const h = site('hall', 23.5, 36.5); tag(mesh(BOX, '#FFF6D8', 0, 1.6, 0, 6.6, 3.2, 5.4, h, { outline: 1.02 }), 'hall'); mesh(BOX, '#B99CFF', 0, 3.45, 0, 7.2, .5, 6, h); mesh(CYL, '#FFFFFF', 0, 4.1, 0, 1.4, .8, 1.4, h); for (const x of [-2.4, -.8, .8, 2.4]) mesh(CYL, '#FFFFFF', x, 1.4, 2.85, .18, 2.8, .18, h); tag(mesh(BOX, '#B57E48', 0, .9, 2.72, 1.2, 1.8, .08, h), 'hall'); }
+      if (landHas(L, 'flag')) {
+        const pz = site('plaza', 40, 40); mesh(CYL, '#E9E3F5', 0, .03, 0, 4.2, .06, 4.2, pz, { cast: false, receive: true }); mesh(CYL, '#C9C2DA', 0, .05, 0, 3.4, .06, 3.4, pz, { cast: false, receive: true });
+        mesh(CYL, '#7A6A92', 0, 2.2, 0, .07, 4.4, .07, pz); mesh(SPH, '#FFD84D', 0, 4.45, 0, .12, .12, .12, pz);
+        const N = L.nation || {}, fc = FLAG_COLORS[(N.flag || {}).c || 0], em = FLAG_EMBLEMS[(N.flag || {}).e || 0];
+        const cv = document.createElement('canvas'); cv.width = 192; cv.height = 128; const g2 = cv.getContext('2d'); g2.fillStyle = fc[0]; g2.fillRect(0, 0, 192, 128); g2.fillStyle = fc[1]; g2.fillRect(0, 84, 192, 44); g2.font = '64px sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(em, 96, 54);
+        const fl = new T.Mesh(new T.PlaneGeometry(1.5, 1), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), side: T.DoubleSide })); fl.position.set(.8, 3.8, 0); fl.userData.dispose = true; pz.add(fl); tag(fl, 'flag');
+      }
+    }
+    curPick = prev;
+  }
+  function landDispose(o) { o.traverse(m => { if (m.userData && m.userData.dispose) { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); }
+  function landRebuild(L) {
+    if (!landG) { landG = new T.Group(); landG.visible = st.area === 'land'; scene.add(landG); ROOF4 = new T.ConeGeometry(1, 1, 4); }
+    for (const k of Object.keys(landChunkG)) { landDispose(landChunkG[k]); landG.remove(landChunkG[k]); }
+    landChunkG = {}; pickL.length = 0; landResidents = [];
+    if (landWater) { landG.remove(landWater); landWater.geometry.dispose(); landWater = null; }
+    landIsland = L.activeIsland;
+    const keys = L.unlockedChunks.filter(c => c.startsWith(landIsland + ':'));
+    const cs = keys.map(k => k.split(':')[1].split(',').map(Number));
+    landBounds = { x0: Math.min(...cs.map(c => c[0])) * LCH, x1: (Math.max(...cs.map(c => c[0])) + 1) * LCH, z0: Math.min(...cs.map(c => c[1])) * LCH, z1: (Math.max(...cs.map(c => c[1])) + 1) * LCH };
+    const terrainSet = new Set(LAND_REWARDS.find(r => r.id === 'terrain').chunks);
+    for (const k of keys) {
+      const [cx, cz] = k.split(':')[1].split(',').map(Number), g = new T.Group(); g.userData.cx = LX + cx * LCH + LCH / 2; g.userData.cz = cz * LCH + LCH / 2; landG.add(g); landChunkG[k] = g;
+      const ground = new T.Mesh(new T.PlaneGeometry(LCH, LCH), new T.MeshToonMaterial({ map: chunkTex(k, terrainSet.has(k)), gradientMap: grad }));
+      ground.rotation.x = -Math.PI / 2; ground.position.set(g.userData.cx, 0, g.userData.cz); ground.receiveShadow = true; ground.userData.floor = true; ground.userData.dispose = true; g.add(ground); pickL.push(ground);
+      mesh(BOX, terrainSet.has(k) ? '#B9C6D6' : '#C9A77A', g.userData.cx, -.53, g.userData.cz, LCH, 1, LCH, g, { cast: false });   // 섬 가장자리 흙 (윗면을 바닥보다 살짝 낮춰 깜빡임 방지)
+      if (terrainSet.has(k)) for (let n = 0; n < 3; n++) mesh(CONE, '#F2F7FC', g.userData.cx - 5 + n * 5, .8, g.userData.cz - 6 + (n % 2) * 3, 1.6, 1.6, 1.6, g);   // 새 지형: 눈 덮인 작은 언덕
+    }
+    const w = landBounds.x1 - landBounds.x0 + 60, h = landBounds.z1 - landBounds.z0 + 60;
+    landWater = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshToonMaterial({ color: '#8FD3F5', gradientMap: grad })); landWater.rotation.x = -Math.PI / 2;
+    landWater.position.set(LX + (landBounds.x0 + landBounds.x1) / 2, -.6, (landBounds.z0 + landBounds.z1) / 2); landG.add(landWater);
+    for (const it of L.placed) if (it[1] === landIsland) {
+      const g = landItemMesh(it[0], it[4], landChunkG[landChunkKey(it[1], it[2], it[3])]);
+      g.position.set(LX + it[2] + .5, 0, it[3] + .5); g.userData.use = `land:${it[2]},${it[3]}`; pickL.push(g);
+    }
+    landSites(L, landChunkG);
+    if (landGridG) { landG.remove(landGridG); landGridG.geometry.dispose(); landGridG = null; }
+  }
+  function landGridShow(on) {
+    if (on && !landGridG && landG) {
+      const n = Math.max(landBounds.x1 - landBounds.x0, landBounds.z1 - landBounds.z0);
+      landGridG = new T.GridHelper(n, n, '#FFFFFF', '#FFFFFF'); landGridG.material.transparent = true; landGridG.material.opacity = .35;
+      landGridG.position.set(LX + landBounds.x0 + n / 2, .05, landBounds.z0 + n / 2); landG.add(landGridG);
+    }
+    if (landGridG) landGridG.visible = !!on;
+  }
+  function landGhost(spec) {
+    if (landGhostG) { landG.remove(landGhostG); landGhostG = null; }
+    if (!spec || !landG) return;
+    landGhostG = landItemMesh(spec.kind, spec.r, landG);
+    const mat = new T.MeshBasicMaterial({ color: spec.ok ? '#5BD98A' : '#FF6B6B', transparent: true, opacity: .55, depthWrite: false });
+    landGhostG.traverse(m => { if (m.isMesh) { m.material = mat; m.castShadow = false; } });
+    const pad = new T.Mesh(BOX, mat); pad.scale.set(.98, .02, .98); pad.position.y = .02; landGhostG.add(pad);
+    landGhostG.position.set(LX + spec.x + .5, .01, spec.z + .5);
+  }
+  // 걷기·달리기·탈것: 열린 청크 안, 단단한 물건과 건물 밖으로만. 막히면 한 축씩 미끄러진다
+  function landMove(x, z, nx, nz) {
+    const free = (a, b) => !landRules || landRules.free(landIsland, a - LX, b);
+    if (free(nx, nz)) return [nx, nz];
+    if (free(nx, z)) return [nx, z];
+    if (free(x, nz)) return [x, nz];
+    return [x, z];
+  }
+  function landCull() {
+    for (const g of Object.values(landChunkG)) g.visible = Math.hypot(g.userData.cx - st.camX, g.userData.cz - st.camZ) < 30;
+  }
   function setArea(a) {
     trail = [];
-    if (a !== 'village' && rideKind) setRide(null);
+    if (a !== 'village' && a !== 'land' && rideKind) setRide(null);
+    if (landG) landG.visible = a === 'land';
+    if (a !== 'land') { landGhost(null); landGridShow(false); }
     if (a !== 'village') { duoStop(); pals.forEach(q => { q.tag.hidden = true; }); }
     if (a !== 'village') for (const n of Object.values(npcs)) { n.follow = false; n.hidden = false; n.racing = false; }
     bushMarks.forEach(m => { m.visible = false; });
@@ -3332,7 +3542,7 @@ const World = (() => {
   }
   function setRide(kind) {
     if (rideG) { scene.remove(rideG); rideG = null; }
-    rideKind = ok && kind && RIDE3[kind] && st.area === 'village' ? kind : null; rideLast = null;
+    rideKind = ok && kind && RIDE3[kind] && (st.area === 'village' || st.area === 'land') ? kind : null; rideLast = null;   // 집 안(좁은 실내)에서는 타지 않는다
     if (rideKind) { rideG = buildRide(rideKind); rideG.scale.setScalar(RIDE_SCALE); scene.add(rideG); }
   }
   function think(dt, p) {
@@ -3343,6 +3553,7 @@ const World = (() => {
       st.path = []; st.mode = 'idle'; st.arrive = null; st.at = null; st.lift = 0; st.idleT = 6; st.driving = true; st.run = l > .55;
       let nx = st.x + Math.sin(a) * sp, nz = st.z + Math.cos(a) * sp;
       if (st.area === 'village') { [nx, nz] = clampVillage(nx - VX, nz); nx += VX; }
+      else if (st.area === 'land') [nx, nz] = landMove(st.x, st.z, nx, nz);
       else [nx, nz] = houseMove(st.x, st.z, nx, nz);
       st.x = nx; st.z = nz; st.faceGoal = a;
       if (st.eatT > 0) st.eatT -= dt;
@@ -3355,7 +3566,18 @@ const World = (() => {
       if (d <= sp) {
         st.x = tx; st.z = tz; st.path.shift();
         if (!st.path.length) { st.mode = 'idle'; st.idleT = rand(2.5, 5); st.faceGoal = 0; const cb = st.arrive; st.arrive = null; cb && cb(); }
+      } else if (st.area === 'land' && landRules && !landRules.free(landIsland, st.x + dx / d * sp - LX, st.z + dz / d * sp)) {
+        st.path = []; st.mode = 'idle'; st.idleT = rand(2.5, 5); const cb = st.arrive; st.arrive = null; cb && cb();   // 울타리·나무·건물 앞에서 멈춘다
       } else { st.x += dx / d * sp; st.z += dz / d * sp; st.faceGoal = Math.atan2(dx, dz); }
+    } else if (free && st.area === 'land') {
+      st.idleT -= dt;
+      if (st.idleT <= 0) {
+        const r = Math.random();
+        if (r < .5) goTo(st.x + rand(-4, 4), st.z + rand(-4, 4), false);
+        else if (r < .8) trick(pick(['spin', 'hop', 'dance', 'wave', 'curious']));
+        else st.faceGoal = rand(-1.2, 1.2);
+        st.idleT = rand(4, 7);
+      }
     } else if (free && st.area === 'village') {
       st.idleT -= dt;
       if (st.idleT <= 0) {
@@ -3552,8 +3774,12 @@ const World = (() => {
     if (st.area === 'obby') { if (trophy) trophy.rotation.y = st.t * 1.5; for (const pl of PLATS) if (pl.jelly) pl.mesh.scale.y = .45 * (1 + Math.sin(st.t * 8) * .12); }
     updateGuide();
     // 카메라: 펫을 부드럽게 따라간다 (점프 코스에서는 높이도 따라간다)
-    const vill = st.area === 'village', inOb = st.area === 'obby';
-    if (inOb) { st.camX += (st.x - st.camX) * Math.min(1, dt * 4); st.camZ += (st.z - st.camZ) * Math.min(1, dt * 4); st.camY = (st.camY || 0) + (st.lift - (st.camY || 0)) * Math.min(1, dt * 3); }
+    const vill = st.area === 'village', inOb = st.area === 'obby', inLand = st.area === 'land';
+    if (inLand) {
+      landCull();
+      st.camX += (clamp(st.x, LX + landBounds.x0 + 3, LX + landBounds.x1 - 3) - st.camX) * Math.min(1, dt * 2.5);
+      st.camZ += (clamp(st.z, landBounds.z0 + 1, landBounds.z1 - 2) - st.camZ) * Math.min(1, dt * 2.5); st.camY = 0;
+    } else if (inOb) { st.camX += (st.x - st.camX) * Math.min(1, dt * 4); st.camZ += (st.z - st.camZ) * Math.min(1, dt * 4); st.camY = (st.camY || 0) + (st.lift - (st.camY || 0)) * Math.min(1, dt * 3); }
     else {
       const fx = duo ? (st.x + duo.x) / 2 : st.x, fz = duo ? (st.z + duo.z) / 2 : st.z;
       st.camX += (clamp(fx, vill ? VX - 12.5 : -4.4, vill ? VX + 27.6 : 4.4) - st.camX) * Math.min(1, dt * 2.5);
@@ -3561,7 +3787,7 @@ const World = (() => {
       st.camY = 0;
     }
     sun.position.set(st.camX - 8, 16 + st.camY, st.camZ + 10); sun.target.position.set(st.camX, st.camY, st.camZ); sun.target.updateMatrixWorld();
-    const dist0 = (camera.aspect < .8 ? 8.8 : 8.6) * (vill ? 1.3 : inOb ? 1.15 : 1);
+    const dist0 = (camera.aspect < .8 ? 8.8 : 8.6) * (vill || inLand ? 1.3 : inOb ? 1.15 : 1);
     if (duo) { const want = Math.hypot(st.x - duo.x, st.z - duo.z) * 1.55 / Math.min(camera.aspect, 1), goal = Math.max(1, want / dist0); st.camZoom = (st.camZoom || 1) + (goal - (st.camZoom || 1)) * Math.min(1, dt * 2); } else st.camZoom = 1;
     const dist = dist0 * st.camZoom;
     // 집·마을은 조금 낮은 각도로 몸 전체가 보이게, 점프 코스는 앞 발판이 잘 보이게 높은 각도로
@@ -3597,7 +3823,7 @@ const World = (() => {
       const r = room.getBoundingClientRect();
       v2.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1);
       ray.setFromCamera(v2, camera);
-      const list = st.area === 'village' ? pickV : pickH;
+      const list = st.area === 'village' ? pickV : st.area === 'land' ? pickL : pickH;
       const h = ray.intersectObjects(pet ? [pet.root, ...comps.map(c => c.parts.root), ...list] : list, true)[0];
       if (!h) return null;
       let o = h.object; while (o && !o.userData.pet && !o.userData.use && !o.userData.floor && !o.userData.npc && o.userData.comp === undefined) o = o.parent;
@@ -3783,6 +4009,31 @@ const World = (() => {
     },
     place(x, z) { trail = []; if (ok && st.area !== 'house') setArea('house'); st.x = x; st.z = z; st.path = []; st.mode = 'idle'; st.at = null; st.lift = 0; st.camX = clamp(x, -4.4, 4.4); st.camZ = clamp(z, -4.4, 5); },
     area() { return st.area; },
+    // 내 땅: 들어가기·나가기·다시 그리기·미리보기·격자
+    enterLand(L, rules) {
+      if (!ok) return say('내 땅은 3D를 켤 수 있는 기기에서 갈 수 있어요', 3000);
+      landRules = rules;
+      fadeTo(() => {
+        setArea('land'); landRebuild(L);
+        const pos = L.pos && L.pos[0] === landIsland && landRules.free(landIsland, L.pos[1], L.pos[2]) ? [L.pos[1], L.pos[2]] : landIsland === 'home' ? [4.5, 7.2] : [4.5, 4.5];
+        st.x = LX + pos[0]; st.z = pos[1]; st.path = []; st.mode = 'idle'; st.at = null; st.lift = 0; st.face = st.faceGoal = 0; st.camX = st.x; st.camZ = st.z; st.idleT = 4;
+        renderHUD();
+      });
+    },
+    landRefresh(L) { if (landG && st.area === 'land') landRebuild(L); },
+    landPos() { return st.area === 'land' ? [landIsland, Math.round((st.x - LX) * 10) / 10, Math.round(st.z * 10) / 10] : null; },
+    landCellOf(pt) { return [landIsland, Math.floor(pt.x - LX), Math.floor(pt.z)]; },
+    landGhost(spec) { landGhost(spec); },
+    landGrid(on) { landGridShow(on); },
+    landStats() { return { chunks: Object.keys(landChunkG).length, drawn: Object.values(landChunkG).filter(g => g.visible).length, items: pickL.filter(o => o.userData.use && o.userData.use.startsWith('land:')).length, bounds: landBounds, island: landIsland }; },
+    leaveLand(to, cb) {
+      if (st.area !== 'land') { cb && cb(); return; }
+      fadeTo(() => {
+        if (to === 'village') { setArea('village'); st.x = VX + VSPOTS.gate[0]; st.z = VSPOTS.gate[1]; st.path = []; st.mode = 'idle'; st.at = null; st.lift = 0; st.face = st.faceGoal = Math.PI / 2; st.camX = VX - 12.5; st.camZ = 0; st.idleT = 4; onEnterVillage(); }
+        else { setArea('house'); st.x = SPOTS.door.x + .6; st.z = SPOTS.door.z - .3; st.path = []; st.mode = 'idle'; st.at = null; st.lift = 0; st.face = st.faceGoal = Math.PI / 2; st.camX = -4.4; st.camZ = 5; say('집에 왔다!', 2500); }
+        cb && setTimeout(cb, 500);
+      });
+    },
     enterVillage() {
       if (!ok) return say('마을은 3D를 켤 수 있는 기기에서 갈 수 있어요', 3000);
       fadeTo(() => {
@@ -3791,6 +4042,7 @@ const World = (() => {
       });
     },
     goHome(cb) {
+      if (st.area === 'land') return this.leaveLand('house', cb);
       if (st.area !== 'village') { cb && cb(); return; }
       goTo(VX + VSPOTS.gate[0], VSPOTS.gate[1], true, () => fadeTo(() => {
         setArea('house'); st.x = SPOTS.door.x + .6; st.z = SPOTS.door.z - .3; st.path = []; st.mode = 'idle';
@@ -4019,6 +4271,7 @@ World.onTap = hit => {
   const p = P(); if (!p) return;
   const u = hit.o.userData;
   if (placing) { if (World.area() === 'house') placeAt(hit.point.x, hit.point.z); return; }
+  if (World.area() === 'land' && landTap(hit)) return;
   if (u.pet) return patPet();
   if (!p.hatched) return say(u.use === 'door' ? '알에서 깨어나면 같이 나가요!' : idleLine(), 3000);
   if (talking) return;
@@ -4106,6 +4359,7 @@ $('#villageTabs').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b || b.disabled || talking) return;
   sfx('tap');
   if (b.dataset.go === 'home') return World.goHome();
+  if (b.dataset.go === 'myland') return goLand();
   if (!areaOpen(b.dataset.go)) return toast(areaLockMsg(b.dataset.go));
   if (b.dataset.go === 'portal') return World.goVillage('portal', true, startObby);
   World.goVillage(b.dataset.go, true);
@@ -4114,6 +4368,7 @@ $('#roomTabs').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b || b.disabled) return;
   sfx('tap');
   if (b.dataset.go === 'door') return goOutside();
+  if (b.dataset.go === 'land') return goLand();
   World.goRoom(b.dataset.go);
   setTimeout(renderHUD, 1600);
 });
@@ -4164,7 +4419,7 @@ function feed(food) {
   if (S.coins < food.price) return toast('코인이 모자라요. 놀이에서 모아 봐요!');
   S.coins -= food.price;
   closeSheet(); renderHUD();
-  const outside = World.area() === 'village';
+  const outside = World.area() === 'village' || World.area() === 'land';
   say(outside ? `${food.name} 소풍 도시락이다!` : `${food.name} 먹으러 부엌으로 고고!`, 3000);
   (outside ? (cb => setTimeout(cb, 300)) : (cb => goSpotThen('bowl', cb)))(() => {
     const isFav = SPECIES[p.sp].fav === food.id;
@@ -4370,6 +4625,141 @@ function friendAlert(id) {
   if (id === 'neurit' && f.q === 'active' && shellsStarted && World.shellsLeft() === 0) return true;
   return false;
 }
+
+/* ---------- 내 땅: 저장 창구(WorldStore)·규칙·건축 모드 ---------- */
+const LAND_ITEMS = { tile: { name: '나무 바닥', e: '🟫', price: 2 }, path: { name: '돌길', e: '🪨', price: 2 }, fence: { name: '울타리', e: '🚧', price: 3 }, tree: { name: '나무', e: '🌳', price: 6 }, flower: { name: '꽃', e: '🌷', price: 2 }, lamp: { name: '가로등', e: '💡', price: 8 } };
+const landNew = () => ({ version: 1, unlockedChunks: LAND_START.slice(), placed: [], house: { rooms: [] }, activeIsland: 'home', claimed: [] });
+// 저장 창구: 지금은 기존 저장(localStorage)에 함께 넣는다. 커지면 이 객체만 IndexedDB용으로 바꾸면 된다 (게임 코드는 get·save만 쓴다)
+const WorldStore = {
+  kind: 'localStorage',
+  get() { return S.land || (S.land = landNew()); },
+  save() { persist(); },
+  bytes() { try { return JSON.stringify(S.land || {}).length; } catch (e) { return 0; } },
+  room() { return LAND_MAX_BYTES - this.bytes(); }
+};
+const landItemAt = (L, i, x, z) => L.placed.findIndex(t => t[1] === i && t[2] === x && t[3] === z);
+const landOpen = (L, i, x, z) => x >= 0 && z >= 0 && L.unlockedChunks.includes(landChunkKey(i, x, z));
+// 걸을 수 있는 곳: 열린 청크 안, 단단한 물건(울타리·나무·가로등)과 건물 밖
+function landFree(L, i, fx, fz) {
+  const x = Math.floor(fx), z = Math.floor(fz);
+  if (!landOpen(L, i, x, z)) return false;
+  const site = landSite(L, i, x, z); if (site && site.solid) return false;
+  const k = landItemAt(L, i, x, z); return k < 0 || !LAND_SOLID.includes(L.placed[k][0]);
+}
+// 놓을 수 있는지: 열린 청크 안, 건물·이미 놓인 물건(길 포함)·펫과 겹치지 않음. 이유를 글로 돌려준다 ('' = 놓을 수 있음)
+function landCanPlace(L, i, x, z, blockers = []) {
+  if (!landOpen(L, i, x, z)) return '아직 열리지 않은 땅이에요';
+  if (landSite(L, i, x, z)) return '건물 자리예요';
+  if (landItemAt(L, i, x, z) >= 0) return '이미 무언가 놓여 있어요';
+  if (blockers.some(([bx, bz]) => Math.floor(bx) === x && Math.floor(bz) === z)) return '친구가 서 있는 자리예요';
+  if (L.placed.length >= LAND_MAX_ITEMS) return `물건은 ${LAND_MAX_ITEMS}개까지 놓을 수 있어요`;
+  return '';
+}
+const landUndo = [];   // 이번에 한 일 (되돌리기용, 저장하지 않는다)
+const landLog = a => { landUndo.push(a); if (landUndo.length > 40) landUndo.shift(); };
+function landPlace(kind, i, x, z, r, blockers) {
+  const L = WorldStore.get(), it = LAND_ITEMS[kind];
+  if (!it) return '없는 물건이에요';
+  const why = landCanPlace(L, i, x, z, blockers); if (why) return why;
+  if (S.coins < it.price) return '코인이 모자라요';
+  if (WorldStore.room() < 200) return '땅 저장 공간이 꽉 찼어요';
+  S.coins -= it.price; const item = [kind, i, x, z, r & 3]; L.placed.push(item); landLog({ t: 'place', item: item.slice() });
+  WorldStore.save(); return '';
+}
+// 치우면 재료비(코인)를 전부 돌려준다
+function landRemove(i, x, z) {
+  const L = WorldStore.get(), k = landItemAt(L, i, x, z); if (k < 0) return '치울 물건이 없어요';
+  const [item] = L.placed.splice(k, 1); S.coins += LAND_ITEMS[item[0]].price; landLog({ t: 'remove', item });
+  WorldStore.save(); return '';
+}
+function landUndoLast() {
+  const a = landUndo.pop(); if (!a) return '되돌릴 것이 없어요';
+  const L = WorldStore.get(), [kind, i, x, z] = a.item, price = LAND_ITEMS[kind].price;
+  if (a.t === 'place') { const k = landItemAt(L, i, x, z); if (k >= 0) { L.placed.splice(k, 1); S.coins += price; } }
+  else { if (landCanPlace(L, i, x, z) || S.coins < price) { landUndo.push(a); return '그 자리에 다시 놓을 수 없어요'; } L.placed.push(a.item.slice()); S.coins -= price; }
+  WorldStore.save(); return '';
+}
+// 영어 등급 보상: 레슨을 끝냈을 때만 부른다. 받은 것은 claimed에 남아 다시 받지 않는다
+function landRewards(level) {
+  const L = WorldStore.get(), got = [];
+  for (const r of LAND_REWARDS) if (level >= r.lv && !L.claimed.includes(r.id)) {
+    L.claimed.push(r.id);
+    for (const c of r.chunks) if (!L.unlockedChunks.includes(c)) L.unlockedChunks.push(c);
+    for (const rm of r.rooms) if (!L.house.rooms.includes(rm)) L.house.rooms.push(rm);
+    got.push(r);
+  }
+  if (got.length) { WorldStore.save(); World.landRefresh(L); }
+  return got;
+}
+const LAND_RULES = { free: (i, x, z) => landFree(WorldStore.get(), i, x, z) };
+function goLand() {
+  const p = P();
+  if (!p.hatched) return say('알에서 깨어나면 같이 가요!', 2500);
+  if (p.asleep) return say('쿨쿨… 아침이 되면 가요', 2500);
+  if (!World.ok) return say('내 땅은 3D를 켤 수 있는 기기에서 갈 수 있어요', 3000);
+  const first = !S.land;
+  const L = WorldStore.get();
+  if (talking) closeTalk();
+  World.enterLand(L, LAND_RULES);
+  setTimeout(() => say(first ? '여기가 우리 땅이야! 🔨 짓기로 꾸며 볼까?' : '우리 땅에 왔다!', 3500), 700);
+}
+var landMode = null;   // { t: 'build', kind, x, z, r } | { t: 'remove' }  (renderHUD가 먼저 불릴 수 있어 var)
+function landSavePos() { const p = World.landPos(); if (p) { WorldStore.get().pos = p; } }
+function landTabsSync() {
+  const L = WorldStore.get();
+  $('#landTabs [data-land="isle"]').hidden = !landHas(L, 'isle2');
+  $('#landTabs [data-land="garage"]').hidden = !landHas(L, 'garage');
+  $('#landTabs [data-land="nation"]').hidden = !landHas(L, 'hall');
+}
+function landBarShow(msg) { const b = $('#buildBar'); b.hidden = !landMode; if (!landMode) return; $('#buildMsg').textContent = msg; $('#bRot').hidden = $('#bOk').hidden = landMode.t !== 'build'; }
+function landEnd() { landMode = null; World.landGhost(null); World.landGrid(false); landBarShow(''); }
+function landGhostUpdate() {
+  const m = landMode; if (!m || m.t !== 'build' || m.x === undefined) return;
+  const why = landCanPlace(WorldStore.get(), m.i, m.x, m.z, [[World.st.x - LAND_OFFSET_X, World.st.z]]);
+  World.landGhost({ kind: m.kind, x: m.x, z: m.z, r: m.r, ok: !why });
+  landBarShow(why ? `🚫 ${why}` : `${LAND_ITEMS[m.kind].e} ${LAND_ITEMS[m.kind].name} (${LAND_ITEMS[m.kind].price}코인) · ✅ 놓기를 눌러요`);
+}
+const LAND_OFFSET_X = -200;   // World 안 LX와 같은 값 (펫이 서 있는 칸 계산용)
+function landTap(hit) {
+  const u = hit.o.userData;
+  if (u.use === 'cabin') { if (!landMode) { sfx('tap'); landSavePos(); World.leaveLand('house'); } return true; }
+  if (u.use === 'garage' && !landMode) { openGarage(); return true; }
+  if ((u.use === 'hall' || u.use === 'flag') && !landMode) { openNation(); return true; }
+  if (!landMode) return !!(u.use && u.use.startsWith('land:'));   // 놓인 물건은 그냥 누르면 아무 일 없음
+  const [i, x, z] = u.use && u.use.startsWith('land:') ? [WorldStore.get().activeIsland, ...u.use.slice(5).split(',').map(Number)] : World.landCellOf(hit.point);
+  if (landMode.t === 'remove') { const why = landRemove(i, x, z); if (why) toast(why); else { sfx('coin'); World.landRefresh(WorldStore.get()); renderHUD(); } return true; }
+  Object.assign(landMode, { i, x, z }); landGhostUpdate(); return true;
+}
+function openLandBuild() {
+  const cards = Object.entries(LAND_ITEMS).map(([id, it]) => `<button class="item" data-lb="${id}"><span class="em">${it.e}</span><span class="nm">${it.name}</span><span class="pr"><i class="coin"></i>${it.price}</span></button>`).join('');
+  openSheet('🔨 무엇을 놓을까요?', `<p class="msub">놓은 물건은 🧹 치우기로 치우면 코인을 모두 돌려받아요. 물건 ${WorldStore.get().placed.length}/${LAND_MAX_ITEMS}개</p><div class="grid">${cards}</div>`, body => body.addEventListener('click', e => {
+    const b = e.target.closest('[data-lb]'); if (!b) return;
+    closeSheet(); landMode = { t: 'build', kind: b.dataset.lb, r: 0 }; World.landGrid(true); landBarShow('놓을 자리를 눌러요 (격자 한 칸에 하나)');
+  }));
+}
+$('#landTabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-land]'); if (!b || talking) return;
+  sfx('tap'); const k = b.dataset.land;
+  if (k === 'home' || k === 'village') { landEnd(); landSavePos(); WorldStore.save(); return World.leaveLand(k); }
+  if (k === 'build') return openLandBuild();
+  if (k === 'remove') { landMode = { t: 'remove' }; World.landGhost(null); World.landGrid(true); return landBarShow('치울 물건을 눌러요 (코인을 모두 돌려받아요)'); }
+  if (k === 'undo') { const why = landUndoLast(); if (why) toast(why); else { World.landRefresh(WorldStore.get()); renderHUD(); toast('되돌렸어요'); landGhostUpdate(); } return; }
+  if (k === 'isle') { const L = WorldStore.get(); landEnd(); landSavePos(); L.activeIsland = L.activeIsland === 'home' ? 'isle2' : 'home'; delete L.pos; WorldStore.save(); return World.enterLand(L, LAND_RULES); }
+  if (k === 'garage') return openGarage();
+  if (k === 'nation') return openNation();
+});
+$('#bRot').addEventListener('click', () => { if (landMode && landMode.t === 'build') { landMode.r = (landMode.r + 1) & 3; sfx('tap'); landGhostUpdate(); } });
+$('#bOk').addEventListener('click', () => {
+  const m = landMode; if (!m || m.t !== 'build') return;
+  if (m.x === undefined) return toast('먼저 놓을 자리를 눌러요');
+  const why = landPlace(m.kind, m.i, m.x, m.z, m.r, [[World.st.x - LAND_OFFSET_X, World.st.z]]);
+  if (why) { sfx('bad'); return toast(why); }
+  sfx('buy'); World.landRefresh(WorldStore.get()); renderHUD(); landGhostUpdate();
+});
+$('#bEnd').addEventListener('click', () => { sfx('tap'); landEnd(); });
+// 차고·내 나라 창은 다음 단계에서 채운다 (자리만 연결)
+function openGarage() { toast('🚗 차고: 곧 자동차를 조립할 수 있어요'); }
+function openNation() { toast('🏛️ 내 나라: 곧 꾸밀 수 있어요'); }
 
 /* ---------- 대화창 ---------- */
 let talking = null, typeTimer = 0, fullText = '', talkReturnFocus = null;
@@ -6639,7 +7029,7 @@ const RIDES = {
 };
 function toggleRide() {
   const p = P(); if (!p || !p.hatched || p.asleep || round) return;
-  if (World.area() !== 'village') return say('탈것은 마을에서 탈 수 있어요! 밖으로 나가 봐요', 3000);
+  if (World.area() !== 'village' && World.area() !== 'land') return say('탈것은 마을이나 내 땅에서 탈 수 있어요! 밖으로 나가 봐요', 3000);
   if (World.riding()) { World.setRide(null); sfx('pop'); return say('내렸어요! 다시 걸어 볼까?', 2000); }
   const own = S.rides || [];
   if (!own.length) { toast('상점 › 탈것에서 무료 킥보드를 받아 보세요!'); return openShop('ride'); }
@@ -8353,11 +8743,13 @@ function engLesson(stageIdx, unit, reviewList) {
     if (ENG.every(sg => sg.units.every(engDone))) badge('engAll');
     if (unit.exam && passed && !review) { const old = e.grad; e.grad = { date: old ? old.date : new Date().toLocaleDateString('ko-KR'), score: Math.max(score, old ? old.score : 0) }; badge('engGrad'); }
     const goals = engCheckGoals();
+    const landGot = review ? [] : landRewards(e.level);   // 내 땅 보상: 레슨을 끝냈을 때만, 등급마다 한 번
     const newAreas = Object.keys(AREA_NEED).filter(k => areaOpen(k) && !openBefore.includes(k));
     const pet = P(), form = formOf(pet.level), nextForm = FORMS[form + 1];
     sfx(ups.length ? 'fanfare' : stars === 3 ? 'hatch' : 'up'); if (stars >= 2 || ups.length) confetti(ups.length ? 80 : 40);
     if (World.ok) World.trick(ups.length ? 'celebrate' : 'clap');   // 영어 레벨이 오르면 특별 축하
     persist();
+    landGot.forEach((r, k) => setTimeout(() => toast(`🌱 내 땅 보상! ${r.name}`), 2600 + k * 2600));
     const sameStage = st.units.findIndex(u => !engDone(u));   // 지금 공부하던 단계를 먼저 이어 간다
     const nx = !review && firstStars ? (sameStage >= 0 ? { si: stageIdx, ui: sameStage } : engNext()) : null, need = engNeed(e.level);
     main.innerHTML = `<div class="e-card done">${mascot('happy')}<h3>${review ? '복습 끝!' : unit.exam ? (passed ? '🎓 졸업 시험 통과!' : `조금만 더! ${score}점`) : stars === 3 ? 'Perfect! 완벽해요!' : stars === 2 ? 'Great job! 잘했어요!' : 'Good try! 끝까지 해냈어요!'}</h3>${review ? `<p class="e-ko">${firstTry} / ${total} 한 번에 맞혔어요</p>` : `<div class="e-stars" aria-label="별 ${stars}개">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>`}
@@ -9398,7 +9790,7 @@ $('#actions').addEventListener('click', e => {
   const b = e.target.closest('.act'); if (!b || b.disabled) return;
   sfx('tap');
   const p = P();
-  if (World.area() === 'village' && (b.dataset.act === 'bath' || b.dataset.act === 'sleep')) {
+  if ((World.area() === 'village' || World.area() === 'land') && (b.dataset.act === 'bath' || b.dataset.act === 'sleep')) {
     if (talking) closeTalk();
     say('집에 가서 할래요!', 2500);
     return World.goHome(() => b.dataset.act === 'bath' ? startBath() : sleep());
