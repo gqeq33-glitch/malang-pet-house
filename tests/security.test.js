@@ -140,7 +140,10 @@ test('검사는 입력을 바꾸지 않는다', () => {
 });
 
 test('공개 버전에 채팅·PeerJS가 없다', () => {
-  for (const w of ['PeerJS', 'peerjs', 'new window.Peer', 'openChat', 'chatCheck', 'RTCPeerConnection', 'WebSocket']) assert.ok(!html.includes(w), w);
+  // 온라인 연결 코드는 ONLINE-START~END 안에만 있고 기본 꺼짐 (켜는 조건은 아래 온라인 시험)
+  const noOnline = html.slice(0, html.indexOf('/* ONLINE-START')) + html.slice(html.indexOf('/* ONLINE-END */'));
+  for (const w of ['PeerJS', 'peerjs', 'new window.Peer', 'openChat', 'chatCheck', 'RTCPeerConnection', 'WebSocket']) assert.ok(!noOnline.includes(w), w);
+  assert.match(html, /const ONLINE = \{ CHAT_ENABLED: false, FREE_TEXT: false, SERVER: '', PRIVACY_STATE: 'planned', GUARDIAN_FLOW_READY: false, OPS_READY: false \};/);
   assert.ok(/connect-src 'self' blob:;/.test(html), '외부 서버 연결은 막고, 3D 모델 안의 그림(기기 메모리의 blob)만 허용');
   assert.ok(!fs.existsSync(path.join(root, 'www', 'vendor', 'peerjs.min.js')));
   assert.ok(!fs.readFileSync(path.join(root, 'www', 'sw.js'), 'utf8').includes('peerjs'));
@@ -185,7 +188,7 @@ test('개인정보처리방침: 한국어와 영어의 구조가 같다', () => 
   const part = id => pv.slice(pv.indexOf(`<section id="${id}"`), pv.indexOf('</section>', pv.indexOf(`<section id="${id}"`)));
   const ko = part('ko'), en = part('en');
   const shape = x => x.split('<h2>').slice(1).map(sec => (sec.match(/<p>/g) || []).length);
-  assert.equal(shape(ko).length, 6);
+  assert.equal(shape(ko).length, 7);
   assert.deepEqual(shape(ko), shape(en));
   assert.ok(ko.includes('말랑 영어 펫하우스') && en.includes('Malang English Pet House'));
   // 시행일이 양쪽 언어에서 같은 날짜여야 한다
@@ -733,4 +736,75 @@ test('내 땅 다음에 할 일·진행 화면: 하나만 추천, 등급·다음
   const pg = box.landProgress(L); assert.equal(pg.next.id, 'garden'); assert.equal(pg.xpNeed, 55 + 60 - 10); assert.equal(pg.lessons, 2);
   box.landRewards(15); L.car = { parts: ['body'] }; assert.equal(box.landNextTip(L).act, 'garage'); assert.match(box.landNextTip(L).t, /바퀴/);
   box.landRewards(20); L.car = { parts: ['body', 'wheel', 'seat', 'engine', 'paint'], built: true }; assert.equal(box.landNextTip(L).act, 'nation');
+});
+
+// ---------- 온라인 친구 나라 방문: 기본 꺼짐, 켜는 조건, 연결 창구 ----------
+function onlineBox() {
+  const box = { S: { parent: {} } };
+  vm.createContext(box);
+  vm.runInContext(`${html.slice(html.indexOf('/* ONLINE-START'), html.indexOf('/* ONLINE-END */'))}
+    this.ONLINE = ONLINE; this.ONLINE_PHRASES = ONLINE_PHRASES; this.onlineBlockers = onlineBlockers; this.onlineReady = onlineReady; this.OnlineClient = OnlineClient;`, box);
+  return box;
+}
+test('온라인: 기본 꺼짐, 다섯 조건(켜기·WSS 주소·법정대리인 동의 절차·개인정보처리방침·보호자 허용)이 모두 있어야 접속', () => {
+  const b = onlineBox();
+  assert.equal(b.ONLINE.CHAT_ENABLED, false); assert.equal(b.ONLINE.FREE_TEXT, false); assert.equal(b.ONLINE.GUARDIAN_FLOW_READY, false);
+  assert.equal(b.onlineBlockers().length, 5); assert.equal(b.onlineReady(), false);
+  const all = { CHAT_ENABLED: true, SERVER: 'wss://rooms.example.org/play', PRIVACY_STATE: 'active', GUARDIAN_FLOW_READY: true };
+  assert.equal(b.onlineReady({ parent: { online: true } }, all), true);
+  for (const k of Object.keys(all)) assert.equal(b.onlineReady({ parent: { online: true } }, Object.assign({}, all, { [k]: k === 'SERVER' ? 'ws://rooms.example.org' : false })), false, k);
+  assert.equal(b.onlineReady({ parent: {} }, all), false, '보호자 허용 없음');
+  for (const bad of ['http://x.org', 'ws://x.org', 'wss://', 'wss://x.org/<script>', 'javascript:alert(1)']) assert.equal(b.onlineReady({ parent: { online: true } }, Object.assign({}, all, { SERVER: bad })), false, bad);
+});
+test('온라인: CSP는 서버 주소가 없으면 외부 연결을 막고, 주소를 정하면 그 WSS 주소만 허용해야 한다', () => {
+  const csp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+  const conn = csp.match(/connect-src ([^;]+);/)[1].trim().split(/\s+/);
+  const server = html.match(/SERVER: '([^']*)'/)[1];
+  if (!server) assert.deepEqual(conn, ["'self'", 'blob:']);
+  else assert.deepEqual(conn, ["'self'", 'blob:', server.replace(/(wss:\/\/[^/]+).*/, '$1')]);
+  assert.ok(!/wss?:\/\/\*|\*\s/.test(csp), '와일드카드 금지');
+});
+test('온라인: 정해진 문장은 서버와 같고, 자유 입력은 보내지 않으며, WSS만 연결한다', async () => {
+  const b = onlineBox();
+  const { PHRASES } = require(path.join(root, 'server', 'src', 'protocol.js'));
+  assert.deepEqual([...b.ONLINE_PHRASES], PHRASES);
+  const c = new b.OnlineClient(class { constructor() { throw new Error('연결하면 안 됨'); } });
+  await assert.rejects(c.connect('ws://127.0.0.1:1', 't'), /wss-only/);
+  assert.equal(c.text('hi'), false); assert.equal(c.say(0), false, '연결 전에는 보내지 않음');
+});
+test('온라인: 연결이 끊기면 offline을 알리고 오프라인으로 돌아간다 (가짜 소켓)', async () => {
+  const b = onlineBox(), sent = [];
+  class FakeWS { constructor(url) { this.url = url; FakeWS.last = this; setTimeout(() => this.onopen && this.onopen(), 0); } send(d) { sent.push(JSON.parse(d)); } close() { setTimeout(() => this.onclose && this.onclose(), 0); } }
+  const c = new b.OnlineClient(FakeWS); let off = 0; c.on('offline', () => off++);
+  await c.connect('wss://rooms.example.org/play', 'tok');
+  assert.equal(c.state, 'online'); assert.equal(sent[0].t, 'hello');
+  assert.equal(c.say(2), true); assert.equal(c.say(99), false); assert.deepEqual(sent.at(-1), { t: 'say', id: 2 });
+  FakeWS.last.onclose(); assert.equal(c.state, 'offline'); assert.equal(off, 1);
+  assert.equal(c.say(1), false, '끊긴 뒤에는 보내지 않음');
+});
+test('온라인: 실제 서버와 연결 → 서버가 꺼지면 오프라인 복귀 (server/에 ws가 있을 때)', async t => {
+  let start, signGuardian;
+  try { ({ start } = require(path.join(root, 'server', 'index.js'))); ({ signGuardian } = require(path.join(root, 'server', 'src', 'hub.js'))); }
+  catch (e) { return t.skip('server/ 패키지가 설치되지 않음 (cd server && npm ci)'); }
+  if (typeof WebSocket === 'undefined') return t.skip('Node 기본 WebSocket 없음');
+  process.env.MALANG_TEST = '1';
+  const secret = 'client-test-secret-0123456789abcdef', srv = await start({ insecureTest: true, secret });
+  const b = onlineBox();
+  class LocalWS extends WebSocket { constructor(url) { super(url.replace('wss://rooms.example.org/play', `ws://127.0.0.1:${srv.port}`)); } }   // 시험에서만 평문 시험 서버로 돌림
+  const c = new b.OnlineClient(LocalWS), got = []; let off = 0;
+  c.on('msg', m => got.push(m)); c.on('offline', () => off++);
+  await c.connect('wss://rooms.example.org/play', signGuardian(secret, 'kidAAAAA', Date.now() + 60e3));
+  for (let k = 0; k < 40 && !got.some(m => m.t === 'hello'); k++) await new Promise(r => setTimeout(r, 50));
+  assert.ok(got.some(m => m.t === 'hello'), '보호자 승인 토큰으로 접속');
+  await srv.close();
+  for (let k = 0; k < 40 && off === 0; k++) await new Promise(r => setTimeout(r, 50));
+  assert.equal(off, 1); assert.equal(c.state, 'offline');
+});
+test('온라인: 개인정보처리방침에 계획(수집 항목·목적·보관 기간·삭제·신고·차단)이 양쪽 언어로 있고, 아직 켜지 않았다고 쓴다', () => {
+  const pv = fs.readFileSync(path.join(root, 'www', 'privacy.html'), 'utf8');
+  for (const k of ['아직 제공하지 않음', '수집 항목', '이용 목적', '보관 기간', '차단', '신고', '삭제', '법정대리인 동의']) assert.ok(pv.includes(k), k);
+  for (const k of ['not offered yet', 'Data collected', 'Purpose', 'Retention', 'block', 'report', 'Deletion', 'legal guardian']) assert.ok(pv.includes(k), k);
+  assert.equal((pv.match(/data-online="planned"/g) || []).length, 2);
+  assert.ok(!pv.includes('data-online="active"'));
+  assert.ok(html.includes("PRIVACY_STATE: 'planned'"), '방침이 계획 단계면 게임도 접속하지 않음');
 });

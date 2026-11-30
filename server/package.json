@@ -1,0 +1,17 @@
+{
+  "name": "malang-room-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "말랑 펫하우스 비공개 방 서버 (보호자 승인 친구끼리, 정해진 문장만). 기본 비활성 게임 기능용 시험 서버",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test/hub.test.js test/integration.test.js"
+  },
+  "dependencies": {
+    "ws": "8.23.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

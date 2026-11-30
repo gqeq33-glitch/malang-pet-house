@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['www/**', 'assets/**', 'tests/**', 'tools/check_release.js', 'tools/smoke_test.js', 'capacitor.config.json', 'package.json', 'package-lock.json', '.github/workflows/android.yml']
+    paths: ['www/**', 'assets/**', 'tests/**', 'tools/check_release.js', 'tools/smoke_test.js', 'server/**', 'capacitor.config.json', 'package.json', 'package-lock.json', '.github/workflows/android.yml']
 
 jobs:
   build:
@@ -34,6 +34,10 @@ jobs:
 
       - name: Tests
         run: npm test
+
+      - name: Room server tests (server/, online stays off in the game)
+        working-directory: server
+        run: npm ci && npm test
 
       - name: Release checks (files, syntax, models)
         run: node tools/check_release.js
