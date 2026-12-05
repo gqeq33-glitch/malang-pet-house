@@ -565,6 +565,33 @@ body{-webkit-touch-callout:none}
   .e-pet{width:68px;height:68px}
   .chips{max-width:560px;margin-inline:auto;width:100%}
 }
+/* 말랑 축제 바구니 */
+.fest .e-main{align-items:center;gap:8px;user-select:none;-webkit-user-select:none}
+.fs-orders{display:flex;flex-direction:column;gap:6px;width:100%;max-width:560px}
+.fs-order{display:flex;align-items:center;gap:8px;background:var(--paper);border-radius:18px;padding:6px 8px;box-shadow:0 0 0 2.5px var(--ink) inset,0 4px 0 rgba(53,67,90,.15)}
+.fs-order.done{justify-content:center;text-align:center}
+.fs-cust{flex:none;width:46px;height:46px}.fs-cust svg{width:100%;height:100%}
+.fs-bub{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.3}
+.fs-bub b{font-family:var(--display);font-weight:400;font-size:18px}.fs-bub small{font-size:13.5px;color:var(--muted)}
+.fs-tag{align-self:flex-start;font-size:13px;background:var(--mint);border-radius:99px;padding:0 8px;box-shadow:0 0 0 1.5px var(--ink) inset}
+.fs-obtn{display:flex;gap:6px;flex:none}.fs-obtn .icon-btn{width:44px;height:44px}
+.fs-board{position:relative;flex:none;width:clamp(240px,min(100%,calc(100vh - 390px)),440px);width:clamp(240px,min(100%,calc(100dvh - 390px)),440px);aspect-ratio:1}
+.fs-tile{position:absolute;width:calc(100% / 6);height:calc(100% / 6);min-width:40px;min-height:40px;padding:2px;border:0;background:none;transform:translate(calc(var(--z,0) * -2px),calc(var(--z,0) * -3px))}
+.fs-tile span{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:12px;background:#FFFDF6;box-shadow:0 0 0 2.5px var(--ink) inset,0 4px 0 #D9C9D1;font-size:clamp(22px,6.5vw,34px);line-height:1;transition:transform .1s}
+.fs-tile:active span{transform:translateY(2px)}
+.fs-tile.under span{background:#E4DEE6;box-shadow:0 0 0 2px #7A8296 inset,0 3px 0 #C9BFC9}.fs-tile.under span::before{content:'';position:absolute;inset:2px;border-radius:12px;background:rgba(80,86,110,.28)}.fs-tile.under{cursor:default}
+.fs-tile:focus-visible{outline:none}.fs-tile:focus-visible span{box-shadow:0 0 0 4px var(--ink) inset,0 0 0 3px var(--butter),0 4px 0 #D9C9D1}
+.fs-tile.hint span{animation:fsHint .5s ease 3;background:var(--butter)}
+@keyframes fsHint{50%{transform:translateY(-6px) scale(1.08)}}
+.fs-tile.flat{position:static;transform:none;width:52px;height:52px;flex:none}
+.fs-shelf{display:flex;gap:6px;justify-content:center;padding:4px 10px;border-radius:14px;background:#FFF1C9;box-shadow:0 0 0 2px var(--ink) inset}
+.fs-tray{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;max-width:440px;padding:6px;border-radius:18px;background:#E9C79A;box-shadow:0 0 0 2.5px var(--ink) inset,0 4px 0 #C49A6C}
+.fs-slot{aspect-ratio:1;min-width:0;min-height:40px;line-height:1;overflow:hidden;border-radius:10px;background:rgba(255,255,255,.55);display:grid;place-items:center;font-size:clamp(20px,5.5vw,28px)}
+.fs-slot.full{background:#FFFDF6;box-shadow:0 0 0 2px var(--ink) inset}.fs-slot.warn{background:#FFE0D8}
+.fs-tools .candy{min-height:44px;font-size:15px;padding:8px 6px}.fs-tools small{font-size:13px;background:var(--butter);border-radius:99px;padding:0 6px;box-shadow:0 0 0 1.5px var(--ink) inset}
+.fs-fail{width:100%;max-width:440px}.fs-fail h3{margin:0;font-family:var(--display);font-weight:400;font-size:22px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (prefers-reduced-motion:reduce){.fs-tile.hint span{animation:none}}
 </style>
 
 <div id="app">
@@ -7009,6 +7036,7 @@ const BADGES = {
   study30:  ['📅', '꾸준한 영어 친구', '공부한 날 30일 모으기'],
   chat1:    ['💌', '영어 쪽지 친구', '친구 코드에 영어 쪽지 달기'],
   runGoal:  ['🏁', '말랑 러너', '말랑 달리기 60초 끝까지 달리기'],
+  festStar: ['🧺', '축제 달인', '축제 바구니 어려움에서 별 3개'],
   duo:      ['🎮', '같이 놀기', '한 화면에서 친구와 한 판 끝내기'],
   rival:    ['🥊', '기록 라이벌', '친구 코드로 온 친구의 코스 기록 깨기'],
   collector: ['🐾', '펫 수집가', '펫 8종 모두 데려오기'],
@@ -10196,6 +10224,288 @@ function openRunner() {
   requestAnimationFrame(loop);
 }
 
+/* ---------- 말랑 축제 바구니: 겹쳐 쌓인 물건 중 위에 있는 것을 골라 바구니(7칸)에 담고, 같은 물건 3개가 모이면 포장된다 ----------
+   손님(펫 친구)의 영어 주문을 채우면 보너스. 모든 판은 풀리도록 만든다(치우는 순서를 먼저 정하고 그 순서에 그림을 배정).
+   시간 제한·생명·충전·광고·결제 없음. 실패해도 잃는 것 없이 같은 판·새 판으로 다시. 진행 중인 판은 저장하지 않는다.
+   저장: 최고 점수 S.best.fest_easy|fest_normal|fest_hard, 코인 횟수 S.rewardClaims['fest:<난이도>'], 풍선 선물 'fest:gift' (새 최상위 필드 없음) */
+// FEST-LOGIC-START (화면과 상관없는 규칙. 시험에서 이 부분만 따로 실행한다)
+const FEST_ITEMS = [['apple', '사과', '🍎'], ['banana', '바나나', '🍌'], ['cake', '케이크', '🍰'], ['cookie', '쿠키', '🍪'], ['strawberry', '딸기', '🍓', 'strawberries'], ['orange', '오렌지', '🍊'], ['candy', '사탕', '🍬', 'candies'], ['balloon', '풍선', '🎈'], ['flower', '꽃', '🌸'], ['star', '별', '⭐'], ['gift', '선물', '🎁'], ['donut', '도넛', '🍩'], ['lemon', '레몬', '🍋'], ['carrot', '당근', '🥕'], ['cupcake', '컵케이크', '🧁'], ['ball', '공', '⚽'], ['hat', '모자', '🎩'], ['pizza', '피자', '🍕']];
+const FEST_LEVELS = {
+  easy: { t: '쉬움', who: '어린이', layers: [12, 6], kinds: 6, open: 1, orders: 1, showPic: true, coins: 10 },
+  normal: { t: '보통', who: '누구나', layers: [16, 10, 4], kinds: 8, open: 2, orders: 1, coins: 15 },
+  hard: { t: '어려움', who: '어른 도전', layers: [18, 12, 8, 4], kinds: 10, open: 3, orders: 2, coins: 20 }
+};
+const FEST_SLOTS = 7, FEST_SHELF = 3;
+const festPlural = it => it[3] || it[0] + 's';
+function festRng(seed) {
+  let a = (seed >>> 0) || 1;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+// 타일은 가로·세로 2칸 크기. 반 칸씩 어긋난 층이 겹치면 위층(z가 큰 쪽)이 아래를 덮는다
+const festOver = (a, b) => Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2;
+const festFree = (tiles, t) => !t.gone && !tiles.some(u => u !== t && !u.gone && u.z > t.z && festOver(u, t));
+function festDeal(level, seed, learned = []) {
+  const L = FEST_LEVELS[level], rnd = festRng(seed);
+  const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // 1) 자리: z층은 x·y가 z, z+2, … (층마다 반 칸씩 안쪽). 위층은 아래 타일을 2개 이상 딛고 선다
+  const tiles = [];
+  L.layers.forEach((n, z) => {
+    const spots = [];
+    for (let x = z; x <= 10 - z; x += 2) for (let y = z; y <= 10 - z; y += 2) spots.push({ x, y, z });
+    const below = tiles.filter(t => t.z === z - 1), legs = s => below.filter(t => festOver(t, s)).length;
+    const pool = z ? mix(spots).sort((a, b) => Math.min(2, legs(b)) - Math.min(2, legs(a))) : spots.map(s => [Math.hypot(s.x - 5, s.y - 5) + rnd() * 1.2, s]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
+    pool.slice(0, n).forEach(s => tiles.push({ id: tiles.length, x: s.x, y: s.y, z, k: -1 }));
+  });
+  // 2) 치우는 순서: 매번 덮이지 않은 타일 중 하나를 고른다
+  const rem = tiles.slice(), sol = [];
+  while (rem.length) { const free = rem.filter(t => !rem.some(u => u.z > t.z && festOver(u, t))); const t = free[Math.floor(rnd() * free.length)]; sol.push(t.id); rem.splice(rem.indexOf(t), 1); }
+  // 3) 물건 종류: 배운 단어를 먼저. 묶음(3개) 수만큼 종류를 나눈다
+  const learnedIdx = FEST_ITEMS.map((it, i) => i).filter(i => learned.includes(FEST_ITEMS[i][0]));
+  const kinds = [...mix(learnedIdx), ...mix(FEST_ITEMS.map((it, i) => i).filter(i => !learnedIdx.includes(i)))].slice(0, L.kinds);
+  const sets = tiles.length / 3, queue = mix([...kinds, ...Array.from({ length: sets - kinds.length }, () => kinds[Math.floor(rnd() * kinds.length)])]);
+  // 4) 순서대로 그림 배정: 동시에 열린 묶음은 open개까지 → 정해진 순서로 두면 바구니가 2×open칸을 넘지 않아 반드시 풀린다
+  const open = [];
+  for (const id of sol) {
+    if (queue.length && (!open.length || (open.length < L.open && rnd() < .55))) open.push({ k: queue.shift(), need: 3 });
+    const s = open[Math.floor(rnd() * open.length)];
+    tiles[id].k = s.k; if (--s.need === 0) open.splice(open.indexOf(s), 1);
+  }
+  return { tiles, kinds, sol };
+}
+function festNew(level, seed, learned = []) {
+  const d = festDeal(level, seed, learned);
+  const g = { level, seed, tiles: d.tiles, kinds: d.kinds, sol: d.sol, tray: [], shelf: [], packed: 0, sets: d.tiles.length / 3, orders: [], done: 0, noHint: 0, score: 0, undo: 1, out: 1, hints: 0, hist: null, over: false, won: false, phrase: 0 };
+  festFillOrders(g, festRng(seed ^ 0x5bd1e995));
+  return g;
+}
+const festLeft = (g, k) => g.tiles.filter(t => !t.gone && t.k === k).length + g.tray.filter(x => x.k === k).length + g.shelf.filter(x => x.k === k).length;
+function festFillOrders(g, rnd = Math.random) {
+  const L = FEST_LEVELS[g.level];
+  while (g.orders.length < L.orders) {
+    const can = g.kinds.filter(k => festLeft(g, k) >= 3 && !g.orders.some(o => o.k === k));
+    if (!can.length) break;
+    g.orders.push({ k: can[Math.floor(rnd() * can.length)], hint: !!L.showPic, ph: g.level === 'hard' ? (g.phrase++ % 3) : g.level === 'normal' ? 0 : 3 });
+  }
+}
+function festOrderText(o) {
+  const it = FEST_ITEMS[o.k], pl = festPlural(it);
+  return [`Three ${pl}, please!`, `Can I have three ${pl}?`, `I'd like three ${pl}.`, `${pl[0].toUpperCase() + pl.slice(1)}, please!`][o.ph];
+}
+// 바구니에 넣을 때 같은 물건 옆에 붙인다
+function festPut(g, x) { const i = g.tray.map(y => y.k).lastIndexOf(x.k); if (i < 0) g.tray.push(x); else g.tray.splice(i + 1, 0, x); }
+// 고르기. 결과: { ok, packed: 물건|null, order: 채운 주문|null, fail, win }
+function festPick(g, id) {
+  const t = g.tiles[id];
+  if (g.over || !t || !festFree(g.tiles, t) || g.tray.length >= FEST_SLOTS) return { ok: false };
+  t.gone = true; festPut(g, { id, k: t.k }); g.hist = { from: 'board', id };
+  return festAfter(g, t.k);
+}
+function festPickShelf(g, i) {
+  const x = g.shelf[i];
+  if (g.over || !x || g.tray.length >= FEST_SLOTS) return { ok: false };
+  g.shelf.splice(i, 1); festPut(g, x); g.hist = { from: 'shelf', id: x.id, i };
+  return festAfter(g, x.k);
+}
+function festAfter(g, k, rnd) {
+  const r = { ok: true, packed: null, order: null, fail: false, win: false };
+  if (g.tray.filter(x => x.k === k).length >= 3) {
+    let n = 0; g.tray = g.tray.filter(x => !(x.k === k && n++ < 3));
+    g.packed++; g.score += 10; g.hist = null; r.packed = k;
+    const o = g.orders.find(y => y.k === k);
+    if (o) { g.orders.splice(g.orders.indexOf(o), 1); g.done++; g.score += 30; if (!o.hint) { g.noHint++; g.score += 20; } r.order = o; festFillOrders(g, rnd); }
+  }
+  if (g.tiles.every(t => t.gone) && !g.tray.length && !g.shelf.length) { g.over = true; g.won = true; g.score += (g.undo + g.out) * 15; r.win = true; }
+  else if (g.tray.length >= FEST_SLOTS) { g.over = true; r.fail = true; }
+  return r;
+}
+// 되돌리기: 방금 넣은 하나를 제자리로 (포장된 뒤에는 못 함). 판마다 1번
+function festUndo(g) {
+  const h = g.hist; if (g.over || !g.undo || !h) return false;
+  const i = g.tray.findIndex(x => x.id === h.id); if (i < 0) return false;
+  const [x] = g.tray.splice(i, 1);
+  if (h.from === 'board') g.tiles[h.id].gone = false; else g.shelf.splice(Math.min(h.i, g.shelf.length), 0, x);
+  g.undo--; g.hist = null; return true;
+}
+// 꺼내기: 바구니 앞쪽 물건을 옆 선반(3칸)으로 옮긴다. 판마다 1번
+function festOut(g) {
+  if (g.over || !g.out || !g.tray.length || g.shelf.length) return false;
+  g.shelf = g.tray.splice(0, FEST_SHELF); g.out--; g.hist = null; return true;
+}
+// 도움: 지금 고르면 좋은 타일 하나 (바구니에 2개 있는 물건 → 주문 물건 → 바구니에 있는 물건 → 판에 많이 보이는 물건)
+function festSuggest(g) {
+  const free = g.tiles.filter(t => festFree(g.tiles, t)); if (!free.length) return null;
+  const inTray = k => g.tray.filter(x => x.k === k).length, seen = k => free.filter(t => t.k === k).length;
+  const score = t => (inTray(t.k) === 2 ? 100 : 0) + (g.orders.some(o => o.k === t.k) ? 30 : 0) + inTray(t.k) * 20 + seen(t.k) * 5 - t.z;
+  return free.slice().sort((a, b) => score(b) - score(a))[0].id;
+}
+function festStars(g) {
+  if (!g.won) return 0;
+  const goal = Math.ceil(g.sets / 3), en = g.level === 'easy' ? g.done : g.noHint;
+  return en >= goal && g.undo && g.out ? 3 : g.done >= goal ? 2 : 1;
+}
+// FEST-LOGIC-END
+
+function openFest(level) {
+  if (!level) {
+    const best = S.best || {};
+    return openSheet('🧺 말랑 축제 바구니', `<p class="msub">축제 부스에 물건이 겹겹이 쌓여 있어요. <b>위에 있는 물건</b>을 눌러 바구니에 담고, <b>같은 물건 3개</b>를 모으면 선물 상자로 포장돼요. 손님의 영어 주문을 채우면 보너스! 바구니 ${FEST_SLOTS}칸이 꽉 차면 다시 하면 돼요. 잃는 것은 없어요.</p>
+      <div class="dex">${Object.entries(FEST_LEVELS).map(([id, L]) => `<button class="dex-card" data-fest="${id}"><span class="emo day">${{ easy: '🍓', normal: '🎈', hard: '🏆' }[id]}</span><span class="txt"><span class="t1">${L.t} <small>${L.who}</small></span><br><span class="t2">물건 ${L.layers.reduce((a, b) => a + b, 0)}개 · ${L.layers.length}층 · ${L.orders === 2 ? '주문 2개 중 골라 채우기' : L.showPic ? '주문 그림이 보여요' : '💡로 주문 그림 보기'}</span></span><span class="go">${best['fest_' + id] ? `최고 ${best['fest_' + id]}` : '시작 ▶'}</span></button>`).join('')}</div>
+      <p class="fine">키보드: 방향키로 이동, Enter 고르기, Z 되돌리기, X 꺼내기, H 도움, Esc 그만하기</p>`,
+    body => body.addEventListener('click', ev => { const b = ev.target.closest('[data-fest]'); if (b) festPlay(b.dataset.fest); }));
+  }
+  return festPlay(level);
+}
+function festPlay(level, seed) {
+  const L = FEST_LEVELS[level]; if (!L) return;
+  seed = seed || (Math.floor(Math.random() * 2 ** 31) + 1);
+  const e = engState(), learned = FEST_ITEMS.map(it => it[0]).filter(w => (e.w[w] || {}).b >= 1);
+  const g = festNew(level, seed, learned), pet = P();
+  const CUST = ['bunny', 'fox', 'dragon', 'kitten', 'puppy', 'otter'].filter(sp => SPECIES[sp]);
+  let cust = 0, paid = false, focusAt = null;
+  const sh = egShell('🧺 축제 바구니 · ' + L.t, 'game');
+  sh.wrap.classList.add('fest');
+  const top = sh.wrap.querySelector('.g-top'); top.querySelector('#gClose').insertAdjacentHTML('beforebegin', '<span class="pill" aria-label="점수">⭐ <span id="fsScore">0</span></span>');
+  sh.wrap.querySelector('.e-prog').remove();
+  sh.main.removeAttribute('aria-live');
+  sh.main.innerHTML = `<div class="fs-orders" id="fsOrders"></div><div class="fs-board" id="fsBoard" role="group" aria-label="축제 부스 물건"></div><div class="fs-shelf" id="fsShelf" role="group" aria-label="옆 선반"></div>
+    <div class="fs-tray" id="fsTray" role="group" aria-label="바구니 ${FEST_SLOTS}칸"></div><p class="sr-only" id="fsSay" role="status" aria-live="polite"></p>`;
+  sh.foot.innerHTML = `<div class="e-row fs-tools"><button class="candy" id="fsUndo">↶ 되돌리기 <small>1</small></button><button class="candy" id="fsOut">📤 꺼내기 <small>1</small></button><button class="candy" id="fsHelp">💡 도움</button></div>`;
+  const $f = id => sh.wrap.querySelector('#' + id), tell = t => { $f('fsSay').textContent = t; };
+  const name = k => `${FEST_ITEMS[k][0]} ${FEST_ITEMS[k][1]}`;
+  const custOf = o => { if (o.sp === undefined) o.sp = CUST[cust++ % CUST.length]; return o.sp; };
+  const learnedTag = k => learned.includes(FEST_ITEMS[k][0]) ? '<span class="fs-tag">배운 단어</span>' : '';
+  function drawOrders() {
+    $f('fsOrders').innerHTML = g.orders.length ? g.orders.map((o, i) => {
+      const it = FEST_ITEMS[o.k];
+      return `<div class="fs-order"><span class="fs-cust" aria-hidden="true">${petSVG(custOf(o), { mood: 'talk', stage: 'kid' })}</span><span class="fs-bub"><b lang="en">${escapeHTML(festOrderText(o))}</b>${learnedTag(o.k)}<small>${o.hint ? `${it[2]} ${escapeHTML(it[1])} 3개` : '그림 없이 채우면 +20점'}</small></span><span class="fs-obtn">${engCanSpeak() ? `<button class="icon-btn" data-say="${i}" aria-label="주문 듣기">🔊</button>` : ''}${o.hint ? '' : `<button class="icon-btn" data-hint="${i}" aria-label="주문 그림 보기">💡</button>`}</span></div>`;
+    }).join('') : '<div class="fs-order done"><span class="fs-bub"><b>주문을 다 받았어요!</b><small>남은 물건을 포장해요</small></span></div>';
+  }
+  function drawBoard() {
+    const T = g.tiles.filter(t => !t.gone);
+    $f('fsBoard').innerHTML = T.map(t => {
+      const free = festFree(g.tiles, t), it = FEST_ITEMS[t.k];
+      return `<button class="fs-tile${free ? '' : ' under'}" data-t="${t.id}" style="left:${t.x / 12 * 100}%;top:${t.y / 12 * 100}%;z-index:${t.z * 20 + t.y + 1};--z:${t.z}"${free ? '' : ' disabled'} aria-label="${escapeHTML(name(t.k))}${free ? '' : ', 덮여 있어요'}"><span aria-hidden="true">${it[2]}</span></button>`;
+    }).join('');
+    $f('fsShelf').hidden = !g.shelf.length;
+    $f('fsShelf').innerHTML = g.shelf.map((x, i) => `<button class="fs-tile flat" data-s="${i}" aria-label="선반의 ${escapeHTML(name(x.k))}"><span aria-hidden="true">${FEST_ITEMS[x.k][2]}</span></button>`).join('');
+    $f('fsTray').innerHTML = Array.from({ length: FEST_SLOTS }, (_, i) => { const x = g.tray[i]; return `<span class="fs-slot${x ? ' full' : ''}${i >= FEST_SLOTS - 2 && x ? ' warn' : ''}">${x ? `<span role="img" aria-label="${escapeHTML(name(x.k))}">${FEST_ITEMS[x.k][2]}</span>` : ''}</span>`; }).join('');
+    $f('fsScore').textContent = g.score;
+    const u = $f('fsUndo'), o = $f('fsOut');
+    u.disabled = !g.undo || !g.hist || g.over; o.disabled = !g.out || !g.tray.length || g.shelf.length > 0 || g.over;
+    u.querySelector('small').textContent = g.undo; o.querySelector('small').textContent = g.out;
+    $f('fsHelp').disabled = g.over;
+  }
+  function draw() { drawOrders(); drawBoard(); }
+  // 고른 자리 근처의 다음 고를 수 있는 타일로 초점을 옮긴다 (키보드·화면 읽기 사용자가 길을 잃지 않게)
+  function refocus() {
+    if (!focusAt || g.over) return;
+    const free = g.tiles.filter(t => festFree(g.tiles, t)); if (!free.length) return;
+    const n = free.sort((a, b) => Math.hypot(a.x - focusAt.x, a.y - focusAt.y) - Math.hypot(b.x - focusAt.x, b.y - focusAt.y))[0];
+    $f('fsBoard').querySelector(`[data-t="${n.id}"]`)?.focus({ preventScroll: true });
+  }
+  function after(r, k) {
+    if (!r.ok) return;
+    if (r.packed === null || !r.order) sfx(r.packed === null ? 'pop' : 'coin');
+    if (r.packed !== null) {
+      if (r.order) { const w = FEST_ITEMS[r.order.k][0]; if (!r.order.hint || L.showPic) { engMark(w, true); egRight(null); } toast(`🎁 주문 완료! ${festOrderText(r.order)}${r.order.hint ? '' : ' +20'}`); if (World.ok) World.trick('cheer'); }
+      tell(`${name(r.packed)} 3개 포장! ${r.order ? '주문 완료! ' : ''}점수 ${g.score}`);
+    } else tell(`${name(k)} 바구니에 담음. 바구니 ${g.tray.length}/${FEST_SLOTS}칸`);
+    draw();
+    if (r.win) return win();
+    if (r.fail) return fail();
+    refocus();
+  }
+  function win() {
+    if (paid) return; paid = true;
+    engStop();
+    const stars = festStars(g), key = 'fest_' + level, prev = (S.best || {})[key] || 0, isBest = g.score > prev;
+    S.best = S.best || {}; if (isBest) S.best[key] = g.score;
+    const coins = boundedReward('fest:' + level, L.coins, 5), gain = 6 + g.packed + g.done * 3 + g.noHint * 2, ups = engAddXP(gain), petXP = 6 + g.done * 2;
+    change({ fun: 10 }); addXP(petXP); mission('play');
+    const de = dayEngState(); de.game = true; const dayDone = dayEngCheck(), studied = studyMark(), goals = engCheckGoals();
+    let gift = '';
+    if (level === 'hard') {
+      S.rewardClaims = S.rewardClaims || {};
+      if (!S.rewardClaims['fest:gift']) {
+        S.rewardClaims['fest:gift'] = 1;
+        if (!decorState().owned.includes('balloon')) { decorState().owned.push('balloon'); gift = `${DECOR.balloon.e} ${DECOR.balloon.name} (집 꾸미기에 놓을 수 있어요)`; } else { S.coins += 30; gift = '30코인'; }
+      }
+      if (stars === 3) badge('festStar');
+    }
+    renderHUD(); persist();
+    sfx(stars === 3 ? 'hatch' : 'fanfare'); confetti(stars >= 2 ? 70 : 40);
+    sh.main.innerHTML = `<div class="e-card done"><span class="e-pet" aria-hidden="true">${petSVG(pet.sp, { mood: 'happy', stage: stageOf(pet.level), hat: pet.hat })}</span><h3>${stars === 3 ? 'Perfect! 축제 대성공!' : stars === 2 ? 'Great job! 부스 완성!' : 'Good job! 다 포장했어요!'}</h3><div class="e-stars" aria-label="별 ${stars}개">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+      <p class="e-gain">점수 ${g.score}${isBest ? ' · 🏆 새 최고 기록!' : ` · 최고 ${prev}`}</p>
+      <p class="e-why">포장 ${g.packed}번 · 주문 ${g.done}개${level === 'easy' ? '' : ` (그림 없이 ${g.noHint}개)`} · 남은 도구 ${g.undo + g.out}개</p>
+      <p class="e-gain">영어 경험치 +${gain}${coins ? ` · <i class="coin"></i> ${coins}코인` : ''}</p><p class="e-pet-xp">🐾 ${escapeHTML(pet.name)} 경험치 +${petXP} · 행복 +10</p>
+      ${gift ? `<div class="e-gift">🎈 <b>어려움 첫 성공 선물!</b> ${escapeHTML(gift)}</div>` : ''}
+      ${ups.map(u => `<div class="e-gift">🎉 <b>Lv.${u.lv} 달성!</b> 선물: ${u.won.map(escapeHTML).join(', ')}</div>`).join('')}
+      ${dayDone ? `<div class="e-gift">🌟 <b>오늘의 영어 완료!</b> ${DAY_COIN}코인</div>` : ''}
+      ${studied.map(t => `<div class="e-gift">${escapeHTML(t)}</div>`).join('')}
+      ${goals.map(x => `<div class="e-gift">🏆 <b>도전 목표 달성!</b> ${x.e} ${escapeHTML(x.t)} · ${x.c}코인</div>`).join('')}
+      ${coins ? '' : '<p class="e-why">이 난이도의 코인은 다 받았어요. 점수 기록 도전은 계속할 수 있어요.</p>'}</div>`;
+    endFoot();
+  }
+  function fail() {
+    engStop(); sfx('bad');
+    const card = document.createElement('div'); card.className = 'e-card fs-fail'; card.setAttribute('role', 'alert');
+    card.innerHTML = `<h3>바구니가 가득 찼어요!</h3><p class="e-why">괜찮아요, 잃은 건 없어요. 같은 판을 다시 하면 이번엔 순서를 바꿔 볼 수 있어요. 💡 도움도 언제든 써요.</p>`;
+    sh.main.prepend(card);
+    endFoot(true);
+  }
+  function endFoot(failed) {
+    sh.foot.innerHTML = `<div class="e-row">${failed ? '<button class="candy primary" id="fsSame">같은 판 다시</button>' : ''}<button class="candy${failed ? '' : ' primary'}" id="fsNew">새 판</button><button class="candy" id="gHome">놀이 목록</button></div>`;
+    sh.bind('fsSame', () => { sh.close(); festPlay(level, seed); });
+    sh.bind('fsNew', () => { sh.close(); festPlay(level); });
+    sh.bind('gHome', () => { sh.close(); openFest(); });
+    sh.wrap.querySelector(failed ? '#fsSame' : '#fsNew').focus({ preventScroll: true });
+    window.removeEventListener('keydown', kd);
+  }
+  sh.main.addEventListener('click', ev => {
+    const t = ev.target.closest('[data-t]'), s = ev.target.closest('[data-s]'), sy = ev.target.closest('[data-say]'), hi = ev.target.closest('[data-hint]');
+    if (t && !t.disabled) { const tile = g.tiles[+t.dataset.t]; focusAt = { x: tile.x, y: tile.y }; return after(festPick(g, tile.id), tile.k); }
+    if (s) { const x = g.shelf[+s.dataset.s]; focusAt = focusAt || { x: 5, y: 5 }; return after(festPickShelf(g, +s.dataset.s), x && x.k); }
+    if (sy) { const o = g.orders[+sy.dataset.say]; if (o) engSay(festOrderText(o)); return; }
+    if (hi) { const o = g.orders[+hi.dataset.hint]; if (o) { o.hint = true; drawOrders(); tell(`주문: ${name(o.k)} 3개`); refocus(); } }
+  });
+  sh.bind('fsUndo', () => { if (festUndo(g)) { sfx('pop'); tell('하나 되돌렸어요'); draw(); refocus(); } });
+  sh.bind('fsOut', () => { if (festOut(g)) { sfx('pop'); tell(`선반으로 ${g.shelf.length}개 꺼냈어요. 선반 물건은 눌러서 다시 담아요`); draw(); refocus(); } });
+  sh.bind('fsHelp', () => {
+    const id = festSuggest(g); if (id === null) return; g.hints++;
+    const b = $f('fsBoard').querySelector(`[data-t="${id}"]`); if (!b) return;
+    b.classList.remove('hint'); void b.offsetWidth; b.classList.add('hint'); b.focus({ preventScroll: true });
+    tell(`${name(g.tiles[id].k)}을 골라 보세요`);
+  });
+  // 키보드: 방향키는 그 방향에서 가장 가까운 고를 수 있는 타일로, Z·X·H는 도구
+  function kd(ev) {
+    if (g.over || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const k = ev.key.toLowerCase();
+    if (k === 'z') { ev.preventDefault(); return $f('fsUndo').click(); }
+    if (k === 'x') { ev.preventDefault(); return $f('fsOut').click(); }
+    if (k === 'h') { ev.preventDefault(); return $f('fsHelp').click(); }
+    const dir = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k]; if (!dir) return;
+    ev.preventDefault();
+    const free = g.tiles.filter(t => festFree(g.tiles, t)); if (!free.length) return;
+    const curEl = document.activeElement?.closest?.('[data-t]'), cur = curEl ? g.tiles[+curEl.dataset.t] : null;
+    let next;
+    if (!cur) next = free.sort((a, b) => a.y - b.y || a.x - b.x)[0];
+    else {
+      const cand = free.filter(t => t !== cur && ((t.x - cur.x) * dir[0] + (t.y - cur.y) * dir[1]) > 0);
+      next = cand.sort((a, b) => { const d = t => Math.abs((t.x - cur.x) * dir[0] + (t.y - cur.y) * dir[1]) + 2 * Math.abs((t.x - cur.x) * dir[1] + (t.y - cur.y) * dir[0]); return d(a) - d(b); })[0];
+    }
+    if (next) $f('fsBoard').querySelector(`[data-t="${next.id}"]`)?.focus({ preventScroll: true });
+  }
+  window.addEventListener('keydown', kd);
+  const baseClose = sh.close;
+  sh.close = () => { window.removeEventListener('keydown', kd); baseClose(); };
+  const x = sh.wrap.querySelector('#gClose'), nx = x.cloneNode(true); x.replaceWith(nx);
+  nx.addEventListener('click', () => { const mid = !g.over && g.tiles.some(t => t.gone); sh.close(); if (mid) say('축제 준비는 다음에 이어서 해요! 잃은 건 없어요.', 2500); });
+  draw();
+  tell(`축제 바구니 ${L.t}. 위에 있는 물건을 눌러 바구니에 담아요. 같은 물건 3개를 모으면 포장돼요.`);
+  if (g.orders[0] && engCanSpeak()) setTimeout(() => { if (sh.wrap.isConnected && g.orders[0]) engSay(festOrderText(g.orders[0])); }, 600);
+  focusAt = { x: 5, y: 0 }; refocus();
+}
+
 function openPlayMenu() {
   const p = P(), best = S.best || {};
   if (p.energy < 15) return say('너무 졸려서 못 놀겠어요… 먼저 재워 주세요');
@@ -10208,6 +10518,8 @@ function openPlayMenu() {
     <button class="dex-card" data-game="enggames"><span class="emo day">🎮</span><span class="txt"><span class="t1">영어 게임</span><br><span class="t2">알파벳, 카드, 문장 기차, 펫 카페, 정글, 이야기 극장 등 9종</span></span><span class="go">시작 ▶</span></button>
     <p class="arcade-head">새 놀이 <span class="arcade-tag">휴대폰으로 슥슥</span></p>
     ${card('runner', '🏃', '말랑 달리기', '좌우로 밀어 피하고, 위로 밀어 점프! 60초 달리기', 'day')}
+    <p class="arcade-head">생각하는 퍼즐 <span class="arcade-tag">어른도 함께 · 1~3분</span></p>
+    ${card('fest', '🧺', '말랑 축제 바구니', '같은 물건 3개를 모아 손님의 영어 주문을 채워요', 'day')}
     <p class="arcade-head">친구랑 같이 <span class="arcade-tag">한 화면에서 둘이</span></p>
     ${card('duoTag', '🏃', '둘이 술래잡기', '번갈아 술래! 오래 버틴 쪽이 이겨요', 'day')}
     ${card('duoTreasure', '🎁', '둘이 보물 대결', '상자 12개를 누가 더 많이 주울까?', 'day')}
@@ -10226,6 +10538,7 @@ function openPlayMenu() {
     if (b.dataset.game === 'enggames') return openEngGames();
     if (b.dataset.game === 'saga') return openSaga();
     if (b.dataset.game === 'runner') return openRunner();
+    if (b.dataset.game === 'fest') return openFest();
     if (b.dataset.game === 'duoTag' || b.dataset.game === 'duoTreasure') return openDuoSetup(b.dataset.game);
     if (b.dataset.game === 'pals') return openPals();
     if (b.dataset.game === 'tag' || b.dataset.game === 'treasure') return startRound(b.dataset.game);

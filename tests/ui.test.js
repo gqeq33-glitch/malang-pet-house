@@ -422,3 +422,90 @@ test('주인공 다듬기: 신발 바닥이 땅에 닿고, 네 명마다 다른 
   assert.ok(html.includes('const sway = walk || calm ? 0 : Math.sin(tm * 1.6) * .07;'));
   assert.ok(html.includes("const shg = new T.CircleGeometry(.36, 20)"), '발밑 접지 그림자');
 });
+
+// ---------- 말랑 축제 바구니 ----------
+const festCtx = (() => {
+  const a = html.indexOf('// FEST-LOGIC-START'), b = html.indexOf('// FEST-LOGIC-END');
+  const ctx = {}; require('node:vm').createContext(ctx);
+  require('node:vm').runInContext(html.slice(a, b) + ';Object.assign(this,{FEST_ITEMS,FEST_LEVELS,FEST_SLOTS,festDeal,festNew,festFree,festPick,festPickShelf,festUndo,festOut,festSuggest,festStars,festOrderText,festLeft});', ctx);
+  return ctx;
+})();
+test('축제 바구니: 판 크기·층·3의 배수가 맞고, 위층 타일은 아래 타일을 딛고 있다', () => {
+  const F = festCtx;
+  for (const lv of ['easy', 'normal', 'hard']) for (let seed = 1; seed <= 60; seed++) {
+    const d = F.festDeal(lv, seed), L = F.FEST_LEVELS[lv];
+    assert.equal(d.tiles.length, L.layers.reduce((x, y) => x + y, 0));
+    assert.equal(d.tiles.length % 3, 0);
+    const per = {}; d.tiles.forEach(t => { per[t.k] = (per[t.k] || 0) + 1; assert.ok(t.k >= 0 && t.k < F.FEST_ITEMS.length); });
+    Object.values(per).forEach(n => assert.equal(n % 3, 0, lv + seed));
+    assert.equal(Object.keys(per).length, L.kinds);
+    const pos = new Set(d.tiles.map(t => `${t.x},${t.y},${t.z}`)); assert.equal(pos.size, d.tiles.length, '같은 자리에 두 개 없음');
+    for (const t of d.tiles) { assert.ok(t.x >= 0 && t.x <= 10 && t.y >= 0 && t.y <= 10); if (t.z) assert.ok(d.tiles.some(u => u.z === t.z - 1 && Math.abs(u.x - t.x) < 2 && Math.abs(u.y - t.y) < 2), '떠 있는 타일 없음'); }
+  }
+});
+test('축제 바구니: 모든 판은 정해진 순서로 실제로 풀린다 (바구니가 넘치지 않는다)', () => {
+  const F = festCtx;
+  for (const lv of ['easy', 'normal', 'hard']) for (let seed = 1; seed <= 200; seed++) {
+    const g = F.festNew(lv, seed);
+    let maxTray = 0, r;
+    for (const id of g.sol) { r = F.festPick(g, id); assert.ok(r.ok, `${lv} ${seed} 고를 수 있어야 함`); maxTray = Math.max(maxTray, g.tray.length); assert.ok(!r.fail, `${lv} ${seed} 실패하면 안 됨`); }
+    assert.ok(r.win && g.won && g.over); assert.equal(g.packed, g.sets);
+    assert.ok(maxTray < F.FEST_SLOTS);
+    assert.equal(F.festStars(g) >= 1, true);
+  }
+});
+test('축제 바구니: 덮인 타일은 못 고르고, 7칸이 차면 실패하며, 실패 뒤에는 더 고를 수 없다', () => {
+  const F = festCtx, g = F.festNew('hard', 7);
+  const under = g.tiles.find(t => !F.festFree(g.tiles, t));
+  assert.equal(F.festPick(g, under.id).ok, false);
+  // 같은 종류가 3개 모이지 않게 서로 다른 물건만 골라 바구니를 채운다
+  let r;
+  for (let n = 0; n < 50 && !g.over; n++) {
+    const kinds = g.tray.map(x => x.k);
+    const t = g.tiles.find(t => F.festFree(g.tiles, t) && kinds.filter(k => k === t.k).length < 2);
+    if (!t) break; r = F.festPick(g, t.id);
+  }
+  if (g.over && !g.won) { assert.ok(r.fail); assert.equal(g.tray.length, F.FEST_SLOTS); const t = g.tiles.find(t => F.festFree(g.tiles, t)); assert.equal(F.festPick(g, t.id).ok, false); }
+});
+test('축제 바구니: 되돌리기·꺼내기는 판마다 1번, 포장·주문 점수와 힌트 보너스', () => {
+  const F = festCtx, g = F.festNew('normal', 11);
+  const free = g.tiles.find(t => F.festFree(g.tiles, t));
+  F.festPick(g, free.id); assert.equal(g.tray.length, 1);
+  assert.equal(F.festUndo(g), true); assert.equal(g.tray.length, 0); assert.equal(g.tiles[free.id].gone, false);
+  F.festPick(g, free.id); assert.equal(F.festUndo(g), false, '두 번째 되돌리기는 안 됨');
+  assert.equal(F.festOut(g), true); assert.equal(g.shelf.length, 1); assert.equal(g.tray.length, 0);
+  assert.equal(F.festOut(g), false, '두 번째 꺼내기는 안 됨');
+  assert.equal(F.festPickShelf(g, 0).ok, true); assert.equal(g.shelf.length, 0);
+  // 주문 물건을 정해진 순서로 포장하면 주문 완료: 힌트 없이 +50, 힌트 보면 +40
+  const h = F.festNew('normal', 12), o = h.orders[0]; assert.ok(o && !o.hint);
+  for (const id of h.sol) F.festPick(h, id);
+  assert.ok(h.done >= 1 && h.noHint === h.done);
+  assert.equal(h.score, h.sets * 10 + h.done * 50 + 2 * 15);
+  const k = F.festNew('normal', 12); k.orders.forEach(x => { x.hint = true; });
+  const first = k.orders[0].k; let got = null;
+  for (const id of k.sol) { const r = F.festPick(k, id); if (r.order && r.order.k === first) { got = r.order; break; } }
+  assert.ok(got && got.hint); assert.equal(k.noHint, 0);
+});
+test('축제 바구니: 주문 문장·도움·난이도 설정', () => {
+  const F = festCtx;
+  assert.equal(F.festOrderText({ k: 0, ph: 0 }), 'Three apples, please!');
+  assert.equal(F.festOrderText({ k: 4, ph: 1 }), 'Can I have three strawberries?');
+  assert.equal(F.festOrderText({ k: 6, ph: 3 }), 'Candies, please!');
+  assert.equal(F.FEST_LEVELS.hard.orders, 2); assert.ok(F.FEST_LEVELS.easy.showPic);
+  for (const lv of ['easy', 'normal', 'hard']) { const g = F.festNew(lv, 3); assert.equal(g.orders.length, F.FEST_LEVELS[lv].orders); const s = F.festSuggest(g); assert.ok(F.festFree(g.tiles, g.tiles[s])); }
+  // 배운 단어가 주문 물건에 먼저 들어간다
+  const d = F.festDeal('easy', 5, ['pizza', 'hat']); assert.ok(d.kinds.includes(17) && d.kinds.includes(16));
+});
+test('축제 바구니: 메뉴 연결, 보상 한도·1회 지급, 코인을 빼앗지 않고 새 저장 필드를 만들지 않는다', () => {
+  const g = html.slice(html.indexOf('function openFest('), html.indexOf('function openPlayMenu'));
+  assert.ok(html.includes("if (b.dataset.game === 'fest') return openFest();"));
+  assert.ok(g.includes("boundedReward('fest:' + level, L.coins, 5)"));
+  assert.ok(g.includes('if (paid) return; paid = true;'));
+  assert.ok(g.includes("S.rewardClaims['fest:gift'] = 1"));
+  assert.ok(!/S\.coins\s*-=/.test(g), '코인을 빼앗지 않는다');
+  assert.ok(!/localStorage|fetch\(|WebSocket|Math\.random\(\) *< *[0-9.]+ *\? *'(gift|rare)'/.test(g), '온라인·확률 보상 없음');
+  assert.ok(!/S\.fest\b/.test(html), '새 최상위 저장 필드 없음');
+  assert.ok(/festStar: \[/.test(html));
+  for (const id of ['fsUndo', 'fsOut', 'fsHelp']) assert.ok(g.includes(`id="${id}"`));
+  assert.ok(g.includes('aria-label="주문 듣기"') && g.includes("', 덮여 있어요'"));
+});

@@ -877,3 +877,17 @@ test('캠핑장: 힌트 3단계로 끝까지, 이상한 저장값은 처음, 선
   const code = html.slice(html.indexOf('/* CAMP-START'), html.indexOf('/* CAMP-END */'));
   assert.ok(!/setTimeout|setInterval|coins\s*-=|streak|연속/.test(code.replace('연속 기록 없음', '')));
 });
+
+test('축제 바구니 저장값(최고 점수·코인 횟수·선물·배지)이 엄격 검사와 백업 복원을 그대로 통과한다', () => {
+  const d = save({ best: { fest_easy: 210, fest_normal: 380, fest_hard: 655 }, rewardClaims: { 'fest:easy': 5, 'fest:hard': 1, 'fest:gift': 1 }, badges: { festStar: 'Sat Dec 05 2026' }, decor: { owned: ['teddy'], placed: {} } });
+  const r = strict(plain(d));
+  assert.equal(r.err, undefined);
+  assert.deepEqual(plain(r.data.best), { fest_easy: 210, fest_normal: 380, fest_hard: 655 });
+  assert.equal(r.data.rewardClaims['fest:gift'], 1); assert.equal(r.data.rewardClaims['fest:easy'], 5);
+  assert.equal(r.data.badges.festStar, 'Sat Dec 05 2026');
+  // 백업 코드처럼 문자열로 바꿨다가 다시 읽어도 같다
+  const again = strict(JSON.parse(JSON.stringify(r.data)));
+  assert.deepEqual(plain(again.data.best), plain(r.data.best));
+  // 예전 저장(축제 값 없음)도 그대로 읽힌다
+  assert.equal(strict(save()).err, undefined);
+});
