@@ -819,3 +819,61 @@ test('온라인: 개인정보처리방침의 신고·차단 보관 설명이 서
   const stores = fs.readFileSync(path.join(root, 'server', 'src', 'stores.js'), 'utf8');
   assert.ok(stores.includes('prune(now = this.now())') && stores.includes('remove(a, b)'), '삭제 코드가 있다');
 });
+
+// ---------- 캠핑장 퀘스트 (fs('ruru').q2: none → pack → ask → decor → done, 꾸미기 fs('ruru').cs) ----------
+function campBox() {
+  const box = { S: { coins: 0, friends: {} }, said: [], camp: [], fin: 0 };
+  vm.createContext(box);
+  vm.runInContext(`const persist = () => {}, sfx = () => {}, engSay = t => said.push(t), confetti = () => {}, render = () => {}, addXP = () => {}, mission = () => {}, say = () => {};
+    const menu = id => ({ text: 'menu:' + id }), back = id => ({ label: 'back', fn: () => menu(id) }), shuffle = a => a.slice();
+    const addFriend = (id, n) => { fs(id).pts += n; }, World = { setCamp: (c, d) => camp.push([c, d]), campFinale: cb => { fin++; cb && cb(); } };
+    ${html.slice(html.indexOf('function fs(id) {'), html.indexOf('const heartsOf = '))}
+    const normEn = ${html.match(/const normEn = ([\s\S]*?);\nconst BUN_SET/)[1]};
+    ${html.slice(html.indexOf('/* CAMP-START'), html.indexOf('/* CAMP-END */'))}
+    this.campQuest = campQuest; this.campOK = campOK; this.campQ = campQ; this.campStyle = campStyle; this.fs = fs;`, box);
+  return box;
+}
+const strictC = d => saveGuard(d, Object.assign({}, cat, { FRIENDS: table('somsom', 'ruru') }), { now: 5000 });
+const tapC = (node, label) => { const all = [...(node.chips || []), ...(node.choices || [])]; const c = all.find(x => x.label === label) || all.find(x => x.label.startsWith(label)); assert.ok(c, '버튼 없음: ' + label + ' / ' + all.map(x => x.label).join('|')); return c.fn(); };
+test('캠핑장: 허용 답(Can/May/Could I have, I\'d like, please 유무)', () => {
+  const b = campBox();
+  for (const t of ['Can I have a flashlight?', 'May I have a flashlight, please?', "I'd like a flashlight, please.", 'could i have a flashlight please', 'A FLASHLIGHT, PLEASE!']) assert.ok(b.campOK(t), t);
+  for (const t of ['Can I eat a flashlight?', 'I have a flashlight cake.', 'Flashlight! Give!', 'Can I have a TV?', '']) assert.ok(!b.campOK(t), t);
+});
+test('캠핑장: 준비물(틀려도 벌점 없음) → 영어 부탁 → 꾸미기 → 끝, 단계마다 저장·백업 복구, 선물 한 번', () => {
+  const b = campBox(); const saveRound = box => { const r = strictC(JSON.parse(JSON.stringify(save({ friends: box.S.friends })))); assert.equal(r.err, undefined); const nb = campBox(); nb.S.friends = JSON.parse(JSON.stringify(r.data.friends)); return nb; };
+  let n = tapC(b.campQuest(), '좋아요!'); assert.equal(b.campQ(), 'pack');
+  n = tapC(n, '📺'); assert.match(n.text, /전기가 없어서/); assert.match(n.text, /0\/3/); assert.equal(b.S.coins, 0);
+  n = tapC(n, '💡 힌트'); assert.match(n.text, /⛺/);
+  n = tapC(n, '⛺'); n = tapC(n, '🔦');
+  const b1 = saveRound(b); assert.equal(b1.campQ(), 'pack', '중간 저장 복구(준비물 단계)');
+  n = tapC(n, '🛌'); assert.equal(b.campQ(), 'ask');
+  const b2 = saveRound(b); assert.equal(b2.campQ(), 'ask');
+  n = tapC(b2.campQuest(), 'Can I eat a flashlight?'); assert.match(n.text, /먹는 게 아니에요/); assert.equal(b2.campQ(), 'ask');
+  n = tapC(n, '🔊 듣기'); assert.equal(b2.said.at(-1), 'Can I have a flashlight?');
+  n = tapC(n, 'May I have a flashlight, please?'); assert.equal(b2.campQ(), 'decor');
+  n = tapC(n, '🩵'); n = tapC(n, '🏮'); assert.deepEqual([...b2.camp.at(-1)], [1, 2], '고르는 동안 텐트가 바뀜');
+  const b3 = saveRound(b2); assert.equal(b3.campQ(), 'decor');
+  n = tapC(b3.campQuest(), '🩵'); n = tapC(n, '🏮'); n = tapC(n, '✅ 다 꾸몄어요!');
+  assert.equal(b3.campQ(), 'done'); assert.equal(b3.S.coins, 20); assert.equal(b3.fs('ruru').cs, '1,2'); assert.equal(b3.fin, 1, '펫과 마무리 장면');
+  n = tapC(b3.campQuest(), '🎨 텐트 다시 꾸미기'); n = tapC(n, '💛'); n = tapC(n, '✅ 이걸로 바꿀래요');
+  assert.equal(b3.S.coins, 20, '다시 꾸며도 선물은 한 번'); assert.equal(b3.fs('ruru').cs, '2,2');
+  const b4 = saveRound(b3); assert.equal(b4.campQ(), 'done'); assert.deepEqual([...b4.campStyle()], [2, 2]);
+});
+test('캠핑장: 힌트 3단계로 끝까지, 이상한 저장값은 처음, 선물 텐트는 끝낸 뒤에만 땅에 놓임, 키보드로 고르기', () => {
+  const b = campBox(); b.S.friends.ruru = { pts: 0, met: true, q2: 'ask' };
+  let n = b.campQuest();
+  const opts = x => x.choices.filter(c => !/^🔊|^💡/.test(c.label));
+  n = tapC(n, '💡 힌트 1/3'); assert.ok(opts(n).every(c => c.label.includes(' · ')));
+  n = tapC(n, '💡 힌트 2/3'); assert.equal(opts(n).length, 3);
+  n = tapC(n, '💡 힌트 3/3'); opts(n).filter(c => c.label.startsWith('⭐'))[0].fn(); assert.equal(b.campQ(), 'decor');
+  const c = campBox(); c.S.friends.ruru = { pts: 0, met: true, q2: 'xx', cs: '9,9' }; assert.equal(c.campQ(), 'none'); assert.deepEqual([...c.campStyle()], [0, 0]);
+  assert.ok(html.includes("if (!landItemOpen(kind)) return '캠핑장 루루의 부탁을 끝내면 놓을 수 있어요';"));
+  assert.ok(html.includes("const landItemOpen = kind => !LAND_ITEMS[kind] || LAND_ITEMS[kind].need !== 'camp' || (typeof campQ === 'function' && campQ() === 'done');"));
+  assert.equal(strictC(save({ friends: { ruru: { pts: 1, q2: 'done', cs: '1,2' } } })).err, undefined);
+  assert.equal(strictLand(save({ land: Object.assign(landBase(), { placed: [['tent', 'home', 9, 9, 1]] }) })).err, undefined);
+  // 대화 선택지는 <button>이고 열릴 때 첫 버튼에 초점 (Enter·Tab으로 고를 수 있다)
+  assert.ok(html.includes("const b = document.createElement('button'); b.className = 'chip-word';") && html.includes("box.querySelector('button')?.focus({ preventScroll: true });"));
+  const code = html.slice(html.indexOf('/* CAMP-START'), html.indexOf('/* CAMP-END */'));
+  assert.ok(!/setTimeout|setInterval|coins\s*-=|streak|연속/.test(code.replace('연속 기록 없음', '')));
+});

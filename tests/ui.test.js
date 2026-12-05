@@ -411,3 +411,14 @@ test('주인공 그림체 맞추기: 4명 모델 정의·대체 초상 파일·�
   assert.ok(html.includes("const HERO_IDS = ['none', 'female-b', 'female-c', 'male-a', 'male-e'];"));
   assert.ok(html.includes("const HEROES = { 'female-b': '하나', 'female-c': '소라', 'male-a': '준', 'male-e': '민' };"));
 });
+
+test('주인공 다듬기: 신발 바닥이 땅에 닿고, 네 명마다 다른 소품·옷 모양, 움직임 줄이기 설정을 따른다', () => {
+  const hip = .62, shoeY = +html.match(/add\(SPH, H\.shoe, 0, (-[\d.]+), \.05, \.115, ([\d.]+), \.16/)[1], shoeSy = +html.match(/add\(SPH, H\.shoe, 0, -[\d.]+, \.05, \.115, ([\d.]+), \.16/)[1];
+  assert.ok(Math.abs(hip + shoeY - shoeSy) < .01, '신발 바닥 높이 ' + (hip + shoeY - shoeSy).toFixed(3));
+  const H = html.slice(html.indexOf('const HUMAN = {'), html.indexOf('const HERO_CLIPS'));
+  const props = { 'female-b': 'clip:', 'female-c': 'pack:', 'male-a': 'shorts: true', 'male-e': 'bow:' };
+  for (const [id, k] of Object.entries(props)) assert.ok(H.split('\n').find(l => l.includes(`'${id}':`)).includes(k), id + ' ' + k);
+  assert.ok(html.includes("matchMedia('(prefers-reduced-motion: reduce)').matches"), '움직임 줄이기');
+  assert.ok(html.includes('const sway = walk || calm ? 0 : Math.sin(tm * 1.6) * .07;'));
+  assert.ok(html.includes("const shg = new T.CircleGeometry(.36, 20)"), '발밑 접지 그림자');
+});
