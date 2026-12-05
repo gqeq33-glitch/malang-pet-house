@@ -808,3 +808,14 @@ test('온라인: 개인정보처리방침에 계획(수집 항목·목적·보�
   assert.ok(!pv.includes('data-online="active"'));
   assert.ok(html.includes("PRIVACY_STATE: 'planned'"), '방침이 계획 단계면 게임도 접속하지 않음');
 });
+
+test('온라인: 개인정보처리방침의 신고·차단 보관 설명이 서버 구현 값과 같다', () => {
+  const pv = fs.readFileSync(path.join(root, 'www', 'privacy.html'), 'utf8');
+  const { REPORT_RETENTION_DAYS } = require(path.join(root, 'server', 'src', 'protocol.js'));
+  assert.ok(pv.includes(`신고 기록은 기록한 날부터 ${REPORT_RETENTION_DAYS}일이 지나면 자동으로 지우며`));
+  assert.ok(pv.includes(`report records are deleted automatically ${REPORT_RETENTION_DAYS} days after they are made`));
+  assert.ok(pv.includes('차단 목록은 차단을 풀 때까지 보관') && pv.includes('block lists are kept until the block is removed'));
+  assert.ok(!pv.includes('처리 후 30일'), '구현과 다른 옛 문구 없음');
+  const stores = fs.readFileSync(path.join(root, 'server', 'src', 'stores.js'), 'utf8');
+  assert.ok(stores.includes('prune(now = this.now())') && stores.includes('remove(a, b)'), '삭제 코드가 있다');
+});

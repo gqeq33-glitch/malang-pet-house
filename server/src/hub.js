@@ -3,9 +3,11 @@
 // 네트워크와 분리해 시계(now)·난수(rand)·보내기(send)를 바꿔 끼워 시험할 수 있다.
 const crypto = require('node:crypto');
 const { PHRASES, REPORT_REASONS, LIMITS, CODE_ALPHABET } = require('./protocol');
+const { checkSnapshot } = require('./snapshot');
+const { BlockStore, ReportStore } = require('./stores');
 
 const PID = /^[A-Za-z0-9_-]{6,40}$/;
-const SNAP_KEYS = ['v', 'name', 'flag', 'residents', 'rooms', 'placed'];
+const DAY = 24 * 3600 * 1000;
 
 // 보호자 승인 토큰: 운영 쪽(보호자 동의 확인을 마친 곳)이 서버 비밀키로 서명해 준다. pid.만료(ms).서명
 function signGuardian(secret, pid, exp) {
@@ -34,16 +36,20 @@ class Hub {
     this.onReport = opt.onReport || (() => {});
     this.rooms = new Map();     // roomId → { id, host, members:Set, snapshot, log:[] }
     this.invites = new Map();   // code → { room, exp, used, by }
-    this.blocks = new Map();    // pid → Set(pid)   (서로 같은 방에 들어가지 못한다)
-    this.reports = [];
+    this.blockStore = opt.blockStore || new BlockStore();     // 서로 같은 방에 들어가지 못한다 (파일을 정하면 재시작 뒤에도 유지)
+    this.reportStore = opt.reportStore || new ReportStore({ now: this.now });
+    this.opens = new Map();       // pid → [방을 연 시각]   (10분에 5번)
+    this.reportPair = new Map();  // '신고자>대상' → 마지막 신고 시각   (10분에 1번)
+    this.reportDay = new Map();   // pid → [신고 시각]       (하루 10번)
   }
+  get reports() { return this.reportStore.list(); }
   connect(send, close) {
     const now = this.now();
     return { pid: null, room: null, send, close, strikes: 0, b: { general: new Bucket(LIMITS.general, now), move: new Bucket(LIMITS.move, now), say: new Bucket(LIMITS.say, now) } };
   }
   err(c, code) { c.send({ t: 'error', code }); }
   strike(c, code) { this.err(c, code); if (++c.strikes >= LIMITS.strikes) { this.leave(c); c.close(); } }
-  blocked(a, b) { return !!((this.blocks.get(a) || new Set()).has(b) || (this.blocks.get(b) || new Set()).has(a)); }
+  blocked(a, b) { return this.blockStore.has(a, b); }
   code() { const raw = this.rand(8); let s = ''; for (let i = 0; i < 8; i++) s += CODE_ALPHABET[raw[i] % CODE_ALPHABET.length]; return s; }
 
   handle(c, raw) {
@@ -62,6 +68,7 @@ class Hub {
       case 'say': return this.say(c, m, now);
       case 'text': return this.err(c, 'free-text-disabled');   // 자유 입력 채팅은 이 버전에서 늘 거부
       case 'block': return this.block(c, m);
+      case 'unblock': return this.unblock(c, m);
       case 'report': return this.report(c, m, now);
       case 'leave': this.leave(c); return c.send({ t: 'left' });
       default: return this.strike(c, 'unknown');
@@ -76,9 +83,11 @@ class Hub {
   open(c, m) {
     if (c.room) return this.err(c, 'in-room');
     const snap = m.snapshot;
-    let ok = snap && typeof snap === 'object' && !Array.isArray(snap) && Object.keys(snap).every(k => SNAP_KEYS.includes(k));
-    if (ok) { try { ok = Buffer.byteLength(JSON.stringify(snap)) <= LIMITS.snapshotBytes; } catch (e) { ok = false; } }
-    if (!ok) return this.err(c, 'bad-snapshot');
+    if (checkSnapshot(snap)) return this.err(c, 'bad-snapshot');   // 재귀 허용 목록 검사
+    if (this.rooms.size >= LIMITS.roomsTotal) return this.err(c, 'server-busy');
+    const now = this.now(), times = (this.opens.get(c.pid) || []).filter(t => now - t < LIMITS.opensWindowMs);
+    if (times.length >= LIMITS.opensPerWindow) { this.opens.set(c.pid, times); return this.err(c, 'too-many-rooms'); }
+    times.push(now); this.opens.set(c.pid, times);
     const id = this.rand(6).toString('hex');
     const room = { id, host: c, members: new Set([c]), snapshot: snap, log: [] };
     this.rooms.set(id, room); c.room = room; c.pos = [0, 0, 0];
@@ -89,6 +98,7 @@ class Hub {
     if (!room || room.host !== c) return this.err(c, 'not-host');   // 방 주인만 초대한다
     for (const [k, v] of this.invites) if (v.exp <= now || v.used) this.invites.delete(k);
     if ([...this.invites.values()].filter(v => v.by === c.pid).length >= LIMITS.invitesPerHost) return this.err(c, 'too-many-invites');
+    if (this.invites.size >= LIMITS.invitesTotal) return this.err(c, 'server-busy');
     let code; do { code = this.code(); } while (this.invites.has(code));
     this.invites.set(code, { room, exp: now + LIMITS.inviteTtlMs, used: false, by: c.pid });
     c.send({ t: 'invite', code, exp: now + LIMITS.inviteTtlMs });
@@ -126,8 +136,8 @@ class Hub {
   }
   block(c, m) {
     if (typeof m.pid !== 'string' || !PID.test(m.pid) || m.pid === c.pid) return this.err(c, 'bad-block');
-    if (!this.blocks.has(c.pid)) this.blocks.set(c.pid, new Set());
-    this.blocks.get(c.pid).add(m.pid);
+    const why = this.blockStore.add(c.pid, m.pid);
+    if (why) return this.err(c, why);
     const room = c.room;
     if (room) {
       const other = [...room.members].find(x => x.pid === m.pid);
@@ -135,11 +145,30 @@ class Hub {
     }
     c.send({ t: 'blocked', pid: m.pid });
   }
+  unblock(c, m) {
+    if (typeof m.pid !== 'string' || !PID.test(m.pid)) return this.err(c, 'bad-block');
+    this.blockStore.remove(c.pid, m.pid); c.send({ t: 'unblocked', pid: m.pid });
+  }
   report(c, m, now) {
     if (typeof m.pid !== 'string' || !PID.test(m.pid) || !REPORT_REASONS.includes(m.reason)) return this.err(c, 'bad-report');
-    const r = { at: now, by: c.pid, target: m.pid, reason: m.reason, room: c.room ? c.room.id : null, recent: c.room ? c.room.log.slice(-20) : [] };
-    this.reports.push(r); this.onReport(r);
+    // 지금 같은 방에 있는 실제 참가자만 신고할 수 있다
+    if (!c.room || m.pid === c.pid || ![...c.room.members].some(x => x.pid === m.pid)) return this.err(c, 'report-not-in-room');
+    const key = `${c.pid}>${m.pid}`;
+    if (now - (this.reportPair.get(key) || -Infinity) < LIMITS.reportPairCooldownMs) return this.err(c, 'report-too-soon');
+    const day = (this.reportDay.get(c.pid) || []).filter(t => now - t < DAY);
+    if (day.length >= LIMITS.reportsPerDay) { this.reportDay.set(c.pid, day); return this.err(c, 'report-limit'); }
+    day.push(now); this.reportDay.set(c.pid, day); this.reportPair.set(key, now);
+    const r = { at: now, by: c.pid, target: m.pid, reason: m.reason, room: c.room.id, recent: c.room.log.slice(-20) };
+    this.reportStore.add(r); this.onReport(r);
     c.send({ t: 'reported' });
+  }
+  // 주기 정리: 만료·사용한 초대 코드, 오래된 방 만들기·신고 기록, 30일 지난 신고를 지운다
+  sweep(now = this.now()) {
+    for (const [k, v] of this.invites) if (v.exp <= now || v.used || !this.rooms.has(v.room.id)) this.invites.delete(k);
+    for (const [k, list] of this.opens) { const keep = list.filter(t => now - t < LIMITS.opensWindowMs); if (keep.length) this.opens.set(k, keep); else this.opens.delete(k); }
+    for (const [k, t] of this.reportPair) if (now - t >= LIMITS.reportPairCooldownMs) this.reportPair.delete(k);
+    for (const [k, list] of this.reportDay) { const keep = list.filter(t => now - t < DAY); if (keep.length) this.reportDay.set(k, keep); else this.reportDay.delete(k); }
+    return { invites: this.invites.size, rooms: this.rooms.size, expiredReports: this.reportStore.prune(now) };
   }
   leave(c) {
     const room = c.room; if (!room) return;
