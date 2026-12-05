@@ -390,7 +390,7 @@ test('주인공(사람) 4명: 코드로 만든 둥근 동화풍 모습, 쓰는 �
   for (const c of used) assert.ok(clips.includes(c), '동작 없음: ' + c);
   assert.ok(html.includes('canHero() { return ok && !S.gfxOld; },'), '외부 모델 없이 바로 보임');
   assert.match(html, /if \(hero\) \{ scene\.remove\(hero\.g\); hero\.dispose\(\); hero = null; \}/);
-  assert.ok(html.includes('dispose() { own.forEach(x => x.dispose()); }'), '공유 도형·재질은 지우지 않고 자기 것만 정리');
+  assert.ok(html.includes('dispose() { own.forEach(x => x.dispose()); ownMat.forEach(x => x.dispose()); }'), '공유 도형·재질은 지우지 않고 자기 것(도형·그림자 재질)만 정리');
   assert.ok(html.includes('<img src="${World.heroPortrait(id) || `models/people/hero-${id}.png`}"'));
 });
 

@@ -1896,29 +1896,47 @@ const World = (() => {
   // 주인공(사람) 4명: 펫과 같은 둥근 동화풍으로 코드로 만든다 (외부 모델 없이 바로 보이고, 이름·저장값은 그대로)
   // 하나·소라·준·민 — 머리 모양·옷 색·소품(안경·멜빵·머리끈)·피부색으로 멀리서도 구별된다 (성별·역할을 정하는 설정은 두지 않는다)
   const HUMAN = {
-    'female-b': { skin: '#FFDCC4', hair: '#FF9A5A', top: '#FFD86B', bottom: '#B48CF0', shoe: '#FFFFFF', skirt: true, style: 'pig', tie: '#FF8FB1' },
-    'female-c': { skin: '#E9B38E', hair: '#7A64C8', top: '#78B4FF', bottom: '#FF957F', shoe: '#FFB27A', skirt: true, style: 'bun', tie: '#FFE27A' },
-    'male-a':   { skin: '#B98059', hair: '#3A2E3F', top: '#6CD49A', bottom: '#5B8FE0', shoe: '#FFD36E', glasses: true, style: 'curly' },
-    'male-e':   { skin: '#FFE2C8', hair: '#A0603A', top: '#FFFFFF', bottom: '#4C5C8A', shoe: '#5A4E72', glasses: true, style: 'short', strap: '#FFD36E' }
+    // 하나: 양갈래 + 별 머리핀 + 흰 깃 + 주름 치마 / 소라: 올림머리 + 노란 배낭 / 준: 곱슬머리 + 안경 + 반바지·손목 밴드 / 민: 짧은 머리 + 안경 + 멜빵·나비넥타이
+    'female-b': { skin: '#FFDCC4', hair: '#FF9A5A', top: '#FFD86B', bottom: '#B48CF0', shoe: '#FFFFFF', skirt: true, style: 'pig', tie: '#FF8FB1', clip: '#FF8FB1', collar: '#FFFFFF' },
+    'female-c': { skin: '#E9B38E', hair: '#7A64C8', top: '#78B4FF', bottom: '#FF957F', shoe: '#FFB27A', skirt: true, style: 'bun', tie: '#FFE27A', pack: '#FFD36E' },
+    'male-a':   { skin: '#B98059', hair: '#3A2E3F', top: '#6CD49A', bottom: '#5B8FE0', shoe: '#FFD36E', glasses: true, style: 'curly', shorts: true, band: '#FF8FA3' },
+    'male-e':   { skin: '#FFE2C8', hair: '#A0603A', top: '#FFFFFF', bottom: '#4C5C8A', shoe: '#5A4E72', glasses: true, style: 'short', strap: '#FFD36E', bow: '#FF6B7A' }
   };
   const HERO_CLIPS = ['idle', 'walk', 'sprint', 'interact-right', 'emote-yes', 'emote-no', 'jump'];
   function buildHuman(look) {
     const H = HUMAN[look]; if (!H) return null;
-    const rich = !LOW_GFX && !S.gfxOld, own = [];
+    const rich = !LOW_GFX && !S.gfxOld, own = [], ownMat = [];
+    const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;   // 화면 움직임 줄이기: 대기 흔들림을 아주 작게
     const cloth = c => rich ? plush(c) : toonSoft(c), satin = c => rich ? plush(c, true) : toonSoft(c), soft = c => toonSoft(c);
     const add = (geo, color, x, y, z, sx, sy, sz, parent, mat, ol = 1.05) => mesh(geo, color, x, y, z, sx, sy, sz, parent, { outline: ol ? 1 + (ol - 1) * .6 : 0, ink: petInk, mat });
     const root = new T.Group(), body = new T.Group(); root.add(body);
     // 다리·신발
     const legs = [];
-    for (const sd of [-1, 1]) { const hip = group(sd * .12, .62, 0, body); add(CYL, H.bottom, 0, -.22, 0, .085, .44, .085, hip, cloth(H.bottom)); add(SPH, H.shoe, 0, -.47, .05, .11, .07, .15, hip, soft(H.shoe)); legs.push(hip); }
+    for (const sd of [-1, 1]) {
+      const hip = group(sd * .12, .62, 0, body);
+      if (H.shorts) { add(CYL, H.bottom, 0, -.1, 0, .1, .2, .1, hip, cloth(H.bottom)); add(CYL, H.skin, 0, -.34, 0, .07, .3, .07, hip, soft(H.skin)); }
+      else add(CYL, H.bottom, 0, -.25, 0, .085, .5, .085, hip, cloth(H.bottom));
+      add(SPH, H.shoe, 0, -.545, .05, .115, .075, .16, hip, soft(H.shoe));   // 신발 바닥 = 땅
+      legs.push(hip);
+    }
+    // 발밑 접지 그림자 (그림자가 약한 저사양에서도 땅에 서 있는 느낌)
+    const shg = new T.CircleGeometry(.36, 20), shm = new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: .16, depthWrite: false }); own.push(shg); ownMat.push(shm);
+    const shadow = new T.Mesh(shg, shm); shadow.rotation.x = -Math.PI / 2; shadow.position.y = .012; root.add(shadow);
     // 몸 (치마 또는 바지 윗부분, 멜빵)
     add(SPH, H.top, 0, .88, 0, .27, .32, .22, body, cloth(H.top));
     if (H.skirt) add(CONE, H.bottom, 0, .67, 0, .31, .3, .27, body, cloth(H.bottom));
     else add(SPH, H.bottom, 0, .7, 0, .23, .13, .2, body, cloth(H.bottom));
     if (H.strap) for (const sd of [-1, 1]) add(BOX, H.strap, sd * .11, .9, .2, .045, .3, .02, body, soft(H.strap), 0);
+    if (H.collar) for (const sd of [-1, 1]) { const cl = add(SPH, H.collar, sd * .08, 1.12, .14, .1, .035, .07, body, soft(H.collar)); cl.rotation.z = sd * .35; }
+    if (H.bow) { for (const sd of [-1, 1]) { const bw = add(CONE, H.bow, sd * .055, 1.12, .19, .05, .08, .04, body, soft(H.bow), 0); bw.rotation.z = sd * Math.PI / 2; } add(SPH, H.bow, 0, 1.12, .2, .025, .025, .02, body, soft(H.bow), 0); }
+    if (H.pack) { add(BOX, H.pack, 0, .9, -.22, .44, .38, .16, body, cloth(H.pack)); add(BOX, '#FFF6D8', 0, .84, -.31, .2, .1, .02, body, soft('#FFF6D8'), 0); for (const sd of [-1, 1]) { const st2 = add(BOX, '#E8A93C', sd * .17, 1.06, .02, .05, .05, .3, body, soft('#E8A93C'), 0); st2.rotation.x = .25; } }   // 배낭은 양옆으로 보이고, 끈은 어깨 위에만 (멜빵과 헷갈리지 않게)
     // 팔 (어깨에서 돌아간다)
     const arms = [];
-    for (const sd of [-1, 1]) { const sh = group(sd * .27, 1.03, 0, body); add(CYL, H.top, 0, -.14, 0, .068, .27, .068, sh, cloth(H.top)); add(SPH, H.skin, 0, -.31, 0, .072, .072, .072, sh, soft(H.skin)); sh.rotation.z = sd * .18; arms.push(sh); }
+    for (const sd of [-1, 1]) {
+      const sh = group(sd * .27, 1.03, 0, body); add(CYL, H.top, 0, -.14, 0, .068, .27, .068, sh, cloth(H.top)); add(SPH, H.skin, 0, -.31, 0, .072, .072, .072, sh, soft(H.skin)); sh.rotation.z = sd * .18;
+      if (H.band && sd < 0) add(CYL, H.band, 0, -.25, 0, .075, .04, .075, sh, soft(H.band), 0);   // 오른손목 밴드
+      arms.push(sh);
+    }
     // 머리: 큰 둥근 얼굴, 귀, 뒷머리·윗머리·앞머리
     const head = group(0, 1.43, 0, body);
     add(SPH, H.skin, 0, 0, 0, .36, .34, .33, head, soft(H.skin));
@@ -1930,6 +1948,7 @@ const World = (() => {
     if (H.style === 'bun') { add(SPH, H.hair, 0, .4, -.1, .15, .14, .15, head, satin(H.hair)); add(SPH, H.tie, 0, .3, -.06, .07, .035, .07, head, soft(H.tie), 0); }
     if (H.style === 'curly') for (const [x, y, z] of [[-.22, .28, .05], [0, .34, .06], [.22, .28, .05], [-.3, .12, -.1], [.3, .12, -.1], [0, .3, -.2]]) add(SPH, H.hair, x, y, z, .13, .12, .13, head, satin(H.hair), 0);
     if (H.style === 'short') { const t = add(SPH, H.hair, .05, .36, .05, .07, .1, .06, head, satin(H.hair), 0); t.rotation.z = -.5; }
+    if (H.clip) { const cp = new T.Mesh(STAR, soft(H.clip)); cp.position.set(-.29, .25, .19); cp.scale.setScalar(.1); cp.rotation.y = -.6; head.add(cp); }   // 별 머리핀 (앞머리 옆, 앞에서 보이게)
     // 얼굴: 반짝이는 눈(하이라이트), 볼, 웃는 입
     const eyes = [];
     for (const sd of [-1, 1]) {
@@ -1965,12 +1984,14 @@ const World = (() => {
     root.scale.setScalar(1.15);   // 펫보다 살짝 큰 키 (너무 크면 펫·말풍선·배경을 가린다)
     // 동작: 걷기·달리기·서기·하이파이브(오른손)·만세·고개 젓기·점프. 이름은 예전 모델 동작 이름과 같다
     let tm = 0, blinkT = 2.5;
-    const h = { g: root, cur: null, talking: false, face: () => faceNow, dispose() { own.forEach(x => x.dispose()); } };
+    const h = { g: root, cur: null, talking: false, face: () => faceNow, dispose() { own.forEach(x => x.dispose()); ownMat.forEach(x => x.dispose()); } };
     h.mixer = { update(dt) {
       tm += dt; const c = h.cur || 'idle', walk = c === 'walk' || c === 'sprint', run = c === 'sprint', sp = run ? 13 : 9, w = walk ? Math.sin(tm * sp) : 0, A = run ? .85 : .55;
       legs[0].rotation.x = w * A; legs[1].rotation.x = -w * A;
-      arms[0].rotation.set(-w * A * .8, 0, -.18); arms[1].rotation.set(w * A * .8, 0, .18);
-      body.position.y = walk ? Math.abs(Math.sin(tm * sp)) * .05 : Math.sin(tm * 2) * .012;
+      const sway = walk || calm ? 0 : Math.sin(tm * 1.6) * .07;
+      arms[0].rotation.set(-w * A * .8 + sway, 0, -.18 - sway * .3); arms[1].rotation.set(w * A * .8 - sway, 0, .18 + sway * .3);
+      body.position.y = walk ? Math.abs(Math.sin(tm * sp)) * .05 : calm ? 0 : Math.sin(tm * 2) * .012;
+      body.scale.y = walk || calm ? 1 : 1 + Math.sin(tm * 2) * .012;
       head.rotation.set(walk ? 0 : Math.sin(tm * 1.3) * .04, 0, walk ? Math.sin(tm * sp) * .04 : 0);
       if (c === 'interact-right') { arms[0].rotation.set(-2.4, 0, -.1 - Math.sin(tm * 9) * .08); head.rotation.z = -.08; }
       else if (c === 'emote-yes') { arms[0].rotation.z = -2.6; arms[1].rotation.z = 2.6; body.position.y = Math.abs(Math.sin(tm * 8)) * .1; }
@@ -4396,7 +4417,7 @@ const World = (() => {
       if (!ok || !HUMAN[look]) return '';
       this.portrait(Object.keys(FRIENDS)[0]);   // 초상용 장면 준비
       const h = buildHuman(look); h.cur = 'idle'; h.mixer.update(.016); prScene.add(h.g);
-      prCam.position.set(0, 1.85, 4.4); prCam.lookAt(0, 1.38, 0);
+      prCam.position.set(0, 1.3, 4.7); prCam.lookAt(0, 1.06, 0);
       pr.render(prScene, prCam); portraits[key] = pr.domElement.toDataURL('image/png');
       prScene.remove(h.g); h.dispose();
       return portraits[key];
