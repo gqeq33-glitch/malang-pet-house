@@ -509,3 +509,11 @@ test('축제 바구니: 메뉴 연결, 보상 한도·1회 지급, 코인을 빼
   for (const id of ['fsUndo', 'fsOut', 'fsHelp']) assert.ok(g.includes(`id="${id}"`));
   assert.ok(g.includes('aria-label="주문 듣기"') && g.includes("', 덮여 있어요'"));
 });
+test('졸려도 놀이 메뉴는 열리고(안내만 표시), 몸을 쓰는 놀이는 각자 기운을 검사한다', () => {
+  const m = html.slice(html.indexOf('function openPlayMenu()'), html.indexOf('function openArcade('));
+  assert.ok(!/if \(p\.energy < 15\) return/.test(m), '메뉴 자체는 막지 않는다');
+  assert.ok(m.includes('sleepy ?'));
+  for (const f of ['function openRunner()', 'function openGame()', 'function openArcade(def)', 'function startRound(kind)', 'function startDuo(kind)']) {
+    const s = html.slice(html.indexOf(f), html.indexOf(f) + 400); assert.ok(/p\.energy < 15\) return say/.test(s), f);
+  }
+});

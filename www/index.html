@@ -10507,11 +10507,11 @@ function festPlay(level, seed) {
 }
 
 function openPlayMenu() {
-  const p = P(), best = S.best || {};
-  if (p.energy < 15) return say('너무 졸려서 못 놀겠어요… 먼저 재워 주세요');
+  // 졸려도 메뉴는 연다: 영어 게임·이야기·축제 바구니는 앉아서 하는 놀이라 기운이 필요 없고, 몸을 쓰는 놀이는 각자 기운을 검사한다
+  const p = P(), best = S.best || {}, sleepy = p.energy < 15;
   const card = (id, emoji, title, desc, cls = '') =>
     `<button class="dex-card" data-game="${id}"><span class="emo ${cls}">${emoji}</span><span class="txt"><span class="t1">${title}</span><br><span class="t2">${desc}</span></span><span class="go">${best[id] ? `최고 ${best[id]}` : '해 보기'}</span></button>`;
-  openSheet('뭐 하고 놀까?', `<div class="dex">
+  openSheet('뭐 하고 놀까?', `${sleepy ? `<p class="warn">😪 ${escapeHTML(josa(p.name, '이', '가'))} 졸려요. 달리기·술래잡기 같은 몸 놀이는 재운 뒤에 할 수 있어요. 영어 게임과 축제 바구니는 지금도 할 수 있어요.</p>` : ''}<div class="dex">
     <p class="arcade-head" style="margin-top:0">영어 배우기 <span class="arcade-tag">레벨 올리고 선물 받기</span></p>
     <button class="dex-card" data-game="english"><span class="emo day">📚</span><span class="txt"><span class="t1">말랑 영어</span><br><span class="t2">듣고, 고르고, 써 보며 배워요</span></span><span class="go">시작 ▶</span></button>
     <button class="dex-card" data-game="saga"><span class="emo day">📖</span><span class="txt"><span class="t1">이야기 모험</span><br><span class="t2">친구들과 말 나무를 살려요 (8장)</span></span><span class="go">시작 ▶</span></button>
