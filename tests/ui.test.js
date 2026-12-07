@@ -361,7 +361,7 @@ test('동화풍 펫 재질: 게임 안에서 만든 털 결, 저사양·예전 �
   assert.match(html, /const petMat = \(spId, c\) => !LOW_GFX && !S\.gfxOld && PLUSH_SP\.has\(spId\)/);
   assert.match(html, /'#FFFFFF' \? plush\(c, SMOOTH_SP\.has\(spId\)\) : toonSoft\(c\);/);
   assert.match(html, /ink: petInk, mat: petMat\(spId, color\) \}\);/);
-  assert.ok(html.includes("SMOOTH_SP = new Set(['dragon', 'turtle', 'penguin'])"));
+  assert.ok(html.includes("SMOOTH_SP = new Set(['dragon', 'turtle', 'penguin'"), '용·거북·펭귄(과 공룡)은 매끈한 재질');
   const plushList = html.slice(html.indexOf('const PLUSH_SP = new Set(['), html.indexOf('SMOOTH_SP = new Set'));
   for (const sp of order) assert.ok(plushList.includes(`'${sp}'`), sp + ' 재질 목록');
   // 털 결은 캔버스로 만든다 (외부 이미지 파일 없음)

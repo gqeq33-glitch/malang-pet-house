@@ -891,3 +891,47 @@ test('축제 바구니 저장값(최고 점수·코인 횟수·선물·배지)�
   // 예전 저장(축제 값 없음)도 그대로 읽힌다
   assert.equal(strict(save()).err, undefined);
 });
+
+test('새 디자인 사람 아이: 네 명 모두 부드러운 메시(이어진 몸통·관 팔다리·면에 붙은 얼굴 그림·머리카락 껍질), 팔다리 테두리 없음', () => {
+  assert.ok(html.includes("const NEW_LOOK = new Set(['female-b', 'female-c', 'male-a', 'male-e']);"));
+  for (const k of ['function sweepGeo(', 'function paintGeo(', 'function inflateGeo(', 'function headGeo(', 'function hairGeo(', 'function faceCanvas(', 'function buildHuman2(']) assert.ok(html.includes(k), k);
+  assert.ok(html.includes("for (const k of ['idle', 'blink', 'talk', 'happy', 'worry'])"), '표정 그림 5가지');
+  const b2 = html.slice(html.indexOf('function buildHuman2('), html.indexOf('const buildHuman = look =>'));
+  assert.ok(b2.includes('meshOf(lg, vmat(), hip, 0)') && b2.includes('meshOf(ag, vmat(), sh, 0)'), '팔다리에는 테두리를 붙이지 않는다');
+  assert.ok(b2.includes('new T.LatheGeometry('), '몸통·치마는 회전 윤곽 하나');
+  assert.ok(b2.includes('const calm = ') && b2.includes("const sway = walk || calm ? 0"), '움직임 줄이기');
+  assert.ok(b2.includes('dispose() { own.forEach(x => x.dispose()); ownMat.forEach(x => x.dispose()); ownTex.forEach(x => x.dispose()); }'), '자기 도형·재질·그림만 정리');
+  for (const c of HERO_CLIPS_NAMES()) assert.ok(b2.includes(`'${c}'`) || c === 'walk' || c === 'sprint' || c === 'idle', '동작 ' + c);
+});
+function HERO_CLIPS_NAMES() { return JSON.parse(html.match(/const HERO_CLIPS = (\[[^\]]+\])/)[1].replace(/'/g, '"')); }
+test('공룡 4종: 종 목록·3D 설정·종별 모양·재질·해금·먹이에 모두 연결되고, 2D 카드 그림이 모든 표정에서 그려진다', () => {
+  const vm2 = require('node:vm');
+  const lines = html.split('\n'), a = lines.findIndex(l => l.startsWith('const INK')), b = lines.findIndex(l => l.startsWith('function eggSVG'));
+  const box = { S: { pets: [] } }; vm2.createContext(box);
+  vm2.runInContext(lines.slice(a, b).join('\n') + '\nthis.SPECIES = SPECIES; this.petSVG = petSVG; this.SPECIES_ORDER = SPECIES_ORDER;', box);
+  const foods = [...html.matchAll(/\{ id: '([a-z]+)',\s+e: '/g)].map(m => m[1]);
+  for (const sp of ['trex', 'tri', 'stego', 'anky']) {
+    assert.ok(box.SPECIES_ORDER.includes(sp), '순서 ' + sp);
+    assert.ok(box.SPECIES[sp] && foods.includes(box.SPECIES[sp].fav), '먹이 ' + sp);
+    for (const mood of ['normal', 'happy', 'sleep', 'surprise', 'sad']) { const svg = box.petSVG(sp, { mood, stage: 'kid', hat: 'ribbon' }); assert.ok(svg.startsWith('<svg') && svg.length > 800, sp + ' ' + mood); }
+    assert.ok(new RegExp(`\\n    ${sp}: +\\{ body: '#`).test(html), 'PET3 ' + sp);
+    assert.ok(html.includes(`} else if (spId === '${sp}') {`), 'buildPet 모양 ' + sp);
+  }
+  const smooth = html.slice(html.indexOf('SMOOTH_SP = new Set(['), html.indexOf('SMOOTH_SP = new Set([') + 120);
+  for (const sp of ['trex', 'tri', 'stego', 'anky']) assert.ok(smooth.includes(`'${sp}'`), '매끈한 재질 ' + sp);
+  const unlock = html.slice(html.indexOf('const SPECIES_UNLOCK = {'), html.indexOf('const SPECIES_UNLOCK = {') + 800);
+  for (const sp of ['tri', 'stego', 'anky']) assert.ok(unlock.includes(`  ${sp}: `), '해금 ' + sp);
+  // 무섭거나 뾰족한 표현을 쓰지 않는다 (이빨·발톱 없음)
+  const dinoCode = ['trex', 'tri', 'stego', 'anky'].map(sp => html.slice(html.indexOf(`} else if (spId === '${sp}') {`), html.indexOf('} else if (spId ===', html.indexOf(`} else if (spId === '${sp}') {`) + 10))).join('\n');
+  assert.ok(!/이빨|teeth|claw|발톱/.test(dinoCode.replace(/이빨·발톱·무서운 표정 없음/g, '')));
+});
+test('공룡 저장 호환: 저장 검사·백업·친구 코드가 새 종을 받아들인다 (SPECIES 키를 그대로 쓴다)', () => {
+  const dcat = Object.assign({}, cat, { SPECIES: table('cat', 'trex', 'tri', 'stego', 'anky') });
+  for (const sp of ['trex', 'tri', 'stego', 'anky']) {
+    const r = saveGuard(save({ pets: [pet({ sp, name: '공룡' + sp.length, hat: 'ribbon' })] }), Object.assign({}, dcat, { HATS: table('ribbon') }), { now: 5000 });
+    assert.equal(r.err, undefined, sp); assert.equal(r.data.pets[0].sp, sp);
+    const back = saveGuard(JSON.parse(JSON.stringify(r.data)), Object.assign({}, dcat, { HATS: table('ribbon') }), { now: 5000 }); assert.equal(back.err, undefined, '백업 왕복 ' + sp);
+  }
+  assert.ok(html.includes('return { SPECIES, HATS,'), '게임의 저장 목록은 SPECIES 전체');
+  assert.ok(html.includes("if (!d || typeof d !== 'object' || !has(SPECIES, d.s)"), '친구 코드도 SPECIES 키로 검사');
+});
