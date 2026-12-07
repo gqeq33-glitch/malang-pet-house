@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>말랑 펫 11종 제작기</title>
+<style>body{margin:0;background:#FFF6EE;font-family:system-ui,sans-serif}#log{white-space:pre-wrap;font-size:13px;padding:10px}</style></head>
+<body><div id="log">준비 중…</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="malang_assets.js"></script>
+<script src="malang_pets.js"></script>
+<script>
+// 말랑 펫 11종: 게임용 GLB 한 파일(malang_pets.glb)과 확인용 그림(PNG)을 만든다. 실행: python save_server.py 저장폴더 → http://127.0.0.1:8808/pets.html
+const log = (...a) => { document.getElementById('log').textContent += '\n' + a.join(' '); };
+const save = async (f, blob) => { const r = await fetch('/save?f=' + encodeURIComponent(f), { method: 'POST', body: blob }); log(r.ok ? '저장' : '실패', f, blob.size); return r.ok; };
+const IDS = Object.keys(PETS);
+async function run() {
+  // 1) 그림: 곰 + 11종 한 줄 (그림용 고품질)
+  const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  const s = new THREE.Scene(); s.background = new THREE.Color('#F4EEF6');
+  const hl = new THREE.HemisphereLight('#FFF6EE', '#FFD9C8', .7); hl.color.convertSRGBToLinear(); hl.groundColor.convertSRGBToLinear(); s.add(hl);
+  const sun = new THREE.DirectionalLight('#FFF1DC', 1.2); sun.position.set(-6, 10, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 8, bottom: -8 }); s.add(sun);
+  const rim = new THREE.DirectionalLight('#D8C8FF', .7); rim.position.set(6, 6, -9); s.add(rim);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.ShadowMaterial({ opacity: .15 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; s.add(fl);
+  const KR = makeKit(false); KR.STAR = new THREE.ExtrudeGeometry(starShape(), { depth: .3, bevelEnabled: true, bevelThickness: .12, bevelSize: .1, bevelSegments: 2 }); KR.STAR.center();
+  const all = ['bear', ...IDS];
+  all.forEach((id, i) => {
+    const col = i % 6, row = Math.floor(i / 6), x = (col - 2.5) * 2.5, z = row * -2.6 + 1.3;
+    let r; if (id === 'bear') { const B = buildBear(false); setFaceTex(B, 'happy', 'open'); r = B.root; } else { r = buildCritter(id, KR, false); critterFace(r, id, i % 3 ? 'open' : 'happy', i % 3 ? null : 'open', KR); }
+    r.position.set(x, 0, z); r.rotation.y = -.15; s.add(r);
+  });
+  const cam = new THREE.PerspectiveCamera(30, 2, .1, 100); cam.position.set(0, 7, 17); cam.lookAt(0, 1.2, 0);
+  R.setSize(2400, 1200); R.render(s, cam);
+  await save('pets/pets_lineup_v1.png', await new Promise(r => R.domElement.toBlob(r, 'image/png')));
+  // 종별 정면 그림
+  for (const id of IDS) {
+    const s2 = new THREE.Scene(); s2.add(hl.clone(), sun.clone(), rim.clone()); s2.background = new THREE.Color('#E9E7EE');
+    const r = buildCritter(id, KR, false); critterFace(r, id, 'open', null, KR); s2.add(r);
+    const c2 = new THREE.PerspectiveCamera(32, .75, .1, 50); c2.position.set(0, 1.45, 6.4); c2.lookAt(0, 1.25, 0);
+    R.setSize(600, 800); R.render(s2, c2); await save(`pets/views/${id}_front.png`, await new Promise(r2 => R.domElement.toBlob(r2, 'image/png')));
+  }
+  // 2) 게임용 GLB 한 파일: 한 벌의 도구(kit)로 만들어 같은 모양 부품을 공유한다
+  const KG = makeKit(true); KG.STAR = new THREE.ExtrudeGeometry(starShape(), { depth: .3, bevelEnabled: true, bevelThickness: .12, bevelSize: .1, bevelSegments: 2 }); KG.STAR.center();
+  const gs = new THREE.Scene(), stats = {};
+  for (const id of IDS) gs.add(buildCritter(id, KG, true));
+  const glb = await new Promise(r => new THREE.GLTFExporter().parse(gs, r, { binary: true, embedImages: true, onlyVisible: true }));
+  await save('models/malang_pets.glb', new Blob([glb], { type: 'model/gltf-binary' }));
+  const g = await new Promise((res, rej) => new THREE.GLTFLoader().parse(glb, '', res, rej));
+  for (const id of IDS) {
+    const r = g.scene.getObjectByName('PET_' + id); let tris = 0, meshes = 0;
+    r.traverse(o => { if (o.isMesh) { meshes++; const ix = o.geometry.index; tris += (ix ? ix.count : o.geometry.attributes.position.count) / 3; } });
+    const need = ['body', 'head', 'skull', 'armL', 'armR', 'legL', 'legR', 'earL', 'earR', 'tail', 'eyeL', 'eyeR', 'mouth'].filter(n => !r.getObjectByName(id + '_' + n));
+    stats[id] = { tris: Math.round(tris), meshes, missing: need, extras: r.userData };
+  }
+  stats.bytes = glb.byteLength;
+  await save('models/pets_report.json', new Blob([JSON.stringify(stats, null, 2)]));
+  log('완료', JSON.stringify(stats)); window.__done = stats;
+}
+run().catch(e => { log('오류', e.stack || e); window.__err = String(e.stack || e); });
+</script></body></html>
