@@ -88,6 +88,13 @@ test('음악: 길이가 맞고 음이 조성 안에 있으며, 강박은 코드�
     assert.ok(t.bpm >= 50 && t.bpm <= 150, k + ' 빠르기');
   }
 });
+test('음악: 2026-12-07 새로 쓴 집·마을 곡은 마림바·오카리나·우쿨렐레 악기로 연주한다', () => {
+  const T = musicData();
+  assert.equal(T.house.lead, 'marimba'); assert.equal(T.village.lead, 'ocarina');
+  assert.equal(T.house.comp, 'uke'); assert.equal(T.village.comp, 'uke');
+  for (const k of ['marimba', 'uke', 'ocarina']) assert.ok(html.includes('\n  ' + k + '(b, m, t, d, v, to) {'), k);
+  assert.ok(html.includes("tune.comp === 'uke'") && html.includes('if (lite) ns = ns.slice(1)'), '저사양에서는 줄 하나 줄이기');
+});
 test('게임에서 부르는 효과음이 모두 만들어져 있다', () => {
   const fx = html.slice(html.indexOf('const SND_FX = {'), html.indexOf('const SND_VOL'));
   const kinds = new Set([...html.matchAll(/\bsfx\('([a-zA-Z]+)'\)/g)].map(m => m[1]));

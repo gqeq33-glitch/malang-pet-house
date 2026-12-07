@@ -1435,6 +1435,12 @@ const SND_INST = {
   bell(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { f, t, d: Math.min(2, d + 1), vol: v, a: .003, to, rev: .5 }); sndTone(b, { f: f * 2.01, t, d: .7, vol: v * .3, a: .002, to, rev: .4 }); sndTone(b, { f: f * 3.02, t, d: .25, vol: v * .12, a: .002, to }); },
   // 장난감 피아노처럼 또렷하고 밝은 소리
   toy(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { type: 'square', f, t, d: Math.min(.55, d + .12), vol: v * .55, a: .003, to, lp: f * 3.2 }); sndTone(b, { f: f * 2, t, d: .22, vol: v * .4, a: .002, to, rev: .2 }); },
+  // 나무 건반 마림바: 짧고 따뜻한 울림
+  marimba(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { f, t, d: Math.min(.8, d + .3), vol: v, a: .003, to, rev: .28 }); sndTone(b, { f: f * 3.99, t, d: .09, vol: v * .2, a: .002, to }); sndTone(b, { type: 'triangle', f: f * 2, t, d: .05, vol: v * .1, a: .001, to }); },
+  // 나일론 줄 우쿨렐레: 부드럽게 퉁기는 소리
+  uke(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { type: 'triangle', f, t, d: Math.min(.55, d + .15), vol: v, a: .002, to, rev: .18, lp: f * 6 }); sndTone(b, { type: 'sawtooth', f, t, d: .07, vol: v * .28, a: .001, to, lp: f * 3 }); },
+  // 오카리나: 동그란 휘파람 소리
+  ocarina(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { f, t, d: d + .12, vol: v * .9, a: .028, to, rev: .32 }); sndTone(b, { type: 'triangle', f: f * 2, t, d: d * .8, vol: v * .07, a: .035, to, lp: 2600 }); },
   soft(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { f, t, d: d + .4, vol: v, a: .05, to, rev: .5 }); sndTone(b, { type: 'triangle', f, t, d: d + .2, vol: v * .25, a: .06, to, lp: 1400 }); }
 };
 function sndPad(b, ms, t, d, v, to) { for (const m of ms) for (const det of [-6, 6]) sndTone(b, { type: 'triangle', f: sndFreq(m), t, d, vol: v / 2, a: Math.min(.5, d / 3), to, rev: .4, lp: 1300, det }); }
@@ -6940,14 +6946,14 @@ function openPhoto(i) {
    tonic = 으뜸음 미디 번호. chords = 마디별 [근음, 'M'|'m']. mel = 8분음표 칸마다 으뜸음 기준 반음 수, null = 이어서 또는 쉼 */
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const MUSIC_TUNES = {
-  house: { name: '🏠 우리 집', bpm: 100, tonic: 65, lead: 'mallet', comp: 'arp', bass: 'walk', perc: 1, sparkle: true, level: .75, scale: MAJOR,
-    chords: [[0, 'M'], [7, 'M'], [9, 'm'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [7, 'M'], [5, 'M'], [0, 'M'], [2, 'm'], [7, 'M'], [0, 'M'], [9, 'm'], [5, 'M'], [7, 'M']],
-    mel: [12, null, 7, 9, 12, null, 16, null, 14, null, 11, 12, 14, null, null, 7, 9, null, 12, 14, 16, null, 12, null, 17, 16, 14, 12, 9, null, null, null, 12, null, 7, 9, 12, null, 16, 19, 19, null, 17, 16, 14, null, 11, null, 12, null, 14, 16, 17, null, 16, 14, 14, null, null, null, 7, 9, 11, null,
-      9, 9, null, 12, 17, null, 16, null, 16, 16, null, 12, 19, null, 16, null, 14, 14, null, 17, 21, null, 17, null, 19, null, 17, null, 14, null, 11, null, 12, null, 7, 9, 12, null, 16, null, 16, null, 12, 16, 21, null, 19, null, 17, null, 21, null, 12, null, 14, 16, 14, null, 19, null, 14, null, null, null] },
-  village: { name: '🏘️ 말랑 마을', bpm: 122, tonic: 67, lead: 'pluck', comp: 'strum', bass: 'walk', perc: 2, swing: .12, sparkle: true, level: .72, scale: MAJOR,
-    chords: [[0, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm'], [5, 'M'], [7, 'M'], [0, 'M']],
-    mel: [0, null, 4, 7, 12, null, 7, null, 7, 9, 7, 4, 0, null, null, null, 5, null, 9, 12, 17, null, 12, null, 16, 14, 12, null, 7, null, null, null, 7, null, 11, 14, 19, null, 14, null, 17, 16, 14, 12, 9, null, 12, null, 12, null, 16, null, 19, null, 16, 12, 14, null, 11, null, 7, 9, 11, 14,
-      16, null, 16, 14, 12, null, 9, null, 12, null, 12, 14, 17, null, 14, null, 16, null, 16, 14, 12, null, 7, null, 11, null, 14, null, 19, null, null, null, 9, 12, 16, null, 21, null, 16, null, 21, null, 17, null, 12, null, 9, null, 19, null, 14, null, 11, null, 14, 16, 12, null, 7, null, 12, null, null, null] },
+  // 2026-12-07 새로 쓴 곡: 마림바 노래 + 우쿨렐레 섬 리듬. 앞 8마디는 부르고, 뒤 8마디는 대답한다
+  house: { name: '🏠 우리 집', bpm: 104, tonic: 65, lead: 'marimba', comp: 'uke', bass: 'walk', perc: 1, sparkle: true, level: .74, scale: MAJOR,
+    chords: [[0, 'M'], [9, 'm'], [5, 'M'], [7, 'M'], [0, 'M'], [9, 'm'], [2, 'm'], [7, 'M'], [5, 'M'], [7, 'M'], [4, 'm'], [9, 'm'], [5, 'M'], [7, 'M'], [0, 'M'], [7, 'M']],
+    mel: [7, 9, 7, 4, 12, null, null, 11, 9, null, 12, 9, 16, null, 14, 12, 9, null, 5, 9, 12, null, 14, 12, 11, null, 14, null, 7, null, null, null, 7, 9, 7, 4, 12, null, 16, null, 16, 14, 12, null, 9, null, 12, 14, 14, null, 12, 14, 17, null, 14, null, 14, null, 11, null, 7, null, 9, 11, 12, null, null, 9, 17, null, 16, 14, 14, null, null, 11, 19, null, 17, 16, 16, null, 19, 16, 11, null, 12, 14, 12, null, null, null, 9, 11, 12, 14, 17, null, 16, 14, 12, null, 9, null, 14, null, 12, 11, 7, null, 11, 14, 12, null, 7, null, 16, null, 19, null, 19, null, 17, 14, 11, null, null, null] },
+  // 2026-12-07 새로 쓴 곡: 오카리나 휘파람 + 우쿨렐레, 살짝 통통 튀는 산책 리듬
+  village: { name: '🏘️ 말랑 마을', bpm: 118, tonic: 67, lead: 'ocarina', comp: 'uke', bass: 'walk', perc: 2, swing: .14, sparkle: true, level: .72, scale: MAJOR,
+    chords: [[0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [9, 'm'], [5, 'M'], [7, 'M'], [7, 'M'], [5, 'M'], [7, 'M'], [4, 'm'], [9, 'm'], [2, 'm'], [7, 'M'], [0, 'M'], [0, 'M']],
+    mel: [0, 4, 7, 4, 12, null, 7, null, 9, null, 9, 7, 5, null, 9, 12, 14, null, 11, null, 7, 9, 11, 14, 12, null, null, 11, 12, null, null, null, 16, null, 16, 14, 12, null, 9, null, 17, null, 17, 16, 12, null, 9, null, 11, 12, 14, null, 19, null, 14, null, 14, null, null, null, 11, null, 14, null, 12, null, 9, null, 12, 14, 17, null, 19, null, 17, null, 14, null, 11, null, 16, 14, 16, null, 19, null, 16, null, 12, null, 9, null, 16, null, 12, null, 14, null, 17, null, 21, null, 17, null, 19, null, 17, 16, 14, null, 11, null, 12, 11, 12, 14, 16, null, 12, null, 7, null, 4, 2, 0, null, null, null] },
   obby: { name: '🌀 점프 코스', bpm: 140, tonic: 60, lead: 'toy', comp: 'arp', bass: 'octave', perc: 3, sparkle: true, level: .62, scale: MAJOR,
     chords: [[0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [9, 'm'], [5, 'M'], [7, 'M'], [7, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [9, 'm'], [5, 'M'], [7, 'M'], [0, 'M'], [7, 'M']],
     mel: [12, 16, 19, 16, 12, 16, 19, 24, 17, 21, 24, 21, 17, 21, 24, 29, 19, 23, 26, 23, 19, 23, 26, 23, 24, null, 19, null, 16, null, 12, null, 21, 24, 28, 24, 21, 24, 28, 24, 17, 21, 24, 21, 17, 21, 24, 21, 19, null, 23, null, 26, null, 23, null, 19, 21, 23, 24, 26, null, null, null,
@@ -6965,6 +6971,7 @@ const MUSIC_TUNES = {
 };
 // 음계에서 3도 위 화음 음
 function musicThird(tune, m) { const sc = tune.scale, o = Math.floor(m / 12), d = ((m % 12) + 12) % 12, i = sc.indexOf(d); return i < 0 ? null : (i + 2 >= sc.length ? o + 1 : o) * 12 + sc[(i + 2) % sc.length]; }
+const mod12m = x => ((x % 12) + 12) % 12;
 const MUSIC_LITE = (navigator.hardwareConcurrency || 8) <= 4;   // 저사양 기기에서는 장식 음을 줄인다
 // 한 칸(8분음표)을 연주한다. 실시간과 시험용 렌더링이 같은 코드를 쓴다
 function musicStep(b, tune, step, t, dur, human = true, lite = MUSIC_LITE) {
@@ -6985,6 +6992,16 @@ function musicStep(b, tune, step, t, dur, human = true, lite = MUSIC_LITE) {
   const arpUp = [0, 1, 2, 1], tr = i => triad[i];
   if (tune.comp === 'pad') { if (s8 === 0) sndPad(b, triad.map(x => base + x - 12), t, dur * 8.3, vel(.07), out); if (tune.bass === 'soft' && s8 % 2 === 1) SND_INST.mallet(b, base + tr(s8 === 1 ? 1 : 2), at, dur, vel(.045), out); }
   else if (tune.comp === 'arp') SND_INST.mallet(b, base + tr(arpUp[s8 % 4]) - (s8 % 4 === 2 ? 0 : 12) + 0, at, dur, vel(.085), out);
+  else if (tune.comp === 'uke') {
+    // 우쿨렐레 섬 리듬: 다운 · 다운 업 · 업 다운 업 (한 마디 8칸 중 0·2·3·5·6·7칸)
+    const STRUM = [1, 0, 1, -1, 0, -1, 1, -1][s8];
+    if (STRUM) {
+      const uk = x => { let n = base - 12 + mod12m(x); if (n < base - 7) n += 12; return n; };
+      let ns = [...triad, root + 12].map(uk).sort((p, q) => p - q); if (lite) ns = ns.slice(1);
+      if (STRUM < 0) ns.reverse();
+      ns.forEach((x, i) => SND_INST.uke(b, x, at + i * (STRUM > 0 ? .013 : .009), dur * .9, vel(STRUM > 0 ? .05 : .032), out));
+    }
+  }
   else if (tune.comp === 'strum' && s8 % 2 === 1) triad.forEach((x, i) => SND_INST.pluck(b, base + x - 12, at + i * .01, dur * .7, vel(.055), out));
   // 통통 튀는 베이스
   const bassAt = (x, v) => { sndTone(b, { f: sndFreq(base + x - 24), t: at, d: dur * .9, vol: vel(v), a: .006, to: out, lp: 650 }); sndTone(b, { type: 'triangle', f: sndFreq(base + x - 12), t: at, d: .1, vol: vel(v * .25), a: .004, to: out }); };
