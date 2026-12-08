@@ -94,8 +94,16 @@ test('음악: 놀이 곡 4개는 화려한 클래식 편곡이고, 클래식 악
   const want = { house: ['파헬벨 캐논', 'violin', 'harp'], village: ['모차르트', 'piano', 'alberti'], obby: ['비발디 봄', 'violin', 'alberti'], game: ['베토벤 환희의 송가', 'brass', 'strings'] };
   for (const [k, [nm, lead, comp]] of Object.entries(want)) { assert.ok(T[k].name.includes(nm), k); assert.equal(T[k].lead, lead, k); assert.equal(T[k].comp, comp, k); }
   for (const k of ['violin', 'piano', 'harpsi', 'brass', 'harp']) assert.ok(html.includes('\n  ' + k + '(b, m, t, d, v, to) {'), k);
-  for (const k of ["tune.comp === 'harp'", "tune.comp === 'alberti'", "tune.comp === 'strings'", "tune.bass === 'pedal'", 'if (tune.timp)', 'function sndStrings(']) assert.ok(html.includes(k), k);
+  for (const k of ["tune.comp === 'harp'", "tune.comp === 'alberti'", "tune.comp === 'strings'", "tune.bass === 'pedal'", 'function sndStrings(']) assert.ok(html.includes(k), k);
   assert.ok(!/marimba|ocarina|SND_INST\.uke/.test(html), '쓰지 않는 악기는 남기지 않는다');
+  // 웅장한 오케스트라: 놀이 곡 4개 모두 현악·호른·콘트라베이스·플루트·오보에·팀파니·심벌즈를 겹친다
+  for (const k of ['house', 'village', 'obby', 'game']) assert.equal(T[k].orch, true, k + ' 오케스트라');
+  for (const k of ['learn', 'sleep']) assert.ok(!T[k].orch, k + '는 조용하게');
+  for (const k of ['horn', 'flute', 'oboe']) assert.ok(html.includes('\n  ' + k + '(b, m, t, d, v, to) {'), k);
+  const orch = html.slice(html.indexOf('  if (tune.orch) {'), html.indexOf('  // 통통 튀는 베이스'));
+  assert.ok(orch.includes('SND_INST.horn') && orch.includes('sndStrings') && orch.includes('sndNoise') && orch.includes("type: 'sawtooth'"), '현악·호른·콘트라베이스·심벌즈');
+  assert.ok(orch.includes('if (!lite)'), '저사양 기기는 호른을 뺀다');
+  assert.ok(html.includes('if (tune.timp || tune.orch) {'));
 });
 test('게임에서 부르는 효과음이 모두 만들어져 있다', () => {
   const fx = html.slice(html.indexOf('const SND_FX = {'), html.indexOf('const SND_VOL'));
