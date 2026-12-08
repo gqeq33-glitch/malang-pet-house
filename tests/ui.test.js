@@ -548,3 +548,17 @@ test('처음 5분은 놀이 먼저: 알이 깨어나도 영어 창을 억지로 
   assert.ok(html.includes(".eng-bar.nudge .eb-go{animation:none}"), '움직임 줄이기 설정을 지킨다');
   assert.ok(/const AREA_NEED = \{ garden: 2,/.test(html), '마을은 레슨 없이 처음부터 갈 수 있다');
 });
+test('새싹 모드: 1장(우리 집) 동안은 꼭 필요한 버튼만 보이고, 끝나면 열린다', () => {
+  const ids = [...html.slice(html.indexOf('const STORY = ['), html.indexOf('const STORY_MAP')).matchAll(/id: '([a-z0-9]+)'/g)].map(m => m[1]);
+  const until = +html.match(/const SPROUT_UNTIL = (\d+);/)[1];
+  assert.equal(ids[until], 'outside', 'SPROUT_UNTIL은 2장 첫 단계 자리여야 한다');
+  assert.ok(ids.slice(0, until).includes('decor'), '1장 안에 상점(가구) 단계가 있으니 상점 버튼은 숨기지 않는다');
+  assert.ok(html.includes("$('#home').classList.toggle('sprout', sproutMode())"), 'HUD가 새싹 모드를 켜고 끈다');
+  assert.ok(/sproutMode = \(\) => [^\n]*S\.tut\.old/.test(html), '오래 한 아이는 새싹 모드가 아니다');
+  const css = html.match(/#home\.sprout #photoBtn[^{]*\{display:none!important\}/);
+  assert.ok(css, '새싹 모드 CSS');
+  for (const sel of ['#photoBtn', '#emoteBtn', '#missionBtn', '[data-go="land"]', '[data-act="dex"]']) assert.ok(css[0].includes(sel), sel + ' 숨김');
+  for (const sel of ['[data-act="shop"]', '[data-act="feed"]', '[data-go="door"]', '#questBtn', '#engBar', '#settingsBtn']) assert.ok(!css[0].includes(sel), sel + '는 보여야 한다');
+  assert.ok(html.includes('return !advReady() || sproutMode() ||'), '1장 동안 첫 모험 카드는 숨긴다(목표는 하나씩)');
+  assert.ok(html.includes('#home.sprout .actions{grid-template-columns:repeat(5,1fr)}'));
+});
