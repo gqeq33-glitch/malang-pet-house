@@ -3586,7 +3586,27 @@ const World = (() => {
     COURSES.forEach((C, k) => { if (C.g) C.g.visible = k === course; });
     const C = COURSES[course]; PLATS = C.plats; CPS = C.cps; FIN = C.fin; flags = C.flags; trophy = C.trophy;
   }
+  // 점프 코스 손맛: 착지 먼지·깃발 반짝이 (작은 구가 퍼지며 사라진다)
+  const puffs = [];
+  function puff(x, y, z, c = '#FFFFFF', n = 6, sp = 1.6) {
+    if (!SPH || puffs.length > 60) return;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + Math.random() * .5;
+      const m = new T.Mesh(SPH, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .85, depthWrite: false }));
+      m.position.set(x, y + .08, z); m.scale.setScalar(.12); scene.add(m);
+      puffs.push({ m, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: .6 + Math.random() * .6, t: 0 });
+    }
+  }
+  function puffStep(dt, all) {
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const q = puffs[i]; q.t += dt; const k = q.t / .45;
+      if (all || k >= 1) { scene.remove(q.m); q.m.material.dispose(); puffs.splice(i, 1); continue; }
+      q.m.position.x += q.vx * dt; q.m.position.z += q.vz * dt; q.m.position.y += q.vy * dt;
+      q.m.scale.setScalar(.12 + k * .16); q.m.material.opacity = .85 * (1 - k);
+    }
+  }
   function obReset() {
+    puffStep(0, true); st.obSq = 0;
     flags.forEach(f => { f.material = toon('#B9C6D0'); });
     for (const pl of PLATS) { pl.cx = pl.cz = undefined; pl.dx = pl.dz = undefined; }
     ob = { cp: 0, y: 0, vy: 0, ground: true, plat: null, time: 0, clock: 0, done: false, onEvent: ob ? ob.onEvent : null };
@@ -3594,11 +3614,12 @@ const World = (() => {
   }
   function respawnOb(why) {
     const c = CPS[ob.cp];
-    st.x = OX + c.x; st.z = c.z + .4; ob.y = c.y; ob.vy = 0; ob.ground = true; ob.plat = null; st.lift = c.y;
+    st.x = OX + c.x; st.z = c.z + .4; ob.y = c.y; ob.vy = 0; ob.ground = true; ob.plat = null; ob.buf = ob.coy = 0; st.lift = c.y; st.obSq = 0;
     sfx('bad'); ob.onEvent && ob.onEvent(why);
   }
   function obbyStep(dt) {
-    const o = ob; if (o.done) return;
+    const o = ob; puffStep(dt); st.obSq = (st.obSq || 0) * Math.exp(-dt * 9);
+    if (o.done) return;
     o.time += dt; o.clock += dt;
     for (const pl of PLATS) {
       if (pl.ax || pl.az) {
@@ -3623,8 +3644,13 @@ const World = (() => {
       const px = o.plat.cx ?? o.plat.x, pz = o.plat.cz ?? o.plat.z;
       if (Math.abs(x - px) > o.plat.w / 2 + .08 || Math.abs(z - pz) > o.plat.d / 2 + .08) obIn.jump = true;
     }
-    if (obIn.jump && o.ground) { o.vy = 9; o.ground = false; sfx('jump'); }
+    // 손맛: 발판 끝에서 살짝 늦게 눌러도(0.12초) 뛰고, 닿기 직전에 미리 눌러도(0.15초) 닿자마자 뛴다
+    if (obIn.jump) o.buf = .15;
     obIn.jump = false;
+    if (o.ground) o.coy = .12;
+    if (o.buf > 0 && (o.ground || o.coy > 0)) { o.vy = 9; o.ground = false; o.buf = o.coy = 0; sfx('jump'); st.obSq = .22; puff(OX + x, o.y, z, '#FFFFFF', 4, 1.1); }
+    o.buf = Math.max(0, (o.buf || 0) - dt); o.coy = Math.max(0, (o.coy || 0) - dt);
+    const wasAir = !o.ground, fallV = o.vy;
     const prevY = o.y; o.vy -= 22 * dt; o.y += o.vy * dt;
     o.ground = false; o.plat = null;
     if (o.vy <= 0) for (const pl of PLATS) {
@@ -3633,7 +3659,8 @@ const World = (() => {
       if (Math.abs(x - cx) <= pl.w / 2 + .2 && Math.abs(z - cz) <= pl.d / 2 + .2 && prevY >= pl.y - .06 && o.y <= pl.y + .001) {
         if (pl.jelly) return respawnOb('jelly');
         o.y = pl.y;
-        if (pl.pad) { o.vy = 14; o.ground = false; sfx('up'); o.onEvent && o.onEvent('pad'); break; }
+        if (pl.pad) { o.vy = 14; o.ground = false; o.coy = 0; st.obSq = .32; puff(OX + x, pl.y, z, '#FFD54F', 8, 2.2); sfx('up'); o.onEvent && o.onEvent('pad'); break; }
+        if (wasAir && fallV < -3) { st.obSq = -Math.min(.3, -fallV * .025); puff(OX + x, pl.y, z, '#FFFFFF', 6, 1.6); if (fallV < -9) sfx('pop'); }
         o.vy = 0; o.ground = true; o.plat = pl; break;
       }
     }
@@ -3646,7 +3673,7 @@ const World = (() => {
     }
     st.x = OX + x; st.z = z; st.lift = o.y;
     CPS.forEach((c, i) => {
-      if (i > o.cp && o.ground && Math.abs(x - c.x) < 2 && Math.abs(z - c.z) < 1.6 && Math.abs(o.y - c.y) < .1) { o.cp = i; flags[i - 1].material = toon('#7ED9C3'); sfx('up'); o.onEvent && o.onEvent('cp', i); }
+      if (i > o.cp && o.ground && Math.abs(x - c.x) < 2 && Math.abs(z - c.z) < 1.6 && Math.abs(o.y - c.y) < .1) { o.cp = i; flags[i - 1].material = toon('#7ED9C3'); puff(OX + c.x + 1.5, c.y + 1.2, c.z, '#7ED9C3', 12, 2.4); sfx('up'); o.onEvent && o.onEvent('cp', i); }
     });
     if (o.ground && Math.abs(x - FIN.x) < 2 && Math.abs(z - FIN.z) < 2 && Math.abs(o.y - FIN.y) < .1) { o.done = true; st.obMove = false; sfx('hatch'); o.onEvent && o.onEvent('finish', o.time); }
     if (o.y < -7) respawnOb('fall');
@@ -4127,6 +4154,7 @@ const World = (() => {
       }
       const wave = st.trick === 'wave' ? Math.sin(st.trickT * 12) * .5 + .9 : 0;
       const inAir = st.area === 'obby' && ob ? !ob.ground : false;
+      if (st.area === 'obby' && st.obSq) { sy *= 1 + st.obSq; sx *= 1 - st.obSq * .45; }   // 뛸 때 쭉, 닿을 때 꾹
       if (pet.mixer) { pet.playClip(petClip(walking, inAir, rideKind)); pet.mixer.update(dt); }   // 곰 GLB: 실제 애니메이션
       else poseLimbs(pet, dt, { walk: walking, run: st.run || st.area === 'obby', cyc, t, air: inAir, act: st.trick, k: st.trickT, ride: rideKind, eat: st.eatT > 0 });
       if (pet.footL && !pet.mixer) { pet.footL.position.y = pet.footBase + (walking && !rideKind ? Math.max(0, Math.sin(cyc)) * .05 : 0); pet.footR.position.y = pet.footBase + (walking && !rideKind ? Math.max(0, -Math.sin(cyc)) * .05 : 0); }

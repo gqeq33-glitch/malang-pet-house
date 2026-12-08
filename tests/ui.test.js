@@ -562,3 +562,17 @@ test('새싹 모드: 1장(우리 집) 동안은 꼭 필요한 버튼만 보이�
   assert.ok(html.includes('return !advReady() || sproutMode() ||'), '1장 동안 첫 모험 카드는 숨긴다(목표는 하나씩)');
   assert.ok(html.includes('#home.sprout .actions{grid-template-columns:repeat(5,1fr)}'));
 });
+test('점프 코스 손맛: 늦게·미리 눌러도 뛰고, 뛸 때 쭉·닿을 때 꾹, 착지 먼지', () => {
+  const ob = html.slice(html.indexOf('  function obbyStep(dt) {'), html.indexOf('  // ---------- 모험 안내 화살표'));
+  assert.ok(ob.includes('if (obIn.jump) o.buf = .15;'), '미리 누르기(0.15초)');
+  assert.ok(ob.includes('if (o.ground) o.coy = .12;'), '발판 끝 여유(0.12초)');
+  assert.ok(ob.includes('o.buf > 0 && (o.ground || o.coy > 0)') && ob.includes('o.buf = o.coy = 0;'), '한 번 누르면 한 번만 뛴다');
+  assert.ok(/pl\.pad\) \{[^\n]*o\.coy = 0/.test(ob), '튕김 발판 직후 여유 점프가 튕김을 덮지 않는다');
+  assert.ok(ob.includes('if (wasAir && fallV < -3)'), '떨어지다 닿을 때만 꾹·먼지');
+  assert.ok(ob.indexOf('puffStep(dt)') < ob.indexOf('if (o.done) return;'), '완주 뒤에도 먼지는 사라진다');
+  const pf = html.slice(html.indexOf('  const puffs = [];'), html.indexOf('  function obReset() {'));
+  assert.ok(pf.includes('puffs.length > 60') && pf.includes('material.dispose()'), '먼지 개수 제한과 정리');
+  assert.ok(html.includes('function obReset() {\n    puffStep(0, true); st.obSq = 0;'), '코스를 다시 시작하면 남은 먼지를 치운다');
+  assert.ok(/ob\.buf = ob\.coy = 0;[^\n]*st\.obSq = 0;/.test(html), '떨어져 돌아오면 미리 누른 점프를 지운다');
+  assert.ok(html.includes("if (st.area === 'obby' && st.obSq) { sy *= 1 + st.obSq; sx *= 1 - st.obSq * .45; }"), '쭉·꾹 모양은 코스에서만');
+});
