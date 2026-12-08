@@ -536,3 +536,15 @@ test('졸려도 놀이 메뉴는 열리고(안내만 표시), 몸을 쓰는 놀�
     const s = html.slice(html.indexOf(f), html.indexOf(f) + 400); assert.ok(/p\.energy < 15\) return say/.test(s), f);
   }
 });
+
+test('처음 5분은 놀이 먼저: 알이 깨어나도 영어 창을 억지로 열지 않고, 펫이 권한다', () => {
+  const egg = html.slice(html.indexOf('function tapEgg'), html.indexOf('function feed('));
+  assert.ok(!egg.includes('openEngAge()'), '알이 깨어날 때 영어 나이 고르기 창을 바로 띄우지 않는다');
+  assert.ok(egg.includes('engInviteLater()'), '대신 몇 분 뒤 권하기를 예약한다');
+  assert.ok(html.includes("if (q.id === 'feed') setTimeout(engInvite"), '쓰다듬기·밥을 끝내면 권한다');
+  const inv = html.slice(html.indexOf('function engInvite()'), html.indexOf('function engInviteLater'));
+  assert.ok(inv.includes("classList.add('nudge')") && !inv.includes('openEng'), '권하기는 영어 줄 반짝임과 말풍선뿐, 창을 열지 않는다');
+  assert.ok(html.includes('if (p.hatched && engInvitePending())'), '첫 레슨 전에는 다시 켜도 영어 지도를 자동으로 띄우지 않는다');
+  assert.ok(html.includes(".eng-bar.nudge .eb-go{animation:none}"), '움직임 줄이기 설정을 지킨다');
+  assert.ok(/const AREA_NEED = \{ garden: 2,/.test(html), '마을은 레슨 없이 처음부터 갈 수 있다');
+});

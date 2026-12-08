@@ -182,8 +182,12 @@ async function inspect(base, vp) {
       if (await ev(`document.activeElement && document.activeElement.id === 'world'`) === false) await click('#world', '3D 화면');
       await key('Enter'); await sleep(450);
     }
-    await sleep(2500); await settle();
+    await sleep(3500);
+    // 처음 5분은 놀이 먼저: 알이 깨어나자마자 영어 창(나이 고르기·레슨)이 떠서는 안 된다
+    const pushed = await ev(`!!document.querySelector('.scrim [data-age], #game')`);
+    await settle();
     if (await ev(`(document.getElementById('stageTxt') || {}).textContent || ''`) === '알') throw new Error('알을 톡톡 두드려도 깨어나지 않았어요');
+    if (pushed) throw new Error('알이 깨어나자마자 영어 창이 떴어요 (처음 5분은 펫과 놀이 먼저)');
   }, { needCanvas: true });
   await step('집 방 돌아보기', async () => {
     for (const r of ['kitchen', 'bedroom', 'bath', 'living']) { await click(`#roomTabs [data-go="${r}"]`, `방 ${r}`); await sleep(1300); await settle(); }
@@ -194,7 +198,11 @@ async function inspect(base, vp) {
     if (!(await exists('.scrim [data-game]'))) throw new Error('놀이 메뉴가 열리지 않았어요');
     await settle();
   });
-  await step('처음엔 마을이 잠겨 있는지', async () => { await click('#roomTabs [data-go="door"]', '밖으로'); await sleep(1500); await settle(); });
+  await step('처음부터 마을로 나가기', async () => {
+    await click('#roomTabs [data-go="door"]', '밖으로'); const ok = await waitFor('#villageTabs', 15000); await settle();
+    if (!ok) throw new Error('레슨 전에도 마을에 나갈 수 있어야 하는데 15초를 기다려도 마을 메뉴가 보이지 않아요');
+    await click('#villageTabs [data-go="home"]', '집으로'); await waitFor('#roomTabs', 15000); await settle();
+  }, { needCanvas: true });
   if (vp.short) { await close(); return steps; }
 
   // ===== 2부: 오래 한 아이 (저장을 바꿔 모든 곳을 연다) =====

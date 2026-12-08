@@ -438,6 +438,8 @@ body{-webkit-touch-callout:none}
 #runCanvas{flex:1;width:100%;min-height:0;display:block;touch-action:none}
 .eng-bar{display:flex;align-items:center;gap:8px;width:100%;border:0;padding:9px 14px;background:linear-gradient(90deg,#FFE27A,#FFC3D0);font-family:var(--display);font-size:16px;color:var(--ink);border-top:2.5px solid var(--ink);text-align:left}
 .eng-bar .eb-go{margin-left:auto;background:var(--paper);border-radius:10px;padding:3px 10px;font-size:14px;box-shadow:0 0 0 2px var(--ink) inset;white-space:nowrap}
+.eng-bar.nudge .eb-go{animation:fsHint 1s ease-in-out infinite;background:#FFF6C9;box-shadow:0 0 0 3px var(--coral) inset}
+@media (prefers-reduced-motion:reduce){.eng-bar.nudge .eb-go{animation:none}}
 .eng-bar .eb-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #game.eng{background:linear-gradient(#FFF9E8,#E2F6EC);overflow:hidden}
 .eng .g-top{background:var(--paper)}
@@ -4837,7 +4839,7 @@ function doJump() {
   World.trick('jump'); sfx('pop');
 }
 $('#jumpBtn').addEventListener('click', () => doJump());
-$('#engBar').addEventListener('click', () => { sfx('tap'); if (talking) closeTalk(); openEnglish(); });
+$('#engBar').addEventListener('click', () => { sfx('tap'); $('#engBar').classList.remove('nudge'); if (talking) closeTalk(); openEnglish(); });
 function useThing(use) {
   if (use.startsWith('decor:')) return useDecor(use.slice(6));
   if (use === 'cook') return openCook();
@@ -4903,6 +4905,19 @@ function patPet() {
   render();
 }
 
+/* ---------- 첫 영어 권하기: 억지로 열지 않고, 펫이 한 번 권하고 영어 줄을 반짝이게 한다 ---------- */
+const ENG_INVITE_MS = 4 * 60 * 1000;   // 돌보기를 다 안 해도 이만큼 놀면 권한다
+let engInviteTimer = 0;
+const engInvitePending = () => !!(S && S.tut && S.tut.step === 'lesson' && !engLessonsDone());
+function engInvite() {
+  if (!engInvitePending()) return;
+  $('#engBar').classList.add('nudge');
+  if (gameOn || scrim || talking || bathing) return;   // 다른 놀이 중이면 말풍선은 다음 기회에
+  World.trick('explain');
+  say('나랑 영어 놀이 한 판 할래? 아래 📚 배우기를 눌러 봐!', 7000);
+}
+function engInviteLater() { clearTimeout(engInviteTimer); if (engInvitePending()) engInviteTimer = setTimeout(engInvite, ENG_INVITE_MS); }
+
 let hatchPending = false;
 function tapEgg() {
   if (hatchPending) return;
@@ -4916,8 +4931,9 @@ function tapEgg() {
       sfx('hatch'); confetti(100);
       setMood('happy', 2500);
       render(); World.trick('jump'); burst(['✨', '⭐', '💖'], 8, -.2);
-      say(`안녕! 나는 ${p.name}! 화면을 누른 채 가리키면 그쪽으로 달려가! 첫 영어 미션을 같이 해 보자!`, 7000);
-      if (S.tut && S.tut.step === 'egg') { S.tut.step = 'lesson'; setTimeout(() => World.trick('explain'), 900); setTimeout(() => { if (!gameOn && !scrim) openEngAge(); }, 2200); }
+      say(`안녕! 나는 ${p.name}! 나를 톡톡 쓰다듬어 줄래? 화면을 누른 채 가리키면 그쪽으로 달려가!`, 7000);
+      // 처음 5분은 놀이 먼저: 영어 창을 바로 띄우지 않는다. 쓰다듬기·밥을 하고 나면(또는 몇 분 뒤) 펫이 영어 놀이를 권한다
+      if (S.tut && S.tut.step === 'egg') { S.tut.step = 'lesson'; engInviteLater(); }
       persist();
     }, 260);
   } else say(['톡! 알이 살짝 흔들려요', '안에서 꼼지락거려요!', '눈이 보여요! 조금만 더!', '거의 다 됐어요!'][p.taps - 1] + ` (${p.taps}/${HATCH_TAPS})`, 4000);
@@ -7697,6 +7713,7 @@ function completeStep(quiet) {
   S.coins += q.reward; S.story.i++; S.story.prog = 0;
   if (quiet) return;
   sfx('up'); confetti(60); toast(`📜 모험 완료! ${q.text} +${q.reward}코인`);
+  if (q.id === 'feed') setTimeout(engInvite, 2600);   // 쓰다듬기·밥을 끝낸 뒤 첫 영어를 권한다
   const next = STORY[S.story.i];
   if (!next) { badge('story'); setTimeout(() => chapterBanner('🏆 모험 완료!', '말랑 마을의 진짜 모험가가 됐어요!'), 1200); }
   else if (next.ch !== q.ch) setTimeout(() => chapterBanner(CHAPTERS[next.ch], CH_SUB[next.ch]), 1200);
@@ -9173,7 +9190,7 @@ const engMeta = u => ENG_META[u.id] || ['Simple Sentences', '', ''];
 const ENG_CAT_KO = { 'Alphabet & Phonics': '알파벳과 파닉스', Animals: '동물', Colors: '색깔', Numbers: '숫자', Food: '음식', Family: '가족', Body: '몸', School: '학교', Toys: '장난감', Clothes: '옷', Weather: '날씨', Nature: '자연', Transportation: '탈것', Home: '집', Feelings: '기분', 'Daily Routines': '하루 일과', Greetings: '인사', Places: '장소', 'Action Words': '움직임', 'Simple Sentences': '문장' };
 
 /* ---------- 단계별 해금: 영어 레슨을 끝낼수록 갈 수 있는 곳이 늘어난다. 이미 하던 저장은 닫지 않는다 ---------- */
-const AREA_NEED = { village: 1, garden: 2, portal: 2, camp: 4, beach: 6, meadow: 8 }, AREA_NAME = { village: '🏘️ 마을', garden: '🥕 텃밭', portal: '🌀 점프 코스', camp: '⛺ 캠핑장', beach: '🏖️ 해변', meadow: '🌼 꽃언덕' };
+const AREA_NEED = { garden: 2, portal: 2, camp: 4, beach: 6, meadow: 8 }, AREA_NAME = { village: '🏘️ 마을', garden: '🥕 텃밭', portal: '🌀 점프 코스', camp: '⛺ 캠핑장', beach: '🏖️ 해변', meadow: '🌼 꽃언덕' };
 const areaProgress = () => engLessonsDone() + (engState().reviews || 0);   // 레슨을 끝내거나 단어를 복습할수록 새 지역이 열린다
 const areaOpen = k => !AREA_NEED[k] || !S.tut || S.tut.old || areaProgress() >= AREA_NEED[k];
 const areaLockMsg = k => `🔒 레슨이나 단어 복습을 ${AREA_NEED[k]}번 하면 ${AREA_NAME[k]}이(가) 열려요 (지금 ${areaProgress()}번)`;
@@ -9630,7 +9647,7 @@ function engLesson(stageIdx, unit, reviewList) {
       if (stars > prev) { coins = (stars - prev) * 10; S.coins += coins; e.units[unit.id] = { stars }; firstStars = !prev; }
     }
     const openBefore = Object.keys(AREA_NEED).filter(areaOpen);
-    if (!review && S.tut && S.tut.step === 'lesson') { S.tut.step = 'done'; S.tut.secs = Math.round((Date.now() - (S.tut.t0 || Date.now())) / 1000); S.coins += 50; coins += 50; qaState().firstSec = S.tut.secs; firstMission = true; }
+    if (!review && S.tut && S.tut.step === 'lesson') { S.tut.step = 'done'; clearTimeout(engInviteTimer); $('#engBar').classList.remove('nudge'); S.tut.secs = Math.round((Date.now() - (S.tut.t0 || Date.now())) / 1000); S.coins += 50; coins += 50; qaState().firstSec = S.tut.secs; firstMission = true; }
     const ups = engAddXP(gain);
     const petXP = Math.max(5, Math.round(gain / 2)), formBefore = formOf(P().level);
     change({ fun: 12, hunger: 6 }); addXP(petXP);
@@ -11078,7 +11095,9 @@ function start(hotData) {
       const p = P();
       say(idleLine(), 7000);
       // 영어가 이 게임의 중심: 켜면 영어 지도부터 보여 준다. 닫으면 바로 펫 놀이를 할 수 있다
-      if (p.hatched) setTimeout(() => { if (!scrim && !gameOn && !restOpen && !talking && !bathing) openEnglish(); }, 1500);
+      // 단, 첫 레슨 전(처음 5분 놀이 단계)에는 창을 띄우지 않고 영어 줄만 반짝이며, 조금 놀다 보면 펫이 권한다
+      if (p.hatched && engInvitePending()) { $('#engBar').classList.add('nudge'); engInviteLater(); }
+      else if (p.hatched) setTimeout(() => { if (!scrim && !gameOn && !restOpen && !talking && !bathing) openEnglish(); }, 1500);
     }
     showRestoreNote();
   } catch (err) { bootFail(err); return; }
