@@ -104,6 +104,8 @@ test('음악: 놀이 곡 4개는 화려한 클래식 편곡이고, 클래식 악
   assert.ok(orch.includes('SND_INST.horn') && orch.includes('sndStrings') && orch.includes('sndNoise') && orch.includes("type: 'sawtooth'"), '현악·호른·콘트라베이스·심벌즈');
   assert.ok(orch.includes('if (!lite)'), '저사양 기기는 호른을 뺀다');
   assert.ok(html.includes('if (tune.timp || tune.orch) {'));
+  // 더 웅장하게: 뒷부분에 합창·트롬본·큰북·첼로, 앞부분은 작게 시작해 커진다
+  for (const k of ['function sndChoir(', "fl.type = 'bandpass'", 'const big = partB ? 1.25 : .8;', '// 트롬본', '// 합창', '// 큰북', '// 첼로']) assert.ok(html.includes(k), k);
 });
 test('게임에서 부르는 효과음이 모두 만들어져 있다', () => {
   const fx = html.slice(html.indexOf('const SND_FX = {'), html.indexOf('const SND_VOL'));

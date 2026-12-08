@@ -1409,12 +1409,13 @@ function sndBus(ctx) {
   for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
   return { ctx, comp, music, fx, revIn, noise };
 }
-function sndTone(b, { type = 'sine', f, f2 = 0, t, d, vol = .2, a = .008, to, rev = 0, lp = 0, det = 0 }) {
+function sndTone(b, { type = 'sine', f, f2 = 0, t, d, vol = .2, a = .008, to, rev = 0, lp = 0, det = 0, bp = 0 }) {
   const ctx = b.ctx, o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); if (det) o.detune.value = det;
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + d);
   let out = o;
   if (lp) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); out = fl; }
+  if (bp) { const fl = ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = bp; fl.Q.value = 2.2; out.connect(fl); out = fl; }
   out.connect(g); g.connect(to || b.fx);
   if (rev) { const sd = ctx.createGain(); sd.gain.value = rev; g.connect(sd); sd.connect(b.revIn); }
   o.start(t); o.stop(t + d + .03);
@@ -1448,6 +1449,8 @@ const SND_INST = {
 };
 // 현악 합주: 톱니파 두 개를 살짝 어긋나게 겹쳐 오케스트라 현처럼
 function sndStrings(b, ms, t, d, v, to) { for (const m of ms) for (const det of [-8, 7]) sndTone(b, { type: 'sawtooth', f: sndFreq(m), t, d, vol: v / 2, a: Math.min(.25, d / 4), to, rev: .45, lp: 1700, det }); }
+// 합창 '아—': 모음 울림(약 750·1150Hz) 두 갈래로 거른 톱니파를 겹친다
+function sndChoir(b, ms, t, d, v, to) { for (const m of ms) for (const [det, bp] of [[-9, 750], [8, 1150]]) sndTone(b, { type: 'sawtooth', f: sndFreq(m), t, d, vol: v, a: Math.min(.4, d / 3), to, rev: .6, det, bp }); }
 function sndPad(b, ms, t, d, v, to) { for (const m of ms) for (const det of [-6, 6]) sndTone(b, { type: 'triangle', f: sndFreq(m), t, d, vol: v / 2, a: Math.min(.5, d / 3), to, rev: .4, lp: 1300, det }); }
 // 효과음: 아이가 놀라지 않도록 부드럽게. 틀렸을 때도 거슬리는 소리를 내지 않는다
 const SND_FX = {
@@ -6991,6 +6994,7 @@ function musicStep(b, tune, step, t, dur, human = true, lite = MUSIC_LITE) {
     SND_INST[tune.lead](b, base + m, at, dur * len * (LEGATO.has(tune.lead) ? .95 : .7), vel(.22 * accent), out);
     if (tune.sparkle) SND_INST.bell(b, base + m + 12, at, dur * .6, vel(.05 * accent), out);   // 실로폰을 겹쳐 또렷하게
     if (partB && !lite) { const h = musicThird(tune, m); if (h !== null) SND_INST[tune.orch ? 'oboe' : tune.lead](b, base + h, at + .004, dur * len * (tune.orch ? .9 : .6), vel(.1), out); }
+    if (tune.orch && partB && !lite) SND_INST.violin(b, base + m - 12, at + .008, dur * len * .95, vel(.1), out);   // 첼로
     if (tune.orch && partB && !lite && base + m + 12 <= 96) SND_INST.flute(b, base + m + 12, at + .006, dur * len * .9, vel(.075), out);
   }
   const arpUp = [0, 1, 2, 1], tr = i => triad[i];
@@ -7006,11 +7010,17 @@ function musicStep(b, tune, step, t, dur, human = true, lite = MUSIC_LITE) {
   else if (tune.comp === 'strum' && s8 % 2 === 1) triad.forEach((x, i) => SND_INST.pluck(b, base + x - 12, at + i * .01, dur * .7, vel(.055), out));
   // 오케스트라: 현악 합주·호른이 화음을 길게 받치고, 콘트라베이스가 바닥을 깔며, 큰 대목마다 심벌즈가 울린다
   if (tune.orch) {
+    const big = partB ? 1.25 : .8;
     if (inChord === 0) {
-      if (tune.comp !== 'strings') sndStrings(b, triad.map(x => base + x), t, dur * span * 1.05, vel(lite ? .022 : .032), out);
+      sndStrings(b, [...triad.map(x => base + x), base + root + 12], t, dur * span * 1.05, vel((lite ? .02 : .03) * big), out);
+      if (partB && !lite) {
+        for (const x of [root, triad[1], triad[2]]) SND_INST.brass(b, base + x - 12, at, dur * span * .8, vel(.045), out);   // 트롬본
+        sndChoir(b, triad.map(x => base + x), t, dur * span * 1.05, vel(.022), out);   // 합창
+      }
       if (!lite) for (const x of [triad[1], triad[2]]) SND_INST.horn(b, base + x - 12, t, dur * span * .95, vel(.045), out);
       sndTone(b, { type: 'sawtooth', f: sndFreq(base + root - 24 - (root > 6 ? 12 : 0)), t, d: dur * span * .95, vol: vel(.075), a: .05, to: out, lp: 360, rev: .3 });
     }
+    if (partB && s8 === 0) sndTone(b, { f: 75, f2: 42, t: at, d: .8, vol: vel(.3), a: .004, to: out, lp: 220, rev: .45 });   // 큰북
     if ((barIn === 0 || barIn === 8) && s8 === 0) sndNoise(b, { t: at, d: 1.8, vol: vel(.07), hp: 4500, to: out });   // 쨍
     if (endOf && s8 >= 4 && !lite) sndNoise(b, { t: at, d: dur * 1.2, vol: vel(.012 + (s8 - 4) * .008), hp: 6000, to: out });   // 스르르 커지는 심벌 롤
   }
@@ -7022,7 +7032,7 @@ function musicStep(b, tune, step, t, dur, human = true, lite = MUSIC_LITE) {
   // 팀파니: 마디 첫 박에 둥, 네 마디 끝에는 두르르 굴리기
   if (tune.timp || tune.orch) {
     const tf = sndFreq(base + root - 24 + (root > 6 ? -12 : 0));
-    if (s8 === 0) sndTone(b, { f: tf * 1.02, f2: tf, t: at, d: .55, vol: vel(.26), a: .004, to: out, lp: 500, rev: .2 });
+    if (s8 === 0 || (tune.orch && partB && s8 === 4)) sndTone(b, { f: tf * 1.02, f2: tf, t: at, d: .6, vol: vel(tune.orch && partB ? .32 : .26), a: .004, to: out, lp: 500, rev: .2 });
     if (endOf && s8 >= 4 && !lite) for (let k = 0; k < 2; k++) sndTone(b, { f: tf, t: at + k * dur / 2, d: .2, vol: vel(.08 + s8 * .012), a: .003, to: out, lp: 450 });
   }
   // 드럼: 쿵 짝, 찰랑. 큰 소리가 나지 않게 낮춘다
