@@ -6955,19 +6955,19 @@ function openPhoto(i) {
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const MUSIC_TUNES = {
   // 클래식 편곡(저작권이 끝난 곡을 이 게임용으로 직접 옮겨 적음). half: 한 마디에 코드 둘
-  house: { name: '🏠 우리 집 · 파헬벨 캐논', bpm: 100, tonic: 62, half: true, lead: 'violin', comp: 'harp', bass: 'pedal', perc: 0, orch: true, sparkle: true, level: .7, scale: MAJOR,
+  house: { name: '🏠 우리 집 · 파헬벨 캐논', bpm: 100, tonic: 62, half: true, lead: 'violin', comp: 'harp', bass: 'pedal', perc: 0, orch: true, sparkle: true, level: .9, scale: MAJOR,
     chords: [[0, 'M'], [7, 'M'], [9, 'm'], [4, 'm'], [5, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [9, 'm'], [4, 'm'], [5, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [9, 'm'], [4, 'm'], [5, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [9, 'm'], [4, 'm'], [5, 'M'], [0, 'M'], [5, 'M'], [7, 'M']],
     mel: [16, null, null, null, 14, null, null, null, 12, null, null, null, 11, null, null, null, 9, null, null, null, 7, null, null, null, 9, null, null, null, 11, null, null, null, 12, null, 16, null, 19, null, 17, null, 16, null, 12, null, 16, null, 14, null, 12, null, 9, null, 12, null, 7, null, 5, null, 9, null, 7, null, 5, null, 24, null, 26, 24, 23, null, 24, 23, 21, null, 23, 21, 19, null, 21, 19, 17, null, 19, 17, 16, null, 17, 16, 17, null, 19, 17, 14, null, 16, 14, 16, 14, 12, 14, 14, 12, 11, 12, 12, 11, 9, 11, 11, 9, 7, 9, 9, 11, 12, 14, 16, 14, 16, 19, 17, 19, 21, 19, 19, null, 14, 11] },
-  village: { name: '🏘️ 말랑 마을 · 모차르트 반짝반짝 변주곡', bpm: 112, tonic: 60, half: true, lead: 'piano', comp: 'alberti', compInst: 'piano', bass: 'pedal', perc: 0, orch: true, sparkle: true, level: .74, scale: MAJOR,
+  village: { name: '🏘️ 말랑 마을 · 모차르트 반짝반짝 변주곡', bpm: 112, tonic: 60, half: true, lead: 'piano', comp: 'alberti', compInst: 'piano', bass: 'pedal', perc: 0, orch: true, sparkle: true, level: .9, scale: MAJOR,
     chords: [[0, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [0, 'M'], [2, 'm'], [0, 'M'], [7, 'M'], [0, 'M'], [2, 'm'], [0, 'M'], [7, 'M'], [0, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [0, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [0, 'M']],
     mel: [0, null, 0, null, 7, null, 7, null, 9, null, 9, null, 7, null, null, null, 5, null, 5, null, 4, null, 4, null, 2, null, 2, null, 0, null, null, null, 7, null, 7, null, 5, null, 5, null, 4, null, 4, null, 2, null, null, null, 7, null, 7, null, 5, null, 5, null, 4, null, 4, null, 2, null, null, null, 0, null, 0, null, 7, null, 7, null, 9, null, 9, null, 7, null, null, null, 5, null, 5, null, 4, null, 4, null, 2, null, 2, null, 0, null, null, null, 12, 14, 12, 11, 19, 21, 19, 17, 21, 19, 21, 24, 19, 17, 16, 14, 17, 19, 17, 16, 16, 14, 16, 12, 14, 16, 14, 11, 12, null, null, null] },
-  obby: { name: '🌀 점프 코스 · 비발디 봄', bpm: 150, tonic: 64, lead: 'violin', comp: 'alberti', compInst: 'harpsi', bass: 'walk', perc: 0, orch: true, timp: true, sparkle: true, level: .62, scale: MAJOR,
+  obby: { name: '🌀 점프 코스 · 비발디 봄', bpm: 150, tonic: 64, lead: 'violin', comp: 'alberti', compInst: 'harpsi', bass: 'walk', perc: 0, orch: true, timp: true, sparkle: true, level: .82, scale: MAJOR,
     chords: [[0, 'M'], [0, 'M'], [0, 'M'], [0, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [0, 'M']],
     mel: [4, null, 4, null, 4, null, 2, 0, 7, null, null, null, null, null, 7, 5, 4, null, 4, null, 4, null, 2, 0, 7, null, null, null, null, null, 7, 5, 4, null, 5, null, 7, null, 5, null, 2, null, -1, null, -5, null, null, null, 4, null, 5, null, 7, null, 5, null, 2, null, -1, null, 2, null, null, null, 12, 14, 12, 14, 12, 14, 12, 11, 9, 11, 9, 11, 9, 11, 9, 7, 11, 12, 11, 12, 11, 12, 11, 9, 12, null, 16, null, 19, null, null, null, 17, 16, 14, 12, 12, 11, 9, 7, 7, 9, 11, 12, 16, 14, 12, 11, 14, null, 11, null, 7, null, 11, null, 12, null, null, null, null, null, null, null] },
   learn: { name: '📚 영어 공부', bpm: 88, tonic: 67, lead: 'mallet', comp: 'pad', bass: 'soft', perc: 0, sparkle: false, level: .5, scale: MAJOR,
     chords: [[0, 'M'], [5, 'M'], [9, 'm'], [7, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M']],
     mel: [12, null, null, 9, 7, null, 9, null, 9, null, null, 12, 9, null, 5, null, 12, null, null, 16, 12, null, 9, null, 11, null, 14, null, 7, null, null, null, 12, null, 16, null, 19, null, 16, null, 17, null, null, 16, 12, null, 9, null, 14, null, 11, null, 7, null, null, null, 12, null, null, null, 7, null, null, null] },
-  game: { name: '🎮 영어 게임 · 베토벤 환희의 송가', bpm: 120, tonic: 62, half: true, lead: 'brass', comp: 'strings', bass: 'walk', perc: 0, orch: true, timp: true, sparkle: true, level: .66, scale: MAJOR,
+  game: { name: '🎮 영어 게임 · 베토벤 환희의 송가', bpm: 120, tonic: 62, half: true, lead: 'brass', comp: 'strings', bass: 'walk', perc: 0, orch: true, timp: true, sparkle: true, level: .88, scale: MAJOR,
     chords: [[0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M'], [7, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [9, 'm'], [0, 'M'], [7, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M'], [7, 'M'], [7, 'M'], [0, 'M']],
     mel: [16, null, 16, null, 17, null, 19, null, 19, null, 17, null, 16, null, 14, null, 12, null, 12, null, 14, null, 16, null, 16, null, null, 14, 14, null, null, null, 16, null, 16, null, 17, null, 19, null, 19, null, 17, null, 16, null, 14, null, 12, null, 12, null, 14, null, 16, null, 14, null, null, 12, 12, null, null, null, 14, null, 14, null, 16, null, 12, null, 14, null, 16, 17, 16, null, 12, null, 14, null, 16, 17, 16, null, 14, null, 12, null, 14, null, 7, null, null, null, 16, null, 16, null, 17, null, 19, null, 19, null, 17, null, 16, null, 14, null, 12, null, 12, null, 14, null, 16, null, 14, null, null, 12, 12, null, null, null] },
   sleep: { name: '🌙 잠자는 시간', bpm: 56, tonic: 60, lead: 'soft', comp: 'pad', bass: 'none', perc: 0, sparkle: false, noLift: true, level: .4, scale: MAJOR,
@@ -7010,18 +7010,18 @@ function musicStep(b, tune, step, t, dur, human = true, lite = MUSIC_LITE) {
   else if (tune.comp === 'strum' && s8 % 2 === 1) triad.forEach((x, i) => SND_INST.pluck(b, base + x - 12, at + i * .01, dur * .7, vel(.055), out));
   // 오케스트라: 현악 합주·호른이 화음을 길게 받치고, 콘트라베이스가 바닥을 깔며, 큰 대목마다 심벌즈가 울린다
   if (tune.orch) {
-    const big = partB ? 1.25 : .8;
+    const big = partB ? 1.5 : 1;
     if (inChord === 0) {
       sndStrings(b, [...triad.map(x => base + x), base + root + 12], t, dur * span * 1.05, vel((lite ? .02 : .03) * big), out);
       if (partB && !lite) {
-        for (const x of [root, triad[1], triad[2]]) SND_INST.brass(b, base + x - 12, at, dur * span * .8, vel(.045), out);   // 트롬본
-        sndChoir(b, triad.map(x => base + x), t, dur * span * 1.05, vel(.022), out);   // 합창
+        for (const x of [root, triad[1], triad[2]]) SND_INST.brass(b, base + x - 12, at, dur * span * .8, vel(.06), out);   // 트롬본
+        sndChoir(b, triad.map(x => base + x), t, dur * span * 1.05, vel(.032), out);   // 합창
       }
       if (!lite) for (const x of [triad[1], triad[2]]) SND_INST.horn(b, base + x - 12, t, dur * span * .95, vel(.045), out);
       sndTone(b, { type: 'sawtooth', f: sndFreq(base + root - 24 - (root > 6 ? 12 : 0)), t, d: dur * span * .95, vol: vel(.075), a: .05, to: out, lp: 360, rev: .3 });
     }
-    if (partB && s8 === 0) sndTone(b, { f: 75, f2: 42, t: at, d: .8, vol: vel(.3), a: .004, to: out, lp: 220, rev: .45 });   // 큰북
-    if ((barIn === 0 || barIn === 8) && s8 === 0) sndNoise(b, { t: at, d: 1.8, vol: vel(.07), hp: 4500, to: out });   // 쨍
+    if (partB && s8 === 0) sndTone(b, { f: 75, f2: 42, t: at, d: .9, vol: vel(.38), a: .004, to: out, lp: 220, rev: .5 });   // 큰북
+    if ((barIn === 0 || barIn === 8) && s8 === 0) sndNoise(b, { t: at, d: 2, vol: vel(.09), hp: 4500, to: out });   // 쨍
     if (endOf && s8 >= 4 && !lite) sndNoise(b, { t: at, d: dur * 1.2, vol: vel(.012 + (s8 - 4) * .008), hp: 6000, to: out });   // 스르르 커지는 심벌 롤
   }
   // 통통 튀는 베이스
@@ -7051,6 +7051,7 @@ function musicStep(b, tune, step, t, dur, human = true, lite = MUSIC_LITE) {
     if (tune.perc >= 1 && !lite) sndTone(b, { f: 240 - idx * 12, f2: 100, t: at, d: .09, vol: vel(.14), a: .003, to: out });
   }
 }
+const ORCH_BOOST = 1.25;   // 오케스트라 곡은 전체 음량을 한 단계 더 크게 (압축기가 찢어지는 소리를 막는다)
 const Music = (() => {
   let timer = 0, step = 0, next = 0, tuneKey = '', started = false, nextChirp = 0, forced = null;
   const off = () => !S || S.music === false || document.hidden || restOpen || $('#home').hidden;
@@ -7070,7 +7071,7 @@ const Music = (() => {
     if (off()) { sndB.music.gain.setTargetAtTime(.0001, AC.currentTime, .08); next = 0; return; }
     const key = scene(), tune = MUSIC_TUNES[key], dur = 60 / tune.bpm / 2;
     if (key !== tuneKey) { tuneKey = key; step = 0; next = AC.currentTime + .35; sndB.music.gain.setValueAtTime(.0001, AC.currentTime); }
-    sndB.music.gain.setTargetAtTime(MUSIC_GAIN * vol * (speaking() ? .22 : 1), AC.currentTime, speaking() ? .06 : .35);
+    sndB.music.gain.setTargetAtTime(MUSIC_GAIN * vol * (tune.orch ? ORCH_BOOST : 1) * (speaking() ? .22 : 1), AC.currentTime, speaking() ? .06 : .35);
     if (!next || next < AC.currentTime) next = AC.currentTime + .05;
     while (next < AC.currentTime + .3) { musicStep(sndB, tune, step, next, dur); step++; next += dur; }
     // 마을의 작은 새소리
