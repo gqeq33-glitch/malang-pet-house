@@ -576,3 +576,31 @@ test('점프 코스 손맛: 늦게·미리 눌러도 뛰고, 뛸 때 쭉·닿을
   assert.ok(/ob\.buf = ob\.coy = 0;[^\n]*st\.obSq = 0;/.test(html), '떨어져 돌아오면 미리 누른 점프를 지운다');
   assert.ok(html.includes("if (st.area === 'obby' && st.obSq) { sy *= 1 + st.obSq; sx *= 1 - st.obSq * .45; }"), '쭉·꾹 모양은 코스에서만');
 });
+test('오늘의 모험 길: 하루 4곳(돌보기·영어·마을·놀이) → 보물 상자, 한 번만 주고 날이 바뀌면 새 길', () => {
+  const vm = require('node:vm');
+  const a = html.indexOf('/* ---------- 오늘의 모험 길'), b = html.indexOf('function roadGo(k)');
+  const c = { toasts: [], coins: 0 };
+  vm.createContext(c);
+  vm.runInContext(`let day = 'D1'; const today = () => day; let S = { coins: 0 }; const P = () => ({ hatched: true }); let sprout = false; const sproutMode = () => sprout;
+    const addXP = () => {}; const sfx = () => {}; const confetti = () => {}; const World = { trick() {} }; const persist = () => {}; const renderHUD = () => {}; const toast = t => toasts.push(t);
+    ${html.slice(html.indexOf('function dayEngState()'), html.indexOf('\n', html.indexOf('function dayEngState()')))}
+    ${html.slice(a, b)}
+    this.api = { roadMark, roadCount, S: () => S, setDay: d => { day = d; }, setSprout: v => { sprout = v; }, de: () => dayEngState() };`, c);
+  const { api } = c;
+  api.setSprout(true); api.roadMark('care');
+  assert.equal(c.toasts.length, 0, '새싹 모드에서는 조용히 모은다');
+  api.setSprout(false); api.roadMark('out');
+  assert.equal(api.roadCount(), 2); assert.match(c.toasts.at(-1), /2\/4! 다음은 📚/);
+  api.roadMark('out'); assert.equal(c.toasts.length, 1, '같은 곳을 또 들러도 다시 알리지 않는다');
+  api.de().game = true; api.roadMark('play');
+  assert.equal(api.S().coins, 40, '4곳을 다 들르면 40코인'); assert.match(c.toasts.at(-1), /완주/);
+  api.roadMark('play'); api.de().lesson = true; api.roadMark('care');
+  assert.equal(api.S().coins, 40, '보물 상자는 하루 한 번');
+  api.setDay('D2'); assert.equal(api.roadCount(), 0, '다음 날 새 길');
+  // 저장 검사·연결
+  assert.ok(html.includes("['day', 'lesson', 'right', 'care', 'game', 'words', 'got', 'out', 'play', 'road', 'seen']"), '저장 검사가 새 칸을 허락한다');
+  assert.ok(html.includes("if (id === 'outside') roadMark('out'); else if (['play', 'score', 'friend', 'obby'].includes(id)) roadMark('play');"));
+  assert.ok(html.includes('const d = dayEngState(); roadAfter();'), '돌보기·영어는 오늘의 영어 확인에서 함께 센다');
+  assert.ok(html.includes('#home.sprout #roadBtn,'), '1장 동안은 숨긴다');
+  assert.ok(!/streak|연속/.test(html.slice(a, html.indexOf('function dayEngHTML'))), '연속 기록 압박이 없다');
+});
