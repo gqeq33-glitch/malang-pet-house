@@ -762,9 +762,13 @@ function dogArt(o) {
     back += ol('<path d="M52 102 Q48 66 70 60 Q92 60 94 80Z"/><path d="M148 102 Q152 66 130 60 Q108 60 106 80Z"/>', e)
       + `<path d="M58 78 Q62 64 74 66 Q70 74 62 84Z" fill="${o.earTip || e}"/><path d="M142 78 Q138 64 126 66 Q130 74 138 84Z" fill="${o.earTip || e}"/>`;
   }
+  // 정수리 털 몇 가닥 (리본·털 묶음·후드가 없을 때): 머리 윤곽 위로 살짝 보이게 머리 뒤에 그린다
+  if (!o.topTuft && !o.fluff && !o.hood && !o.cap && !o.bow) back += ol('<path d="M88 80 Q90 62 99 71 Q104 60 112 79Z"/>', f, 7);
   // 머리(몸)
   body += o.hood ? ol('<ellipse cx="100" cy="132" rx="48" ry="44"/>', o.face, 5) : ol('<ellipse cx="100" cy="126" rx="58" ry="53"/>', f);
   if (o.cap) body += `<path d="M44 122 Q40 72 100 70 Q160 72 156 122 Q150 104 132 102 Q114 100 106 86 L100 78 L94 86 Q86 100 68 102 Q50 104 44 122Z" fill="${o.cap}"/>`;   // 보더콜리: 머리 위·눈가 위쪽만 검정
+  if (!o.hood && !o.fluff) body += '<g fill="none" stroke="#000" stroke-opacity=".13" stroke-width="2.5" stroke-linecap="round"><path d="M50 114 q-5 4 -3 10"/><path d="M150 114 q5 4 3 10"/><path d="M54 142 q-4 3 -2 8"/><path d="M146 142 q4 3 2 8"/></g>';   // 털 결
+  body += `<ellipse cx="86" cy="${ey - 30}" rx="16" ry="7" fill="#FFFFFF" opacity=".28" transform="rotate(-18 86 ${ey - 30})"/>`;   // 이마의 부드러운 빛
   if (o.topTuft) body += ol('<circle cx="100" cy="74" r="12"/>', o.topTuft);
   if (o.blaze) body += `<path d="M94 ${o.hood ? 92 : 76} Q100 ${o.hood ? 86 : 68} 106 ${o.hood ? 92 : 76} L104 ${ey - 4} Q100 ${ey} 96 ${ey - 4}Z" fill="${o.blaze}"/>`;
   if (o.cheeks) body += `<ellipse cx="72" cy="${m + 6}" rx="22" ry="17" fill="${o.cheeks}"/><ellipse cx="128" cy="${m + 6}" rx="22" ry="17" fill="${o.cheeks}"/>`;
@@ -846,7 +850,7 @@ const SPECIES = {
     name: '콩떡이', kind: '시바견', color: '#F6C98B', bg: '#FFF4E2', fav: 'rice',
     hatTop: 72, eye: 122, mouth: 139,
     desc: '찹쌀떡 같은 흰 볼과 말린 꼬리가 자랑인 시바견이에요. 먹는 걸 세상에서 제일 좋아해요.',
-    draw() { return dogArt({ f: '#E8A25A', l: '#FFF3E2', ears: 'prick', earH: 34, cheeks: '#FFF3E2', chest: '#FFF3E2', tail2: 'curl', paw: '#FFF3E2', eye: 122, mouth: 139 }); }
+    draw() { return dogArt({ f: '#DC8240', l: '#FFF3E2', ears: 'prick', earH: 34, cheeks: '#FFF3E2', chest: '#FFF3E2', tail2: 'curl', paw: '#FFF3E2', eye: 122, mouth: 139 }); }
   },
   penguin: {
     name: '방울이', kind: '보더콜리', color: '#7FD8C6', bg: '#E6FBF6', fav: 'milk',
@@ -935,7 +939,7 @@ Object.assign(SPECIES, {
     name: '멍실이', kind: '웰시코기', color: '#E8B77E', bg: '#FFF7EA', fav: 'rice',
     hatTop: 56, eye: 112, mouth: 132,
     desc: '짧은 다리로 통통 뛰어다니는 웰시코기예요. 좋아하는 친구를 보면 동그란 엉덩이를 씰룩씰룩 흔들어요.',
-    draw() { return dogArt({ f: '#F2A65A', l: '#FFF4E6', ears: 'prick', earH: 44, blaze: '#FFF4E6', cheeks: '#FFF4E6', chest: '#FFF4E6', paw: '#FFF4E6', eye: 112, mouth: 132 }); }
+    draw() { return dogArt({ f: '#F5B565', l: '#FFF4E6', ears: 'prick', earH: 44, blaze: '#FFF4E6', cheeks: '#FFF4E6', chest: '#FFF4E6', paw: '#FFF4E6', eye: 112, mouth: 132 }); }
   },
   otter: {
     name: '퐁당이', kind: '닥스훈트', color: '#B98A62', bg: '#E8F7FB', fav: 'chestnut',
@@ -1740,8 +1744,8 @@ const World = (() => {
       torso: [.44, -.36, .26, .22, .42], hip: .38, legZ: [-.06, -.62], legX: .12, legW: .068, legFluff: false,
       ears: 'prick', earSize: [.21, .4], earPos: [.33, .34, -.04], earBase: .36, earFringe: true, top: 'none', tail: 'plume', tailPos: [.58, -.78], tailS: .8 },
     // 웰시코기: 긴 몸, 아주 짧은 다리, 큰 세모 귀, 이마 흰 줄, 동그란 엉덩이 꼬리 (멍실이)
-    corgi: { c: { body: '#F2A65A', R: .5, cy: .9, hat: 1.5, accent: '#7EC8F2', iris: '#3A2420', eye: { w: 1.06, h: 1.1, x: .23 } },
-      light: '#FFF4E6', fur: '#F6B470', paw: '#FFF4E6', nose: '#2A2026', muzzle: ['#FFF4E6', .14, .18, .14], blaze: '#FFF4E6', legC: '#FFF4E6',
+    corgi: { c: { body: '#F5B565', R: .5, cy: .9, hat: 1.5, accent: '#7EC8F2', iris: '#3A2420', eye: { w: 1.06, h: 1.1, x: .23 } },
+      light: '#FFF4E6', fur: '#F8C27A', paw: '#FFF4E6', nose: '#2A2026', muzzle: ['#FFF4E6', .14, .18, .14], blaze: '#FFF4E6', legC: '#FFF4E6',
       torso: [.4, -.48, .34, .26, .62], hip: .3, legZ: [-.1, -.88], legX: .17, legW: .1, legFluff: false,
       ears: 'prick', earSize: [.17, .3], earPos: [.3, .38, -.04], earBase: .3, top: 'none', tail: 'stub', tailPos: [.5, -1.08], tailS: 1 },
     // 닥스훈트: 가장 긴 몸, 아주 짧은 다리, 긴 주둥이, 넓적하게 늘어진 귀, 가는 꼬리 (퐁당이)
@@ -1750,8 +1754,8 @@ const World = (() => {
       torso: [.36, -.56, .28, .22, .74], hip: .26, legZ: [-.12, -1.0], legX: .14, legW: .085, legFluff: false,
       ears: 'flap', earSize: [.15, .36], earPos: [.42, .06, .0], earBase: .18, top: 'none', tail: 'whip', tailPos: [.42, -1.28], tailS: 1 },
     // 시바견: 황갈색 + 흰 볼, 가는 눈, 세모 귀, 등 위로 말린 꼬리 (콩떡이: 찹쌀떡 같은 흰 볼)
-    shiba: { c: { body: '#E8A25A', R: .5, cy: .96, hat: 1.5, accent: '#FF9EB0', iris: '#2E1E16', eye: { w: .96, h: .94, x: .23 } },
-      light: '#FFF3E2', fur: '#EFB06A', paw: '#FFF3E2', nose: '#2A2026', muzzle: ['#FFF3E2', .14, .2, .15], cheekW: '#FFF3E2',
+    shiba: { c: { body: '#DC8240', R: .5, cy: .96, hat: 1.5, accent: '#FF9EB0', iris: '#2E1E16', eye: { w: .96, h: .94, x: .23 } },
+      light: '#FFF3E2', fur: '#E69454', paw: '#FFF3E2', nose: '#2A2026', muzzle: ['#FFF3E2', .14, .2, .15], cheekW: '#FFF3E2',
       torso: [.46, -.42, .32, .28, .52], hip: .42, legZ: [-.08, -.78], legX: .15, legW: .09, legFluff: false,
       ears: 'prick', earSize: [.13, .22], earPos: [.27, .38, -.02], earBase: .2, top: 'none', tail: 'curlup', tailPos: [.72, -.86], tailS: 1 },
     // 보더콜리: 검정과 흰색, 이마 흰 줄, 끝이 접힌 귀, 흰 발, 깃털 꼬리 (방울이: 펭귄처럼 검정·흰색)
@@ -2744,13 +2748,16 @@ const World = (() => {
       }
       pt.legL = pt.legBL; pt.legR = pt.legBR; pt.footL = pt.legL; pt.footR = pt.legR; pt.footBase = hip;
       // 얼굴: 주둥이·코(윤기)·인중, 품종에 따라 진한 눈가·눈썹 점
-      const [mc, mz2, mw, mh] = D.muzzle, ex0 = (c.eye && c.eye.x) || .23, ey0 = cy - .01, ns = D.noseS || 1;
-      add(tintOn ? bc : mc, 0, cy - .2, zAt(0, cy - .2) - .2 + mz2, mw, mh, .16, body, 1.04);
-      for (const sd of [-1, 1]) add(tintOn ? bc : mc, sd * mw * .42, cy - .23, zAt(0, cy - .2) - .21 + mz2, mw * .6, mh * .78, .13, body, 0);   // 볼록한 주둥이 양쪽
-      const noseZ = zAt(0, cy - .13) - .055 + mz2;
-      add(D.nose || INK, 0, cy - .13, noseZ, .062 * ns, .045 * ns, .04 * ns, body, 0);
-      add('#FFFFFF', -.02 * ns, cy - .113, noseZ + .03 * ns, .017, .011, .007, body, 0);
-      { const ph = mesh(CYL, D.nose || INK, 0, cy - .175, noseZ - .012, .007, .055, .007, body, { cast: false }); ph.rotation.x = .25; }
+      const [mc, mz2, mw, mh] = D.muzzle, ex0 = (c.eye && c.eye.x) || .23, ey0 = cy - .035, ns = D.noseS || 1;   // 눈은 머리 가운데보다 살짝 아래(아기 얼굴 비율)
+      add(tintOn ? bc : mc, 0, cy - .22, zAt(0, cy - .22) - .2 + mz2, mw, mh, .16, body, 1.04);
+      for (const sd of [-1, 1]) add(tintOn ? bc : mc, sd * mw * .42, cy - .25, zAt(0, cy - .22) - .21 + mz2, mw * .6, mh * .78, .13, body, 0);   // 볼록한 주둥이 양쪽
+      const noseZ = zAt(0, cy - .15) - .055 + mz2;
+      add(D.nose || INK, 0, cy - .15, noseZ, .066 * ns, .047 * ns, .042 * ns, body, 0);   // 둥근 세모 코
+      add('#FFFFFF', -.022 * ns, cy - .132, noseZ + .032 * ns, .019, .012, .007, body, 0);
+      add('#FFFFFF', .02 * ns, cy - .16, noseZ + .03 * ns, .008, .006, .005, body, 0);   // 코의 작은 반짝임
+      { const ph = mesh(CYL, D.nose || INK, 0, cy - .195, noseZ - .012, .007, .05, .007, body, { cast: false }); ph.rotation.x = .25; }
+      if (!cloth) for (const [x, y, r] of [[-.07, -.02, .07], [.07, -.02, .07], [0, -.06, .075]]) add(lc, x, ty + tsy * .2 + y, tz + tsz * .74 + tsz * .38, r, r * 1.15, r * .8, body, 1.03);   // 가슴 털 뭉치
+      if (D.top === 'none') for (const [x, r] of [[-.05, .07], [.05, .07], [0, .08]]) add(fc, x, cy + R * .9, .02 + Math.abs(x) * -.3, r, r * 1.2, r, body, 1.03);   // 정수리 털 몇 가닥
       if (D.cap && !tintOn) add(D.cap, 0, cy + .22, -.04, R * 1.0, R * .7, R * .98, body, 1.04);   // 머리 위 검정 덮개(눈 앞은 흰 얼굴)
       if (D.blaze && !tintOn) add(D.blaze, 0, cy + .17, zAt(0, cy + .17) - .025, .07, .2, .05, body, 0);                    // 이마 흰 줄
       if (D.cheekW && !tintOn) for (const sd of [-1, 1]) add(D.cheekW, sd * .2, cy - .19, zAt(sd * .2, cy - .19) - .06, .17, .13, .1, body, 0);   // 흰 볼
@@ -3025,8 +3032,8 @@ const World = (() => {
     }
 
     // 얼굴: 기분마다 눈·입 모양을 바꿔 보여 준다
-    const eyeK = c.eye || {}, ew = eyeK.w || 1, eh = eyeK.h || 1;
-    const ey = sk === 'penguin' ? cy + .14 : cy - .01, ex = eyeK.x || .23, face = group(0, 0, 0, body);
+    const eyeK = c.eye || {}, ew = (eyeK.w || 1) * (dog ? 1.12 : 1), eh = (eyeK.h || 1) * (dog ? 1.12 : 1);   // 강아지는 눈을 조금 더 크게
+    const ey = sk === 'penguin' ? cy + .14 : dog ? cy - .035 : cy - .01, ex = eyeK.x || .23, face = group(0, 0, 0, body);
     const ink = toon('#3A2A38');
     pt.eyesOpen = group(0, 0, 0, face); pt.eyesHappy = group(0, 0, 0, face); pt.eyesSleep = group(0, 0, 0, face); pt.eyesLove = group(0, 0, 0, face);
     const arc = new T.TorusGeometry(.09, .024, 8, 16, Math.PI), mArc = new T.TorusGeometry(.045, .015, 8, 12, Math.PI);
@@ -4340,8 +4347,11 @@ const World = (() => {
       else rz = Math.sin(t * 1.6) * .03;
       ry = 0;
     } else {
-      if (walking && !rideKind) { y += Math.abs(Math.sin(cyc)) * .09; rz = Math.sin(cyc) * .035; const s = Math.cos(cyc * 2) * .05; sx = 1 + s; sy = 1 - s; }
-      else { const s = Math.sin(t * 2.4) * .02; sx = 1 - s; sy = 1 + s; }
+      if (walking && !rideKind) {
+        if (pet.quad) { y += Math.abs(Math.sin(cyc)) * .055; rx = Math.sin(cyc * 2) * .045; rz = Math.sin(cyc) * .02; const s = Math.cos(cyc * 2) * .035; sx = 1 + s; sy = 1 - s; }   // 강아지: 통통 튀며 앞뒤로 살짝 흔들리는 종종걸음
+        else { y += Math.abs(Math.sin(cyc)) * .09; rz = Math.sin(cyc) * .035; const s = Math.cos(cyc * 2) * .05; sx = 1 + s; sy = 1 - s; }
+      }
+      else { const s = Math.sin(t * 2.4) * .02; sx = 1 - s; sy = 1 + s; if (pet.quad && !st.trick) { const tilt = Math.max(0, Math.sin(t * .7)) ** 6; rz = Math.sin(t * .35) > 0 ? tilt * .14 : -tilt * .14; } }   // 강아지 대기: 가끔 고개를 갸웃
       if (p.asleep && st.at === 'bed') { rz = 1.4; y += .1; sy = 1 + Math.sin(t * 1.3) * .03; ry = 0; }
       if (st.at === 'bath') rz = Math.sin(t * 2) * .07;
       if (st.eatT > 0) rx = Math.max(0, Math.sin(t * 14)) * .25;
@@ -4372,8 +4382,8 @@ const World = (() => {
       else poseLimbs(pet, dt, { walk: walking, run: st.run || st.area === 'obby', cyc, t, air: inAir, act: st.trick, k: st.trickT, ride: rideKind, eat: st.eatT > 0 });
       if (pet.footL && !pet.mixer) { pet.footL.position.y = pet.footBase + (walking && !rideKind ? Math.max(0, Math.sin(cyc)) * .05 : 0); pet.footR.position.y = pet.footBase + (walking && !rideKind ? Math.max(0, -Math.sin(cyc)) * .05 : 0); }
       st.flick -= dt; const flick = st.flick > 0 ? Math.sin(st.flick * 40) * .25 : 0; if (st.flick < -rand(2, 6)) st.flick = .3;
-      if (pet.earL && !pet.mixer) { const sw = walking ? Math.sin(cyc) * .18 : Math.sin(t * 2.3) * .05; pet.earL.rotation.z = pet.earBase + sw + flick + wave; pet.earR.rotation.z = -pet.earBase - sw; }
-      if (pet.tail && !pet.mixer) pet.tail.rotation.y = Math.sin(t * (st.mood === 'happy' || st.mood === 'love' ? 9 : 4)) * .38;
+      if (pet.earL && !pet.mixer) { const sw = walking ? Math.sin(cyc) * (pet.quad ? .3 : .18) : Math.sin(t * 2.3) * .05; pet.earL.rotation.z = pet.earBase + sw + flick + wave; pet.earR.rotation.z = -pet.earBase - sw; }
+      if (pet.tail && !pet.mixer) { const happy = st.mood === 'happy' || st.mood === 'love'; pet.tail.rotation.y = Math.sin(t * (pet.quad ? (happy || walking ? 13 : 6) : happy ? 9 : 4)) * (pet.quad ? (happy ? .55 : .42) : .38); }   // 강아지: 기쁘거나 걸을 때 꼬리를 빠르게 살랑살랑
       if (pet.wingL) { const f = Math.sin(t * (walking ? 16 : 5)) * .35; pet.wingL.rotation.y = pet.wingBase + f; pet.wingR.rotation.y = -pet.wingBase - f; }
       if (pet.flL) { const f = walking ? Math.sin(cyc) * .5 : Math.sin(t * 2) * .1; pet.flL.rotation.z = -pet.flBase - f - wave * 1.6; pet.flR.rotation.z = pet.flBase - f; }
       if (pet.handL) { pet.handL.position.y = PET3.hamster.cy - .3 + wave * .2; }
