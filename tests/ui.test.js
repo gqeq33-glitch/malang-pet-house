@@ -604,3 +604,16 @@ test('오늘의 모험 길: 하루 4곳(돌보기·영어·마을·놀이) → �
   assert.ok(html.includes('#home.sprout #roadBtn,'), '1장 동안은 숨긴다');
   assert.ok(!/streak|연속/.test(html.slice(a, html.indexOf('function dayEngHTML'))), '연속 기록 압박이 없다');
 });
+
+test('강아지 시제품(?puppy=1): 평소에는 꺼져 있고, 저장 아이디는 그대로이며, 말티즈는 네 발 몸과 대각선 걸음을 쓴다', () => {
+  assert.ok(html.includes("const PUPPY_TEST = (() => { try { return new URLSearchParams(location.search).get('puppy') === '1'; } catch (e) { return false; } })();"), '주소에 ?puppy=1일 때만 켜짐');
+  assert.ok(html.includes("const DOG_OF = { bunny: 'maltese' };"), '시제품은 bunny 아이디의 겉모습만 바꾼다');
+  assert.ok(!/S\.puppy|puppyTest\s*:/.test(html), '시제품 스위치는 저장에 새 칸을 만들지 않는다');
+  assert.ok(html.includes('const dog = !nb && PUPPY_TEST && DOG_OF[spId] ? DOG3[DOG_OF[spId]] : null;'), 'buildPet은 스위치가 켜졌을 때만 강아지로');
+  for (const k of ['legFL', 'legFR', 'legBL', 'legBR']) assert.ok(html.includes("['" + k.slice(3) + "'"), '다리 ' + k);
+  assert.ok(html.includes("pt['leg' + k] = leg;"), '다리 4개를 pt에 연결');
+  assert.ok(html.includes('else if (dog) { pt.armL = pt.legFL; pt.armR = pt.legFR; pt.armZ = false; pt.quad = true; }'), '앞다리가 팔 자리(옆으로 벌리지 않음)');
+  assert.ok(html.includes('armA = quad ? legA :'), '네 발 걸음: 앞다리도 뒷다리만큼');
+  assert.ok(html.includes('if (quad && o.air)') && html.includes('if (quad && o.eat)'), '점프·먹기 자세');
+  assert.ok(html.includes("(spId === 'bunny' && !nb && !dog ? .22 : 0)") && html.includes("spId === 'bunny' && !cloth && !dog") && html.includes("form >= 2 && spId === 'bunny' && !dog"), '토끼 전용 보정은 강아지일 때 빠진다');
+});

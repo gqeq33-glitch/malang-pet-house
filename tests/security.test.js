@@ -935,3 +935,34 @@ test('공룡 저장 호환: 저장 검사·백업·친구 코드가 새 종을 �
   assert.ok(html.includes('return { SPECIES, HATS,'), '게임의 저장 목록은 SPECIES 전체');
   assert.ok(html.includes("if (!d || typeof d !== 'object' || !has(SPECIES, d.s)"), '친구 코드도 SPECIES 키로 검사');
 });
+
+// ---------- 강아지 교체 안전망 (PUPPY_WORLD_MIGRATION_PLAN M-1·M-2): 저장 아이디는 바꾸지 않고 겉모습만 바꾼다 ----------
+const PUPPY_SAFE_SPECIES = ['bear', 'bunny', 'dragon', 'fox', 'kitten', 'puppy', 'otter', 'hamster', 'penguin', 'squirrel', 'turtle', 'sheep', 'trex', 'tri', 'stego', 'anky'];
+test('강아지 교체 안전망: 펫 종 저장 아이디 16개와 주인공 아이디 5개가 그대로 있다', () => {
+  const order = html.split('\n').find(l => l.startsWith('const SPECIES_ORDER = '));
+  assert.ok(order, 'SPECIES_ORDER 줄');
+  assert.deepEqual(JSON.parse(order.slice(order.indexOf('['), order.lastIndexOf(']') + 1).replace(/'/g, '"')), PUPPY_SAFE_SPECIES, '종 아이디·순서를 바꾸면 옛 저장의 펫이 사라진다');
+  const blk = html.slice(html.indexOf('const SPECIES = {'), html.indexOf('const SPECIES_ORDER = '));
+  for (const sp of PUPPY_SAFE_SPECIES) assert.ok(blk.includes(`\n  ${sp}: {`), 'SPECIES에 ' + sp);
+  assert.ok(html.includes("const HERO_IDS = ['none', 'female-b', 'female-c', 'male-a', 'male-e'];"), '주인공 아이디');
+});
+test('강아지 교체 안전망: 16종 모두 옛 저장의 이름·레벨·모자·염색·옷이 그대로 읽히고 백업 왕복도 같다', () => {
+  const pcat = Object.assign({}, cat, { SPECIES: table(...PUPPY_SAFE_SPECIES) });
+  for (const sp of PUPPY_SAFE_SPECIES) {
+    const d = save({ pets: [pet({ sp, name: '내펫' + sp.length, level: 12, xp: 33, hat: 'ribbon', dye: 'pink', back: 'cape', top: 'stripe' }), pet({ sp: 'puppy', name: '둘째', level: 2 })], active: 1 });
+    for (const read of [x => saveGuard(x, pcat, { now: 5000 }), x => saveGuard(x, pcat, { repair: true, now: 5000 })]) {
+      const r = read(plain(d)); assert.equal(r.err, undefined, sp);
+      assert.equal(r.data.pets.length, 2, sp + ' 펫 수');
+      const q = r.data.pets[0];
+      assert.deepEqual([q.sp, q.name, q.level, q.xp, q.hat, q.dye, q.back, q.top], [sp, '내펫' + sp.length, 12, 33, 'ribbon', 'pink', 'cape', 'stripe'], sp);
+      const back = saveGuard(plain(r.data), pcat, { now: 5000 }); assert.equal(back.err, undefined, '백업 왕복 ' + sp);
+      assert.deepEqual(plain(back.data.pets), plain(r.data.pets), '백업 왕복 같음 ' + sp);
+    }
+  }
+});
+test('강아지 교체 안전망: 모르는 종 아이디는 기기 저장에서 펫을 빼 버린다 → 아이디 이름 바꾸기 금지의 근거', () => {
+  const r = saveGuard(save({ pets: [pet({ sp: 'maltese' }), pet()] }), cat, { repair: true, now: 5000 });
+  assert.equal(r.err, undefined);
+  assert.equal(r.data.pets.length, 1, '모르는 종(maltese)의 펫은 빠진다');
+  assert.ok(strict(save({ pets: [pet({ sp: 'maltese' })] })).err, '백업 복원은 거부');
+});
