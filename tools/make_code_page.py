@@ -68,6 +68,10 @@ FILES = [
     ("server/test/integration.test.js", "방 서버 통합 시험", "", None, False),
     ("docs/기능_구현현황.md", "기능 구현 현황", "코드에 이미 있는 기능과 문서에만 있는 기능을 나눈 대조표예요.", None, False),
     ("docs/글로벌_1단계_감사.md", "글로벌 품질 PHASE 1 감사", "그래픽·캐릭터·게임성·영어·보안 감사 보고서와 문제 목록이에요.", None, False),
+    ("docs/게임_세부_정리.md", "게임 세부 정리", "펫·마을·영어·놀이·기술 구조·남은 일을 한 문서로 정리했어요. 위 '게임 세부 정리' 칸과 같은 내용이에요.", None, False),
+    ("docs/AI_매니저.md", "AI 매니저 안내", "게임을 실제로 켜서 눌러 보고 보고서를 남기는 점검 도구 설명이에요. 실행: npm run manager", None, False),
+    ("tools/ai_manager/inspect.js", "AI 매니저 점검 코드", "", None, False),
+    ("tools/ai_manager/cdp.js", "AI 매니저 크롬 연결 코드", "", None, False),
     ("www/models/people/LICENSE-Kenney-CC0.txt", "주인공 모델 라이선스", "Kenney Mini Characters CC0 라이선스 원문이에요.", None, False),
 ]
 items = []
@@ -77,7 +81,15 @@ for path, title, desc, text, main in FILES:
     items.append({"path": path, "title": title, "desc": desc, "main": main, "lines": text.count("\n") + 1,
                   "kb": round(len(text.encode("utf-8")) / 1024), "b64": base64.b64encode(text.encode("utf-8")).decode("ascii")})
 
-PAGE = """<title>말랑 영어 펫하우스 코드</title>
+guide = (ROOT / "docs" / "게임_세부_정리.md").read_text(encoding="utf-8")
+NL = chr(10)
+parts = guide.split(NL + "## ")
+GUIDE = [{"t": x.split(NL, 1)[0].strip(), "b": ("## " + x).strip()} for x in parts[1:]]
+
+PAGE = """<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>말랑 영어 펫하우스 코드</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
@@ -116,6 +128,12 @@ button{font:inherit;cursor:pointer;color:inherit}
 .show:hover{color:var(--ink)}
 button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 textarea{width:100%;height:320px;resize:vertical;font-family:var(--mono);font-size:12px;line-height:1.5;color:var(--ink);background:var(--code-bg);border:0;border-radius:12px;box-shadow:0 0 0 1.5px var(--line) inset;padding:12px;white-space:pre;overflow:auto;box-sizing:border-box}
+.guide{background:var(--card);border-radius:20px;box-shadow:0 0 0 3px var(--accent) inset;padding:18px;display:flex;flex-direction:column;gap:10px}
+.guide h2{font-family:var(--display);font-weight:400;font-size:24px;margin:0}
+.gsec{border-top:2px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.gsec .row b{font-family:var(--display);font-weight:400;font-size:17px;flex:1;min-width:0}
+.gsec .copy{font-size:14px;padding:7px 12px}
+.gsec pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--body);font-size:14px;line-height:1.6;background:var(--code-bg);border-radius:12px;padding:10px 12px;box-shadow:0 0 0 1.5px var(--line) inset}
 .hint{margin:0;font-size:13px;color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translate(-50%,120px);background:var(--ink);color:var(--bg);font-family:var(--display);padding:10px 18px;border-radius:99px;transition:transform .3s;z-index:9}
 .toast.on{transform:translate(-50%,0)}
@@ -131,11 +149,14 @@ textarea{width:100%;height:320px;resize:vertical;font-family:var(--mono);font-si
     <a href="https://gqeq33-glitch.github.io/malang-pet-house/" target="_blank" rel="noopener">웹앱 바로가기</a>
   </div>
   <div id="allBox" style="margin-bottom:12px"><button class="copy" id="copyAll" style="width:100%;padding:14px;font-size:17px">📋 전체 코드 한 번에 복사</button><p class="hint" style="margin-top:6px">모든 파일을 파일 이름 표시와 함께 이어서 복사해요. 게임만 실행하려면 아래 index.html 하나만 복사하면 돼요.</p></div>
+  <section class="guide" id="guide"><h2>📖 게임 세부 정리</h2><p class="desc">게임 내용을 주제별로 나눠 정리했어요. 칸마다 따로 복사하거나, 아래 버튼으로 정리 전체를 한 번에 복사할 수 있어요.</p><button class="copy" id="copyGuide" style="width:100%;padding:12px;font-size:17px">📋 게임 세부 정리 전체 복사</button><div id="gsecs" style="display:flex;flex-direction:column;gap:10px"></div></section>
+  <h2 style="font-family:var(--display);font-weight:400;font-size:24px;margin:8px 0 0">🗂️ 파일별 코드</h2>
   <div id="files"></div>
   <p class="hint">아이콘·글꼴·3D 라이브러리 같은 그림과 바이너리 파일은 복사할 수 없어서 목록에 없어요. 전부 필요하면 위의 zip 받기를 눌러 주세요.</p>
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script id="data" type="application/json">__DATA__</script>
+<script id="guideData" type="application/json">__GUIDE__</script>
 <script>
 (() => {
   const files = JSON.parse(document.getElementById('data').textContent);
@@ -149,6 +170,26 @@ textarea{width:100%;height:320px;resize:vertical;font-family:var(--mono);font-si
     const fallback = () => { let a = document.getElementById('allArea'); if (!a) { a = document.createElement('textarea'); a.id = 'allArea'; a.readOnly = true; a.setAttribute('aria-label', '전체 코드'); document.getElementById('allBox').appendChild(a); } a.value = text; a.focus(); a.select(); toast('자동 복사가 막혀 있어요. 선택된 코드를 Ctrl+C로 복사해 주세요'); };
     try { navigator.clipboard.writeText(text).then(() => { b.textContent = '✓ 전체 복사됨'; toast(`파일 ${files.length}개를 복사했어요`); setTimeout(() => { b.textContent = '📋 전체 코드 한 번에 복사'; }, 2200); }, fallback); } catch (err) { fallback(); }
   });
+  const copyText = (text, b, label, msg) => {
+    const ok = () => { b.textContent = '✓ 복사됨'; b.classList.add('done'); toast(msg); setTimeout(() => { b.textContent = label; b.classList.remove('done'); }, 2200); };
+    const fallback = () => { const a = document.createElement('textarea'); a.value = text; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); let done = false; try { done = document.execCommand('copy'); } catch (err) {} a.remove(); done ? ok() : toast('자동 복사가 막혀 있어요. 글을 길게 눌러 직접 복사해 주세요'); };
+    try { navigator.clipboard.writeText(text).then(ok, fallback); } catch (err) { fallback(); }
+  };
+  const guide = JSON.parse(document.getElementById('guideData').textContent);
+  const gbox = document.getElementById('gsecs');
+  guide.forEach((g, i) => {
+    const el = document.createElement('div'); el.className = 'gsec';
+    const row = document.createElement('div'); row.className = 'row';
+    const t = document.createElement('b'); t.textContent = g.t;
+    const btn = document.createElement('button'); btn.className = 'copy'; btn.id = 'gcopy-' + i; btn.textContent = '📋 이 칸 복사';
+    const sh = document.createElement('button'); sh.className = 'show'; sh.textContent = '펼치기 ▾'; sh.setAttribute('aria-expanded', 'false');
+    row.append(t, sh, btn);
+    const pre = document.createElement('pre'); pre.textContent = g.b; pre.hidden = true;
+    sh.addEventListener('click', () => { pre.hidden = !pre.hidden; sh.textContent = pre.hidden ? '펼치기 ▾' : '접기 ▴'; sh.setAttribute('aria-expanded', String(!pre.hidden)); });
+    btn.addEventListener('click', () => copyText(g.b, btn, '📋 이 칸 복사', `'${g.t}' 복사했어요`));
+    el.append(row, pre); gbox.appendChild(el);
+  });
+  document.getElementById('copyGuide').addEventListener('click', e => copyText(guide.map(g => g.b).join(String.fromCharCode(10, 10)), e.currentTarget, '📋 게임 세부 정리 전체 복사', '게임 세부 정리 전체를 복사했어요'));
   files.forEach((f, i) => {
     const el = document.createElement('section');
     el.className = 'file' + (f.main ? ' main' : '');
@@ -179,5 +220,6 @@ textarea{width:100%;height:320px;resize:vertical;font-family:var(--mono);font-si
 """
 out = Path(sys.argv[1])
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(PAGE.replace("__DATA__", json.dumps(items, ensure_ascii=False)), encoding="utf-8")
+safe = lambda o: json.dumps(o, ensure_ascii=False).replace("</", "<" + chr(92) + "/")
+out.write_text(PAGE.replace("__GUIDE__", safe(GUIDE)).replace("__DATA__", safe(items)), encoding="utf-8", newline=NL)
 print(out, round(out.stat().st_size / 1024), "KB", len(items), "files")
