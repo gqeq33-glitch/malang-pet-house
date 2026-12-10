@@ -155,7 +155,7 @@ test('어른 영어는 직접 떠올려 쓰는 문제(받아쓰기, 한국어 �
 });
 test('펫은 부드러운 테두리와 재질을 쓴다', () => {
   // 기본은 동화풍 재질(petMat), 저사양·예전 그래픽은 부드러운 만화 재질(toonSoft)
-  assert.ok(html.includes("ink: petInk, mat: petMat(spId, color)") && html.includes(": toonSoft(c);") && html.includes('gradSoft = new T.DataTexture'));
+  assert.ok(html.includes("ink: petInk, mat: petMat(dog ? 'puppy' : spId, color)") && html.includes(": toonSoft(c);") && html.includes('gradSoft = new T.DataTexture'));
 });
 test('MALANG WORLD 2차: 새 표정과 동작, 정답·오답 반응, 영어 메뉴 7개', () => {
   for (const k of ["clap: 1.4", "think: 1.8", "curious: 1.3", "celebrate: 2", "case 'clap'", "case 'think'", "case 'celebrate'", "pt.mouthFlat", "pt.sparkle"]) assert.ok(html.includes(k), k);
@@ -183,7 +183,7 @@ test('새 광장 GLB와 게임 연결: 실패하면 예전 모습, 오프라인 
   const { size, json } = readGlb('malang_plaza.glb');
   assert.ok(json.nodes.some(n => n.name === 'PZ_fountain') && size < 5e5);
   assert.ok(html.includes('<script src="vendor/GLTFLoader.js"></script>') && fs.existsSync(path.join(__dirname, '..', 'www', 'vendor', 'GLTFLoader.js')));
-  assert.ok(html.includes("const nb = spId === 'bear' && !!glbBear && !S.gfxOld;"), '모델이 없으면 예전 곰');
+  assert.ok(html.includes("const nb = spId === 'bear' && !!glbBear && !S.gfxOld && !dogKey;"), '모델이 없으면 예전 곰');
   assert.ok(html.includes("console.warn('말랑 베어 모델을 불러오지 못해 예전 모습을 써요'"));
   assert.ok(html.includes('id="setGfx"'));
   const sw = fs.readFileSync(path.join(__dirname, '..', 'www', 'sw.js'), 'utf8');
@@ -379,7 +379,7 @@ test('곰 선생님: 2D·저사양 3D는 크림색, 기본 3D(GLB) 곰은 코드
 test('동화풍 펫 재질: 게임 안에서 만든 털 결, 저사양·예전 그래픽은 기존 만화 재질', () => {
   assert.match(html, /const petMat = \(spId, c\) => !LOW_GFX && !S\.gfxOld && PLUSH_SP\.has\(spId\)/);
   assert.match(html, /'#FFFFFF' \? plush\(c, SMOOTH_SP\.has\(spId\)\) : toonSoft\(c\);/);
-  assert.match(html, /ink: petInk, mat: petMat\(spId, color\) \}\);/);
+  assert.match(html, /ink: petInk, mat: petMat\(dog \? 'puppy' : spId, color\) \}\);/);   // 강아지 시제품은 털 재질(용 아이디라도 매끈하지 않게)
   assert.ok(html.includes("SMOOTH_SP = new Set(['dragon', 'turtle', 'penguin'"), '용·거북·펭귄(과 공룡)은 매끈한 재질');
   const plushList = html.slice(html.indexOf('const PLUSH_SP = new Set(['), html.indexOf('SMOOTH_SP = new Set'));
   for (const sp of order) assert.ok(plushList.includes(`'${sp}'`), sp + ' 재질 목록');
@@ -605,11 +605,19 @@ test('오늘의 모험 길: 하루 4곳(돌보기·영어·마을·놀이) → �
   assert.ok(!/streak|연속/.test(html.slice(a, html.indexOf('function dayEngHTML'))), '연속 기록 압박이 없다');
 });
 
-test('강아지 시제품(?puppy=1): 평소에는 꺼져 있고, 저장 아이디는 그대로이며, 말티즈는 네 발 몸과 대각선 걸음을 쓴다', () => {
+test('강아지 시제품(?puppy=1): 평소에는 꺼져 있고, 저장 아이디는 그대로이며, 5품종은 네 발 몸과 대각선 걸음을 쓴다', () => {
   assert.ok(html.includes("const PUPPY_TEST = (() => { try { return new URLSearchParams(location.search).get('puppy') === '1'; } catch (e) { return false; } })();"), '주소에 ?puppy=1일 때만 켜짐');
-  assert.ok(html.includes("const DOG_OF = { bunny: 'maltese' };"), '시제품은 bunny 아이디의 겉모습만 바꾼다');
+  assert.ok(html.includes("const DOG_OF = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua' };"), '시작 5종 아이디의 겉모습만 바꾼다');
   assert.ok(!/S\.puppy|puppyTest\s*:/.test(html), '시제품 스위치는 저장에 새 칸을 만들지 않는다');
-  assert.ok(html.includes('const dog = !nb && PUPPY_TEST && DOG_OF[spId] ? DOG3[DOG_OF[spId]] : null;'), 'buildPet은 스위치가 켜졌을 때만 강아지로');
+  assert.ok(html.includes('const dogKey = PUPPY_TEST && DOG_OF[spId];') && html.includes('const dog = dogKey ? DOG3[dogKey] : null;'), 'buildPet은 스위치가 켜졌을 때만 강아지로');
+  // 색만 바꾼 같은 모델이 아니다: 5품종의 귀·머리·꼬리·다리 값이 서로 다르다
+  const d3 = html.slice(html.indexOf('const DOG3 = {'), html.indexOf('// 공룡 꼬리'));
+  const val = (b, k) => (d3.split('\n    ' + b + ': {')[1] || '').split('\n    // ')[0].match(new RegExp(k + ": ('?[\\w.]+'?)"))?.[1];
+  const breeds = ['maltese', 'bichon', 'poodle', 'pomeranian', 'chihuahua'];
+  for (const b of breeds) assert.ok(d3.includes('\n    ' + b + ': {'), b);
+  const sig = breeds.map(b => ['ears', 'top', 'tail', 'hip'].map(k => val(b, k)).join('|'));
+  assert.equal(new Set(sig).size, 5, '귀·머리·꼬리·다리 조합이 품종마다 다름: ' + sig.join(' / '));
+  for (const b of breeds) { const n = ['ears', 'top', 'tail', 'hip'].filter(k => breeds.some(o => o !== b && val(o, k) !== val(b, k))).length; assert.ok(n >= 3, b + '는 다른 품종과 3가지 이상 다름'); }
   for (const k of ['legFL', 'legFR', 'legBL', 'legBR']) assert.ok(html.includes("['" + k.slice(3) + "'"), '다리 ' + k);
   assert.ok(html.includes("pt['leg' + k] = leg;"), '다리 4개를 pt에 연결');
   assert.ok(html.includes('else if (dog) { pt.armL = pt.legFL; pt.armR = pt.legFR; pt.armZ = false; pt.quad = true; }'), '앞다리가 팔 자리(옆으로 벌리지 않음)');
