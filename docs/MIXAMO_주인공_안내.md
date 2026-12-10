@@ -8,7 +8,7 @@
 모델 만드는 스크립트는 `tools/mixamo_heroes/make_heroes.py`입니다. 다시 만들려면 다음 명령을 실행합니다.
 
 ```bash
-C:/Users/gqeq3/Tools/blender-4.5.10-windows-x64/blender.exe -b -P tools/mixamo_heroes/make_heroes.py -- tools/mixamo_heroes/out
+blender -b -P tools/mixamo_heroes/make_heroes.py -- tools/mixamo_heroes/out
 ```
 
 | 파일 | 주인공 | 품종 | 특징 |
