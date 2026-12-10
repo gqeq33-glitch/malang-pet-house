@@ -348,7 +348,7 @@ test('캐릭터 다듬기: 얼굴을 가리는 장식이 없고, 말풍선·주�
   assert.match(html, /\$\{parts\.body\}\$\{plushShine\}\$\{dirt\}\$\{face\}/);
   for (const m of html.matchAll(/shine: \[(-?\d+), (-?\d+)\]/g)) assert.ok(Math.abs(+m[1]) <= 20 && Math.abs(+m[2]) <= 30, 'shine 이동이 너무 크다');
   // 3D 하이라이트: 다람쥐는 도토리 모자 아래
-  assert.match(html, /const \[hlx, hly\] = spId === 'squirrel' \? \[-\.32, \.06\] : \[-\.22, \.29\];/);
+  assert.match(html, /const \[hlx, hly\] = sk === 'squirrel' \? \[-\.32, \.06\] : \[-\.22, \.29\];/);
   // 말풍선은 종마다 머리 꼭대기(귀·모자 포함) 위에 뜬다
   assert.match(html, /pt\.top = c\.hat \+ \.15 \+ \.38/);
   assert.match(html, /screen\(pet\.isEgg \? 1\.5 : \(pet\.top \|\| 1\.75\)/);
@@ -606,8 +606,15 @@ test('오늘의 모험 길: 하루 4곳(돌보기·영어·마을·놀이) → �
 
 test('강아지 시제품(?puppy=1): 평소에는 꺼져 있고, 저장 아이디는 그대로이며, 5품종은 네 발 몸과 대각선 걸음을 쓴다', () => {
   assert.ok(html.includes("const PUPPY_ON = (() => { try { return new URLSearchParams(location.search).get('puppy') !== '0'; } catch (e) { return true; } })();"), '기본으로 켜짐, ?puppy=0은 비교용');
-  assert.ok(html.includes('const dogKey = !npc && PUPPY_ON && DOG_OF[spId];') && (html.match(/null, null, null, null, true\)/g) || []).length === 3, '마을 친구 3곳은 예전 동물');
-  assert.ok(html.includes("const DOG_OF = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua' };"), '시작 5종 아이디의 겉모습만 바꾼다');
+  assert.ok(html.includes("const dogKey = PUPPY_ON && (npc ? (typeof npc === 'string' && DOG3[npc] ? npc : '') : DOG_OF[spId]);") && (html.match(/null, null, null, null, f\.breed \|\| true\)/g) || []).length === 3, '마을 친구 3곳은 자기 품종');
+  // 마을 친구 8명은 서로 다른 품종이고, 모두 DOG3에 있다
+  const fb = [...html.matchAll(/\n  \w+:\s+\{ name: '[^']+', sp: '\w+', breed: '(\w+)'/g)].map(m => m[1]);
+  assert.equal(fb.length, 8, '친구 8명 품종'); assert.equal(new Set(fb).size, 8, '친구끼리 품종이 겹치지 않음');
+  const d3all = html.slice(html.indexOf('const DOG3 = {'), html.indexOf('// 공룡 꼬리'));
+  for (const b of fb) assert.ok(d3all.includes('\n    ' + b + ': {'), b + ' 품종 값');
+  const dogOf = html.split('\n').find(l => l.startsWith('const DOG_OF = '));
+  assert.ok(dogOf, 'DOG_OF');
+  for (const sp of order) assert.ok(new RegExp(`\\b${sp}: '\\w+'`).test(dogOf), sp + '도 강아지 품종이 있다');
   assert.ok(!/S\.puppy|puppyTest\s*:/.test(html), '시제품 스위치는 저장에 새 칸을 만들지 않는다');
   assert.ok(html.includes('const dog = dogKey ? DOG3[dogKey] : null;'), 'buildPet 강아지 분기');
   // 색만 바꾼 같은 모델이 아니다: 5품종의 귀·머리·꼬리·다리 값이 서로 다르다
