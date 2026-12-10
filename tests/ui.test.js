@@ -343,7 +343,6 @@ test('주인공: 모델·라이선스·캐시 목록이 있고, 쓰는 동작이
 test('캐릭터 다듬기: 얼굴을 가리는 장식이 없고, 말풍선·주인공이 펫을 덮지 않는다', () => {
   // 용 가방끈은 눈(124) 위를 지나지 않고 볼 아래 배로 둘러 맨다
   assert.ok(!html.includes('M70 106 L146 160'), '옛 가방끈(눈을 가로지름)이 남아 있다');
-  assert.ok(html.includes('<path d="M42 148 Q92 178 140 160" fill="none" stroke="#8A5530"'));
   // 2D 광택은 12종 공통, 장식과 겹치는 종만 shine 값으로 옮긴다
   assert.match(html, /const plushShine = \(sp\.shine \?/);
   assert.match(html, /\$\{parts\.body\}\$\{plushShine\}\$\{dirt\}\$\{face\}/);
@@ -369,7 +368,7 @@ test('게임 스크립트 전체에 문법 오류가 없다 (따옴표 하나만
 
 test('곰 선생님: 2D·저사양 3D는 크림색, 기본 3D(GLB) 곰은 코드로 안경을 쓴다', () => {
   const bear = html.slice(html.indexOf('  bear: {'), html.indexOf('  bunny: {'));
-  assert.ok(bear.includes("const f = '#FFDCB0';") && bear.includes('stroke="#4A7FD6"'), '2D: 크림색 + 파란 안경');
+  assert.ok(bear.includes("kind: '비숑 선생님'") && bear.includes('stroke="#4A7FD6"'), '2D: 비숑 선생님 + 파란 안경');
   assert.match(html, /bear: +\{ body: '#FFDCB0'/);
   assert.match(html, /const skull = n\('MB_skull'\);\n    if \(skull\) \{/);
   assert.match(html, /new T\.TorusGeometry\(r, r \* \.11, 8, 28\)/);
@@ -606,10 +605,11 @@ test('오늘의 모험 길: 하루 4곳(돌보기·영어·마을·놀이) → �
 });
 
 test('강아지 시제품(?puppy=1): 평소에는 꺼져 있고, 저장 아이디는 그대로이며, 5품종은 네 발 몸과 대각선 걸음을 쓴다', () => {
-  assert.ok(html.includes("const PUPPY_TEST = (() => { try { return new URLSearchParams(location.search).get('puppy') === '1'; } catch (e) { return false; } })();"), '주소에 ?puppy=1일 때만 켜짐');
+  assert.ok(html.includes("const PUPPY_ON = (() => { try { return new URLSearchParams(location.search).get('puppy') !== '0'; } catch (e) { return true; } })();"), '기본으로 켜짐, ?puppy=0은 비교용');
+  assert.ok(html.includes('const dogKey = !npc && PUPPY_ON && DOG_OF[spId];') && (html.match(/null, null, null, null, true\)/g) || []).length === 3, '마을 친구 3곳은 예전 동물');
   assert.ok(html.includes("const DOG_OF = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua' };"), '시작 5종 아이디의 겉모습만 바꾼다');
   assert.ok(!/S\.puppy|puppyTest\s*:/.test(html), '시제품 스위치는 저장에 새 칸을 만들지 않는다');
-  assert.ok(html.includes('const dogKey = PUPPY_TEST && DOG_OF[spId];') && html.includes('const dog = dogKey ? DOG3[dogKey] : null;'), 'buildPet은 스위치가 켜졌을 때만 강아지로');
+  assert.ok(html.includes('const dog = dogKey ? DOG3[dogKey] : null;'), 'buildPet 강아지 분기');
   // 색만 바꾼 같은 모델이 아니다: 5품종의 귀·머리·꼬리·다리 값이 서로 다르다
   const d3 = html.slice(html.indexOf('const DOG3 = {'), html.indexOf('// 공룡 꼬리'));
   const val = (b, k) => (d3.split('\n    ' + b + ': {')[1] || '').split('\n    // ')[0].match(new RegExp(k + ": ('?[\\w.]+'?)"))?.[1];

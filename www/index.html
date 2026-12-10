@@ -792,30 +792,38 @@ const SPECIES = {
     }
   },
   bear: {
-    name: '포근이', kind: '곰 선생님', color: '#F2BE85', bg: '#FFF1DC', fav: 'apple',
-    hatTop: 68, eye: 122, mouth: 145,
-    desc: '따뜻하고 믿음직한 영어 선생님이에요. 동그란 안경을 쓰고 차근차근 알려 줘요.',
+    name: '포근이', kind: '비숑 선생님', color: '#BFE3F5', bg: '#EEF8FF', fav: 'apple',
+    hatTop: 52, eye: 122, mouth: 145,
+    desc: '솜사탕처럼 동그란 머리털의 비숑 프리제 선생님이에요. 동그란 안경을 쓰고 영어를 차근차근 알려 줘요.',
     draw() {
-      // 3D 말랑 베어(GLB)와 같은 크림색 털·복숭아색 귀·배의 하트 + 곰 선생님의 동그란 파란 안경
-      const f = '#FFDCB0';
+      // 3D 비숑과 같은 모습: 솜사탕 머리털, 머리털에 섞인 둥근 귀, 진한 눈가, 큰 검은 코 + 선생님의 동그란 파란 안경
+      const f = '#FFFDF6';
       return {
-        back: ol('<circle cx="58" cy="76" r="20"/><circle cx="142" cy="76" r="20"/>', f) + '<circle cx="58" cy="77" r="10" fill="#F7B3A3"/><circle cx="142" cy="77" r="10" fill="#F7B3A3"/>',
-        body: ol('<ellipse cx="100" cy="128" rx="62" ry="55"/>', f) + '<ellipse cx="100" cy="142" rx="24" ry="18" fill="#FFF3E3"/>' + `<ellipse cx="100" cy="135" rx="7" ry="5" fill="${INK}"/>` + '<path d="M100 179 C86 170 84 158 93 156 C96.5 155 99 157.5 100 160 C101 157.5 103.5 155 107 156 C116 158 114 170 100 179Z" fill="#FFFFFF" opacity=".92"/>',
-        front: `<g fill="none" stroke="#4A7FD6" stroke-width="3.5"><circle cx="78" cy="122" r="16"/><circle cx="122" cy="122" r="16"/><path d="M94 120 Q100 116 106 120"/></g>` + ol('<ellipse cx="80" cy="181" rx="13" ry="7"/><ellipse cx="120" cy="181" rx="13" ry="7"/>', '#F2B79A', 6)
+        back: ol('<circle cx="100" cy="60" r="27"/><circle cx="68" cy="68" r="25"/><circle cx="132" cy="68" r="25"/><circle cx="46" cy="96" r="23"/><circle cx="154" cy="96" r="23"/><circle cx="40" cy="132" r="22"/><circle cx="160" cy="132" r="22"/>', f)
+          + '<g fill="none" stroke="#EFE4D2" stroke-width="2.5" stroke-linecap="round"><path d="M88 54 q6 -6 12 0"/><path d="M60 64 q5 -5 10 0"/><path d="M130 64 q5 -5 10 0"/><path d="M38 92 q5 -5 10 0"/><path d="M152 92 q5 -5 10 0"/></g>',
+        body: ol('<ellipse cx="100" cy="130" rx="58" ry="52"/>', f)
+          + '<g fill="#6B4E57" opacity=".26"><ellipse cx="78" cy="122" rx="16" ry="18"/><ellipse cx="122" cy="122" rx="16" ry="18"/></g>'
+          + '<ellipse cx="100" cy="143" rx="25" ry="18" fill="#FFFFFF"/>' + `<ellipse cx="100" cy="135" rx="8.5" ry="6.2" fill="${INK}"/>` + '<ellipse cx="97" cy="133" rx="2.4" ry="1.5" fill="#FFFFFF"/>',
+        front: `<g fill="none" stroke="#4A7FD6" stroke-width="3.5"><circle cx="78" cy="122" r="16"/><circle cx="122" cy="122" r="16"/><path d="M94 120 Q100 116 106 120"/></g>` + ol('<ellipse cx="80" cy="181" rx="13" ry="7"/><ellipse cx="120" cy="181" rx="13" ry="7"/>', f, 6)
+          + `<path d="M76 178 v5 M84 178 v5 M116 178 v5 M124 178 v5" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`
       };
     }
   },
   bunny: {
-    name: '몽글이', kind: '구름 토끼', color: '#A9DDF7', bg: '#EAF7FF', fav: 'cake',
-    hatTop: 64, eye: 122, mouth: 139,
-    desc: '구름 위에서 태어난 폭신폭신 토끼예요. 단어 책을 들고 다니며 새 단어를 같이 배워요.',
+    name: '몽글이', kind: '말티즈', color: '#FFD3E1', bg: '#FFF2F6', fav: 'cake',
+    hatTop: 58, eye: 122, mouth: 141,
+    desc: '바닥까지 늘어진 하얀 털과 분홍 리본이 자랑인 말티즈예요. 단어 책을 들고 다니며 새 단어를 같이 배워요.',
     draw() {
-      const f = '#F7FCFF';
-      const ears = '<ellipse cx="74" cy="58" rx="15" ry="36" transform="rotate(-14 74 58)"/><ellipse cx="126" cy="58" rx="15" ry="36" transform="rotate(14 126 58)"/>';
+      // 3D 말티즈와 같은 모습: 길게 늘어진 귀털, 정수리 털 묶음과 분홍 리본, 바닥까지 내려오는 흰 털
+      const f = '#FFFFFF';
       return {
-        back: ol(ears, f) + '<ellipse cx="74" cy="62" rx="7" ry="24" transform="rotate(-14 74 62)" fill="#FFC9DA"/><ellipse cx="126" cy="62" rx="7" ry="24" transform="rotate(14 126 62)" fill="#FFC9DA"/>',
-        body: ol('<ellipse cx="100" cy="128" rx="60" ry="52"/><circle cx="50" cy="140" r="22"/><circle cx="150" cy="140" r="22"/><circle cx="68" cy="98" r="24"/><circle cx="132" cy="98" r="24"/><circle cx="100" cy="86" r="26"/>', f),
-        front: ol('<rect x="82" y="152" width="36" height="24" rx="3"/>', '#BDA6F6', 4) + '<path d="M100 155 V173" stroke="#FFFFFF" stroke-width="3"/>' + ol('<ellipse cx="80" cy="180" rx="13" ry="7"/><ellipse cx="120" cy="180" rx="13" ry="7"/>', f, 6)
+        back: ol('<ellipse cx="50" cy="132" rx="20" ry="44" transform="rotate(8 50 132)"/><ellipse cx="150" cy="132" rx="20" ry="44" transform="rotate(-8 150 132)"/>', f)
+          + '<g fill="none" stroke="#EADDE1" stroke-width="2.5" stroke-linecap="round"><path d="M44 112 Q40 142 48 168"/><path d="M56 114 Q54 144 60 170"/><path d="M156 112 Q160 142 152 168"/><path d="M144 114 Q146 144 140 170"/></g>',
+        body: ol('<ellipse cx="100" cy="126" rx="56" ry="52"/><path d="M54 150 Q58 186 76 184 Q88 190 100 184 Q112 190 124 184 Q142 186 146 150Z"/><circle cx="100" cy="72" r="13"/>', f)
+          + '<g fill="none" stroke="#EADDE1" stroke-width="2.5" stroke-linecap="round"><path d="M80 166 v14"/><path d="M100 168 v12"/><path d="M120 166 v14"/></g>'
+          + '<ellipse cx="100" cy="140" rx="22" ry="15" fill="#FFF6F1"/>' + `<ellipse cx="100" cy="132" rx="7" ry="5" fill="${INK}"/>` + '<ellipse cx="97.5" cy="130.6" rx="2" ry="1.3" fill="#FFFFFF"/>',
+        front: ol('<path d="M100 64 L82 54 L84 76Z"/><path d="M100 64 L118 54 L116 76Z"/><circle cx="100" cy="65" r="5"/>', '#FF8FB1', 4)
+          + ol('<ellipse cx="82" cy="186" rx="11" ry="6"/><ellipse cx="118" cy="186" rx="11" ry="6"/>', f, 5)
       };
     }
   },
@@ -848,16 +856,21 @@ const SPECIES = {
     }
   },
   dragon: {
-    name: '꼬미', kind: '민트 아기용', color: '#80DDBB', bg: '#E8FBF3', fav: 'candy',
-    hatTop: 76, eye: 124, mouth: 141,
-    desc: '별똥별을 타고 내려온 민트색 아기 용이에요. 모험과 보물찾기를 정말 좋아해요.',
+    name: '꼬미', kind: '토이 푸들', color: '#E39B62', bg: '#FFF1E4', fav: 'candy',
+    hatTop: 58, eye: 124, mouth: 141,
+    desc: '민트색 작은 용 뿔을 단 곱슬곱슬 토이 푸들이에요. 모험과 보물찾기를 정말 좋아해요.',
     draw() {
+      // 3D 토이 푸들과 같은 모습: 캐러멜색 곱슬, 곱슬 귀 뭉치, 정수리 곱슬, 민트색 작은 용 뿔(꼬미의 표시)
+      const f = '#E39B62', d = '#D98F57', curl = '<g fill="none" stroke="#B9763F" stroke-width="2.5" stroke-linecap="round">';
       return {
-        back: ol('<path d="M48 112 Q14 78 20 116 Q8 128 32 136 Q28 148 50 146Z"/><path d="M152 112 Q186 78 180 116 Q192 128 168 136 Q172 148 150 146Z"/>', '#BDA6F6')
-          + ol('<path d="M146 164 Q176 170 178 146 Q186 154 184 164 Q178 186 144 178Z"/>', '#80DDBB')
-          + ol(star(180, 140, 10, 4.5), '#FFD95A', 5),
-        body: ol('<ellipse cx="100" cy="128" rx="62" ry="55"/>', '#80DDBB') + '<ellipse cx="100" cy="158" rx="36" ry="22" fill="#F2FFF9"/><g fill="#5FC7A2"><circle cx="66" cy="94" r="5"/><circle cx="134" cy="94" r="5"/><circle cx="76" cy="84" r="3"/><circle cx="124" cy="84" r="3"/></g>',
-        front: ol(star(100, 72, 15, 6.5), '#FFD95A', 5) + '<path d="M42 148 Q92 178 140 160" fill="none" stroke="#8A5530" stroke-width="5" stroke-linecap="round"/>' + ol('<rect x="134" y="150" width="28" height="24" rx="6"/>', '#C98F5A', 4) + ol('<ellipse cx="80" cy="181" rx="12" ry="7"/><ellipse cx="120" cy="181" rx="12" ry="7"/>', '#80DDBB', 6)
+        back: ol('<path d="M78 76 L70 50 L90 68Z"/><path d="M122 76 L130 50 L110 68Z"/>', '#80DDBB', 5)
+          + ol('<circle cx="46" cy="116" r="16"/><circle cx="42" cy="139" r="17"/><circle cx="48" cy="162" r="15"/><circle cx="154" cy="116" r="16"/><circle cx="158" cy="139" r="17"/><circle cx="152" cy="162" r="15"/>', d)
+          + curl + '<path d="M38 136 q4 -5 8 0"/><path d="M154 136 q4 -5 8 0"/><path d="M44 160 q4 -5 8 0"/><path d="M148 160 q4 -5 8 0"/></g>',
+        body: ol('<ellipse cx="100" cy="128" rx="56" ry="52"/><circle cx="80" cy="82" r="16"/><circle cx="100" cy="74" r="18"/><circle cx="120" cy="82" r="16"/>', f)
+          + curl + '<path d="M74 80 q5 -5 10 0"/><path d="M95 72 q5 -5 10 0"/><path d="M116 80 q5 -5 10 0"/><path d="M60 150 q4 -4 8 0"/><path d="M132 150 q4 -4 8 0"/></g>'
+          + '<ellipse cx="100" cy="142" rx="24" ry="17" fill="#F3C196"/>' + '<ellipse cx="100" cy="134" rx="7" ry="5.2" fill="#5A3424"/>' + '<ellipse cx="97.5" cy="132.4" rx="2" ry="1.3" fill="#FFFFFF"/>'
+          + '<g fill="#B06E3E"><ellipse cx="80" cy="102" rx="5" ry="3"/><ellipse cx="120" cy="102" rx="5" ry="3"/></g>',
+        front: ol('<ellipse cx="80" cy="181" rx="13" ry="7"/><ellipse cx="120" cy="181" rx="13" ry="7"/>', d, 6)
       };
     }
   },
@@ -881,16 +894,20 @@ const SPECIES = {
 };
 Object.assign(SPECIES, {
   fox: {
-    name: '노을이', kind: '노을 여우', color: '#FF9E5E', bg: '#FFF0E2', fav: 'cake',
-    hatTop: 66, eye: 124, mouth: 141, shine: [6, 18],
-    desc: '활발하고 장난기 많은 주황 여우예요. 헤드폰으로 영어를 듣고 따라 말하는 걸 좋아해요.',
+    name: '노을이', kind: '포메라니안', color: '#FF9E5E', bg: '#FFF0E2', fav: 'cake',
+    hatTop: 58, eye: 124, mouth: 141,
+    desc: '목 둘레 갈기가 풍성한 노을빛 포메라니안이에요. 영어 노래를 듣고 따라 부르는 걸 좋아해요.',
     draw() {
-      const f = '#FF9E5E';
+      // 3D 포메라니안과 같은 모습: 털 공 같은 갈기, 작은 세모 귀, 짧은 주둥이, 크림색 가슴 털
+      const f = '#FF9E5E', m = '#FFB57C', l = '#FFE2C2';
       return {
-        back: ol('<path d="M58 96 L52 42 L92 72Z"/><path d="M142 96 L148 42 L108 72Z"/>', f) + `<path d="M55 60 L52 42 L68 54Z" fill="${INK}"/><path d="M145 60 L148 42 L132 54Z" fill="${INK}"/>`
-          + ol('<path d="M142 168 Q190 170 186 122 Q182 98 166 104 Q172 134 140 146Z"/>', f) + '<path d="M186 122 Q182 98 166 104 Q171 116 169 126Z" fill="#FFF4E8"/>',
-        body: ol('<ellipse cx="100" cy="128" rx="62" ry="55"/>', f) + '<ellipse cx="100" cy="162" rx="36" ry="20" fill="#FFF4E8"/><ellipse cx="62" cy="142" rx="19" ry="13" fill="#FFF4E8"/><ellipse cx="138" cy="142" rx="19" ry="13" fill="#FFF4E8"/>',
-        front: '<path d="M42 112 Q100 42 158 112" fill="none" stroke="#35435A" stroke-width="10" stroke-linecap="round"/><path d="M42 112 Q100 42 158 112" fill="none" stroke="#80DDBB" stroke-width="5" stroke-linecap="round"/>' + ol('<ellipse cx="42" cy="124" rx="11" ry="16"/><ellipse cx="158" cy="124" rx="11" ry="16"/>', '#80DDBB', 4) + ol('<ellipse cx="80" cy="181" rx="12" ry="7"/><ellipse cx="120" cy="181" rx="12" ry="7"/>', '#8A5530', 6)
+        back: ol('<path d="M66 86 L70 48 L94 72Z"/><path d="M134 86 L130 48 L106 72Z"/>', f) + '<path d="M73 78 L74 58 L87 71Z" fill="#FFC4D0"/><path d="M127 78 L126 58 L113 71Z" fill="#FFC4D0"/>'
+          + ol('<circle cx="42" cy="118" r="24"/><circle cx="158" cy="118" r="24"/><circle cx="44" cy="150" r="24"/><circle cx="156" cy="150" r="24"/><circle cx="68" cy="172" r="24"/><circle cx="132" cy="172" r="24"/><circle cx="100" cy="178" r="24"/>', m),
+        body: ol('<ellipse cx="100" cy="124" rx="52" ry="48"/>', f)
+          + '<ellipse cx="100" cy="150" rx="32" ry="20" fill="#FFE2C2"/>' + '<ellipse cx="100" cy="139" rx="18" ry="13" fill="#FFE9D0"/>'
+          + '<g fill="none" stroke="#E8823F" stroke-width="2.5" stroke-linecap="round"><path d="M50 100 q6 -2 10 4"/><path d="M150 100 q-6 -2 -10 4"/></g>'
+          + `<ellipse cx="100" cy="132" rx="6.5" ry="4.8" fill="${INK}"/>` + '<ellipse cx="97.6" cy="130.6" rx="1.9" ry="1.2" fill="#FFFFFF"/>',
+        front: ol('<path d="M78 166 Q88 188 100 176 Q112 188 122 166Z"/>', l, 5) + ol('<ellipse cx="82" cy="184" rx="11" ry="6"/><ellipse cx="118" cy="184" rx="11" ry="6"/>', '#FFDCB8', 5)
       };
     }
   },
@@ -923,22 +940,20 @@ Object.assign(SPECIES, {
 });
 Object.assign(SPECIES, {
   kitten: {
-    name: '나비', kind: '치즈 고양이', color: '#FFC98A', bg: '#FFF4E6', fav: 'milk',
-    hatTop: 58, eye: 112, mouth: 128,
-    desc: '꼬리를 물음표처럼 세우고 다니는 아기 고양이예요. 기분이 좋으면 골골골 소리를 내요.',
+    name: '나비', kind: '장모 치와와', color: '#FFC98A', bg: '#FFF4E6', fav: 'milk',
+    hatTop: 56, eye: 118, mouth: 136,
+    desc: '몸보다 큰 머리와 커다란 귀가 자랑인 장모 치와와예요. 용감하지만 천둥소리는 조금 무서워해요.',
     draw() {
-      const f = '#FFD9A6', d = '#F7A65A';
+      // 3D 장모 치와와와 같은 모습: 아주 큰 세모 귀와 장식털, 사과 같은 큰 머리, 크림 바탕에 갈색 무늬
+      const f = '#FFE2B8', p = '#D69A62';
       return {
-        back: ol('<path d="M140 176 Q182 176 180 136 Q178 118 166 120 Q158 124 164 130 Q170 132 170 140 Q170 162 136 164Z"/>', d, 6)
-          + ol('<path d="M46 92 L44 34 Q46 28 52 32 L92 62Z"/><path d="M154 92 L156 34 Q154 28 148 32 L108 62Z"/>', f)
-          + '<path d="M54 76 L52 44 L78 62Z" fill="#FFB6C6"/><path d="M146 76 L148 44 L122 62Z" fill="#FFB6C6"/>'
-          + ol('<ellipse cx="100" cy="166" rx="34" ry="24"/>', f),
-        body: ol('<ellipse cx="100" cy="108" rx="66" ry="56"/>', f)
-          + `<g fill="${d}"><path d="M100 52 q-7 13 0 24 q7 -11 0 -24Z"/><path d="M78 56 q-5 10 3 19 q4 -10 -3 -19Z"/><path d="M122 56 q5 10 -3 19 q-4 -10 3 -19Z"/></g>`
-          + '<ellipse cx="100" cy="134" rx="26" ry="16" fill="#FFF6E9"/>'
-          + `<path d="M95 120 q5 5 10 0 q-5 6 -10 0Z" fill="#FF8FA3" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`
-          + `<g stroke="${INK}" stroke-width="2.4" stroke-linecap="round"><path d="M38 118 L18 112"/><path d="M38 128 L18 130"/><path d="M162 118 L182 112"/><path d="M162 128 L182 130"/></g>`,
-        front: ol('<ellipse cx="82" cy="186" rx="13" ry="8"/><ellipse cx="118" cy="186" rx="13" ry="8"/>', f, 6)
+        back: ol('<path d="M64 94 L34 24 L100 72Z"/><path d="M136 94 L166 24 L100 72Z"/>', f) + '<path d="M68 86 L46 40 L88 72Z" fill="#FFC4D0"/><path d="M132 86 L154 40 L112 72Z" fill="#FFC4D0"/>'
+          + ol('<ellipse cx="34" cy="50" rx="6" ry="11"/><ellipse cx="40" cy="70" rx="6" ry="11"/><ellipse cx="48" cy="88" rx="6" ry="10"/><ellipse cx="166" cy="50" rx="6" ry="11"/><ellipse cx="160" cy="70" rx="6" ry="11"/><ellipse cx="152" cy="88" rx="6" ry="10"/>', '#FFEACB', 4),
+        body: ol('<ellipse cx="100" cy="124" rx="62" ry="54"/>', f)
+          + `<path d="M118 80 Q152 82 158 118 Q140 106 122 102Z" fill="${p}"/>` + '<path d="M93 74 Q100 102 107 74Z" fill="#FFF3E0"/>'
+          + '<ellipse cx="100" cy="139" rx="20" ry="13" fill="#FFF3E0"/>' + `<ellipse cx="100" cy="131" rx="6.5" ry="4.8" fill="${INK}"/>` + '<ellipse cx="97.6" cy="129.6" rx="1.9" ry="1.2" fill="#FFFFFF"/>'
+          + `<g fill="${p}"><ellipse cx="76" cy="96" rx="5" ry="3"/><ellipse cx="124" cy="96" rx="5" ry="3"/></g>`,
+        front: ol('<ellipse cx="84" cy="183" rx="9" ry="6"/><ellipse cx="116" cy="183" rx="9" ry="6"/>', '#FFF1DE', 5)
       };
     }
   },
@@ -984,9 +999,9 @@ Object.assign(SPECIES, {
 });
 const SPECIES_ORDER = ['bear', 'bunny', 'dragon', 'fox', 'kitten', 'puppy', 'otter', 'hamster', 'penguin', 'squirrel', 'turtle', 'sheep', 'trex', 'tri', 'stego', 'anky'];
 const START_SPECIES = SPECIES_ORDER.slice(0, 5);   // 첫 화면은 5종. 나머지는 친구들 메뉴에서 데려오거나 놀다 보면 열린다
-// 강아지 시제품 (docs/PUPPY_WORLD_MIGRATION_PLAN.md 2단계): 주소 끝에 ?puppy=1을 붙였을 때만 켜진다.
-// 저장 아이디(bunny 등)는 그대로 두고 3D 겉모습만 네 발 강아지로 바꾼다. 평소 게임에는 영향이 없다
-const PUPPY_TEST = (() => { try { return new URLSearchParams(location.search).get('puppy') === '1'; } catch (e) { return false; } })();
+// 강아지 (docs/PUPPY_WORLD_MIGRATION_PLAN.md): 시작 5종 펫이 네 발 강아지로 나온다. 저장 아이디(bear·bunny 등)는 그대로이고 겉모습만 바뀐다.
+// 비교용으로 주소 끝에 ?puppy=0을 붙이면 예전 동물 3D로 볼 수 있다. 마을 친구는 아직 예전 동물 (품종을 따로 정한 뒤 바꾼다)
+const PUPPY_ON = (() => { try { return new URLSearchParams(location.search).get('puppy') !== '0'; } catch (e) { return true; } })();
 const DOG_OF = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua' };   // 시작 5종 → 우선 제작 5품종
 
 function eyesSVG(mood, y, big) {
@@ -2634,8 +2649,8 @@ const World = (() => {
     go(pt.armL, 'x', alx); go(pt.armR, 'x', arx);
     if (pt.armZ !== false) { go(pt.armL, 'z', alz); go(pt.armR, 'z', arz); }
   }
-  function buildPet(spId, hatId, form, tint, back, neck, top) {
-    const dogKey = PUPPY_TEST && DOG_OF[spId];   // 강아지 시제품(?puppy=1): 곰도 GLB 대신 강아지로
+  function buildPet(spId, hatId, form, tint, back, neck, top, npc) {
+    const dogKey = !npc && PUPPY_ON && DOG_OF[spId];   // 펫은 강아지로(곰도 GLB 대신 비숑), 마을 친구(npc)는 예전 동물
     const nb = spId === 'bear' && !!glbBear && !S.gfxOld && !dogKey;   // 새 말랑 베어(GLB)
     const dog = dogKey ? DOG3[dogKey] : null;
     const c = nb ? Object.assign({}, PET3.bear, { cy: 1.0, R: .55, hat: 1.6, twoBody: false }) : dog ? Object.assign({}, PET3[spId], dog.c) : PET3[spId], R = c.R, cy = c.cy;
@@ -3337,7 +3352,7 @@ const World = (() => {
 
     // 동물 친구들
     for (const [id, f] of Object.entries(FRIENDS)) {
-      const parts = buildPet(f.sp, f.hat, 2);
+      const parts = buildPet(f.sp, f.hat, 2, null, null, null, null, true);
       parts.root.traverse(o => { o.userData.pet = false; o.userData.npc = id; });
       parts.root.userData.npc = id; parts.dirt.visible = false; parts.setFace('happy');
       villageG.add(parts.root); pickV.push(parts.root);
@@ -4074,7 +4089,7 @@ const World = (() => {
       const prev = curPick; curPick = pickL;
       L.nation.residents.slice(0, NATION_MAX_RES).forEach((id, k) => {
         const f = FRIENDS[id]; if (!f) return;
-        const pt = buildPet(f.sp, f.hat, 1, null), hx = 20.5 + (k % 4) * 2.3, hz = 41.2 + Math.floor(k / 4) * 2;
+        const pt = buildPet(f.sp, f.hat, 1, null, null, null, null, true), hx = 20.5 + (k % 4) * 2.3, hz = 41.2 + Math.floor(k / 4) * 2;
         pt.root.position.set(LX + hx, 0, hz); pt.root.scale.setScalar(.85); (landChunkG[landChunkKey('home', hx, hz)] || landG).add(pt.root);
         tag(pt.root, 'res:' + id); landResidents.push({ pt, hx, hz, ph: k * 1.3 });
       });
@@ -4893,7 +4908,7 @@ const World = (() => {
         const d = new T.DirectionalLight('#FFF6E6', .5); d.position.set(2, 4, 5); prScene.add(d);
         prCam = new T.PerspectiveCamera(30, 1, .1, 50);
       }
-      const f = FRIENDS[id], parts = buildPet(f.sp, f.hat, 2);
+      const f = FRIENDS[id], parts = buildPet(f.sp, f.hat, 2, null, null, null, null, true);
       parts.dirt.visible = false; parts.setFace('happy'); prScene.add(parts.root);
       const h = 1.85 * parts.root.scale.y; prCam.position.set(0, h * .62, h * 2.2); prCam.lookAt(0, h * .5, 0);
       pr.render(prScene, prCam); portraits[id] = pr.domElement.toDataURL('image/png');
@@ -8235,6 +8250,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '4.13', date: '12월 10일', items: ['🐶 첫 친구 다섯이 강아지가 됐어요! 포근이는 안경 쓴 비숑 선생님, 몽글이는 리본 단 말티즈, 꼬미는 민트 뿔 토이 푸들, 노을이는 털 공 포메라니안, 나비는 큰 귀 장모 치와와', '🐾 네 발로 걷고 뛰고, 꼬리를 흔들어요. 이름과 레벨, 옷은 그대로예요'] },
   { v: '4.12', date: '12월 7일', items: ['🧒 하나·소라·준·민이 그림책 속 아이처럼 새로 태어났어요! 이어진 몸, 얼굴에 그린 큰 눈과 표정, 한 덩어리 머리카락', '🦖 공룡 친구 4종! 아기 티라노 티노, 트리케라톱스 뿌뿌, 스테고사우루스 판판, 안킬로사우루스 단단 (친구들 메뉴에서 만나요)'] },
   { v: '4.11', date: '12월 5일', items: ['🏕️ 캠핑장 퀘스트! 루루와 준비물을 고르고, “Can I have a flashlight?”로 손전등을 부탁하고, 텐트를 꾸며 펫과 모닥불 앞에서 별을 봐요', '⛺ 끝내면 내 땅에 놓을 수 있는 캠핑 텐트를 받아요 (누르면 캠핑 놀이)', '🧒 하나는 별 머리핀, 소라는 배낭, 준은 반바지, 민은 나비넥타이! 주인공들이 땅에 꼭 붙어 서고 숨 쉬듯 움직여요'] },
   { v: '4.10', date: '11월 30일', items: ['🌷 꽃집 퀘스트! 포롱에게 “Can I have a red flower?” 하고 빨간 튤립을 받아 꽃집 앞 화단에 심어요', '🔨 내 땅 짓기가 바닥·길·울타리·나무·꽃·조명·집으로 나뉘고, 놓기 전에 크기·방향·값을 보여 줘요 (벽돌길·덤불·펫 놀이집 추가)', '👉 내 땅에서 “다음에 할 일” 하나와 📈 진행 화면을 볼 수 있어요', '😊 주인공이 기쁠 때·걱정될 때·말할 때 표정이 바뀌어요'] },
@@ -10386,10 +10402,10 @@ function egSpeak() {
 }
 /* ---------- 스토리 모험 "말 나무를 살려요": 이야기로 만나고 → 단어를 익히고 → 게임에서 쓰고 → 이야기로 마무리한다 ----------
    레슨과 게임의 단어 데이터, 복습 기록을 그대로 쓴다. 저장: S.eng.saga = { done: 끝낸 장 수 }. 보상은 장마다 처음 한 번 */
-const SAGA_WHO = { bear: '곰 선생님', bunny: '몽글이', dragon: '꼬미', fox: '노을이' };
+const SAGA_WHO = { bear: '포근이 선생님', bunny: '몽글이', dragon: '꼬미', fox: '노을이' };
 const SAGA = [
   { t: '바람이 불어온 날', e: '🍃', words: null,
-    before: [['bear', 'Hello! I am Teacher Bear.', '안녕! 나는 곰 선생님이야.'], ['bear', 'Look! The Word Tree has no leaves.', '봐! 말 나무에 잎이 하나도 없어.'], ['bunny', 'The wind took all our words!', '바람이 우리 말을 전부 가져갔어!'], ['bear', 'First, we need to find the letters.', '먼저 글자들을 찾아야 해.']],
+    before: [['bear', 'Hello! I am Teacher Pogeun.', '안녕! 나는 포근이 선생님이야.'], ['bear', 'Look! The Word Tree has no leaves.', '봐! 말 나무에 잎이 하나도 없어.'], ['bunny', 'The wind took all our words!', '바람이 우리 말을 전부 가져갔어!'], ['bear', 'First, we need to find the letters.', '먼저 글자들을 찾아야 해.']],
     ask: { q: 'Will you help us?', k: '우리를 도와줄래?', a: 'Yes, I will!', ak: '응, 도와줄게!', o: ['It is a banana.', 'Good night.'] }, game: () => egAlphabet(),
     after: [['bear', 'Great job! You found the letters.', '잘했어! 글자들을 찾았구나.'], ['bunny', 'Look! A new leaf!', '봐! 새 잎이 났어!']] },
   { t: '이름을 잃은 동물들', e: '🐾', words: 'animal', gift: { decor: 'blocks' },
