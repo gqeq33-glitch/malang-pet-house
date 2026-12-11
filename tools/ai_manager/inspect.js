@@ -280,7 +280,7 @@ async function inspect(base, vp) {
     await click('#roadBtn', '오늘의 모험 길'); await sleep(600);
     if ((await ev(`document.querySelectorAll('.scrim .road .rd-stop').length`)) !== 5) throw new Error('모험 길 창에 들를 곳 4개와 보물 상자가 보이지 않아요');
     if (await exists('.scrim .sheet-body > [data-road]')) { await click('.scrim .sheet-body > [data-road]', '다음 곳 가기'); await sleep(3000); }
-    await settle();
+    await settle(); await sleep(1500); await settle();   // 집으로 돌아간 뒤 늦게 열리는 밥 창까지 닫는다
   });
   await step('내 땅으로', async () => {
     if (await exists('#villageTabs [data-go="myland"]')) await click('#villageTabs [data-go="myland"]', '내 땅');

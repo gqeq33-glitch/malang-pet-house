@@ -634,3 +634,9 @@ test('강아지 시제품(?puppy=1): 평소에는 꺼져 있고, 저장 아이�
   assert.ok(html.includes('if (quad && o.air)') && html.includes('if (quad && o.eat)'), '점프·먹기 자세');
   assert.ok(html.includes("(spId === 'bunny' && !nb && !dog ? .22 : 0)") && html.includes("spId === 'bunny' && !cloth && !dog") && html.includes("form >= 2 && spId === 'bunny' && !dog"), '토끼 전용 보정은 강아지일 때 빠진다');
 });
+test('게임을 켤 때 영어 창을 자동으로 띄우지 않는다 (영어 줄에서 직접 연다)', () => {
+  const s = html.slice(html.indexOf('function start(hotData)'));
+  const boot = s.slice(0, s.indexOf('showRestoreNote();'));
+  assert.ok(!boot.includes('openEnglish()'), '켤 때 openEnglish()를 부르지 않는다');
+  assert.ok(html.includes("$('#engBar').addEventListener('click'") , '영어 줄을 누르면 연다');
+});

@@ -11413,10 +11413,9 @@ function start(hotData) {
       showHome(); tick(); storyCatchUpOnLoad();
       const p = P();
       say(idleLine(), 7000);
-      // 영어가 이 게임의 중심: 켜면 영어 지도부터 보여 준다. 닫으면 바로 펫 놀이를 할 수 있다
-      // 단, 첫 레슨 전(처음 5분 놀이 단계)에는 창을 띄우지 않고 영어 줄만 반짝이며, 조금 놀다 보면 펫이 권한다
+      // 켤 때 영어 창을 자동으로 띄우지 않는다(사용자 요청 2026-12-11). 영어는 아래 영어 줄·🗺️ 모험 길에서 언제든 연다
+      // 첫 레슨 전(처음 5분 놀이 단계)에는 영어 줄만 반짝이고, 조금 놀다 보면 펫이 권한다
       if (p.hatched && engInvitePending()) { $('#engBar').classList.add('nudge'); engInviteLater(); }
-      else if (p.hatched) setTimeout(() => { if (!scrim && !gameOn && !restOpen && !talking && !bathing) openEnglish(); }, 1500);
     }
     showRestoreNote();
   } catch (err) { bootFail(err); return; }
