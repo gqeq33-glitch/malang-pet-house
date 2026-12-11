@@ -1838,6 +1838,7 @@ const World = (() => {
   const dinoTail = (k, len = .62, r0 = .2, side = .5) => DINO_GEO[k] || (DINO_GEO[k] = sweepGeo([new T.Vector3(0, 0, .06), new T.Vector3(side * .45, .02, -len * .45), new T.Vector3(side, .14, -len * .7)], t => r0 * (1 - t) * (1 - t * .15) + .03, 16, 18));
   const DINO_TINY_ARMS = new Set(['trex', 'tri', 'stego', 'anky']);
 
+  let skyDome = null, skyMat = null;   // 그라데이션 하늘 (스톰 아일랜드 하늘 셰이더를 가볍게 옮김)
   let ok = false, renderer, scene, camera, grad, gradSoft, inkMat, petInk, dirtMat, hemi, sun, lamp, wallMat, rugMat, glassMat;
   let campTent = null, campDeco = null;
   let libDeco = null, fbedG = null, fbedFlowers = null, fbedMark = null, fbedBloom = 0;
@@ -4490,6 +4491,7 @@ const World = (() => {
       if (rainG.visible) { rainG.position.set(st.camX, 0, st.camZ); for (const d of rainG.children) { d.position.y -= dt * 12; if (d.position.y < 0) d.position.y += 9; } }
     }
     hemi.intensity = (raining && st.area === 'village' ? .36 : .5) - .28 * st.night; sun.intensity = .55 - .47 * st.night; lamp.intensity = 1.3 * st.night;
+    if (skyMat) { skyMat.uniforms.night.value = Math.max(st.night, raining && st.area === 'village' ? .25 : 0); skyDome.position.copy(camera.position); }
     sun.color.setRGB(1, .95 - .13 * st.night, .86 + .14 * st.night);   // 낮: 따뜻한 햇빛, 밤: 기존 밤 설정과 이어지는 푸른 달빛
     scene.background.setRGB(.75 - .55 * st.night, .91 - .66 * st.night, 1 - .45 * st.night); scene.fog.color.copy(scene.background);
     glassMat.color.set(st.night > .5 ? '#3A3F8F' : '#CFEFFF');
@@ -4705,11 +4707,23 @@ const World = (() => {
       inkMat = new T.MeshBasicMaterial({ color: INK, side: T.BackSide });
       petInk = new T.MeshBasicMaterial({ color: '#7A6070', side: T.BackSide });   // 펫 테두리: 진한 남색 대신 부드러운 자두색
       dirtMat = new T.MeshToonMaterial({ color: '#B08968', gradientMap: grad, transparent: true });
+      // 빛: 주변광 + 따뜻한 햇빛 (스톰 아일랜드처럼 빛을 더 밝게·여러 개로 하면 흰 털이 하얗게 날아가서 그대로 둔다)
       hemi = new T.HemisphereLight('#FFFFFF', '#D9C2B0', .5); scene.add(hemi);
       sun = new T.DirectionalLight('#FFF6E6', .55); sun.position.set(-8, 16, 10); sun.castShadow = true;
       sun.shadow.mapSize.set(LOW_GFX ? 512 : 1024, LOW_GFX ? 512 : 1024);
       Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 });
       sun.shadow.bias = -.0008; scene.add(sun);
+      // 그라데이션 하늘: 위는 맑은 파랑, 지평선은 밝은 하늘색, 아래는 따뜻한 빛, 해 쪽은 은은하게 빛난다 (밤에는 남색)
+      skyMat = new T.ShaderMaterial({
+        uniforms: { top: { value: new T.Color('#86CDF6') }, mid: { value: new T.Color('#C9EDFF') }, bot: { value: new T.Color('#FFF3DF') }, sunDir: { value: new T.Vector3(-8, 16, 10).normalize() }, night: { value: 0 } },
+        vertexShader: 'varying vec3 vP; void main() { vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; uniform vec3 sunDir; uniform float night; varying vec3 vP;'
+          + 'void main() { float h = vP.y; vec3 c = h > 0.0 ? mix(mid, top, pow(clamp(h, 0.0, 1.0), 0.7)) : mix(mid, bot, clamp(-h * 3.0, 0.0, 1.0));'
+          + 'float s = max(dot(vP, sunDir), 0.0); c += vec3(1.0, 0.9, 0.72) * (pow(s, 48.0) * 0.45 + pow(s, 5.0) * 0.1) * (1.0 - night);'
+          + 'c = mix(c, vec3(0.14, 0.18, 0.4) + vec3(0.04, 0.05, 0.1) * h, night * 0.9); gl_FragColor = vec4(c, 1.0); }',
+        side: T.BackSide, depthWrite: false, fog: false
+      });
+      skyDome = new T.Mesh(new T.SphereGeometry(120, 32, 16), skyMat); skyDome.renderOrder = -1; skyDome.frustumCulled = false; scene.add(skyDome);
       buildHouse();
       buildVillage();
       decorG = new T.Group(); houseG.add(decorG);

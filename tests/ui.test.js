@@ -393,6 +393,8 @@ test('광장 재질·빛: 나무·돌·물을 나누고, 저사양은 기존 재
   assert.ok(html.includes("renderer.shadowMap.type = LOW_GFX ? T.PCFShadowMap : T.PCFSoftShadowMap"));
   assert.ok(html.includes('sun.shadow.mapSize.set(LOW_GFX ? 512 : 1024, LOW_GFX ? 512 : 1024)'));
   assert.ok(html.includes('sun.color.setRGB(1, .95 - .13 * st.night, .86 + .14 * st.night)'));
+  // 그라데이션 하늘은 카메라를 따라가고, 밤·비에는 어두워지며, 안개와 상관없이 그린다
+  assert.ok(html.includes('skyDome.position.copy(camera.position)') && html.includes('side: T.BackSide, depthWrite: false, fog: false'));
   // 예전 그래픽(gfxOld)에서는 광장 모델 자체를 쓰지 않는다 (되돌리기 유지)
   assert.match(html, /function usePlaza\(\) \{\n    if \(!glbPlaza \|\| !villageG \|\| S\.gfxOld\) return;/);
   const tiles = html.slice(html.indexOf('function normalTile(kind)'), html.indexOf('function ensureUV('));
