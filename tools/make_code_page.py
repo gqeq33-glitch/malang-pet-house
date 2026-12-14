@@ -148,7 +148,7 @@ textarea{width:100%;height:320px;resize:vertical;font-family:var(--mono);font-si
     <a href="https://github.com/gqeq33-glitch/malang-pet-house/archive/refs/heads/main.zip" target="_blank" rel="noopener">전체 폴더 zip 받기</a>
     <a href="https://gqeq33-glitch.github.io/malang-pet-house/" target="_blank" rel="noopener">웹앱 바로가기</a>
   </div>
-  <div id="allBox" style="margin-bottom:12px"><button class="copy" id="copyAll" style="width:100%;padding:14px;font-size:17px">📋 전체 코드 한 번에 복사</button><p class="hint" style="margin-top:6px">모든 파일을 파일 이름 표시와 함께 이어서 복사해요. 게임만 실행하려면 아래 index.html 하나만 복사하면 돼요.</p></div>
+  <div id="allBox" style="margin-bottom:12px"><button class="copy" id="copyAll" style="width:100%;padding:14px;font-size:17px">📋 전체 코드 한 번에 복사 + 파일 저장</button><p class="hint" style="margin-top:6px">모든 파일을 파일 이름 표시와 함께 이어서 복사하고, 같은 내용을 <b>.txt 파일</b>로 받기 폴더에 저장해요. 다른 AI에 그 파일을 첨부하면 돼요. 게임만 실행하려면 아래 index.html 하나만 복사하면 돼요.</p></div>
   <section class="guide" id="guide"><h2>📖 게임 세부 정리</h2><p class="desc">게임 내용을 주제별로 나눠 정리했어요. 칸마다 따로 복사하거나, 아래 버튼으로 정리 전체를 한 번에 복사할 수 있어요.</p><button class="copy" id="copyGuide" style="width:100%;padding:12px;font-size:17px">📋 게임 세부 정리 전체 복사</button><div id="gsecs" style="display:flex;flex-direction:column;gap:10px"></div></section>
   <h2 style="font-family:var(--display);font-weight:400;font-size:24px;margin:8px 0 0">🗂️ 파일별 코드</h2>
   <div id="files"></div>
@@ -164,11 +164,15 @@ textarea{width:100%;height:320px;resize:vertical;font-family:var(--mono);font-si
   const toast = msg => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); };
   const box = document.getElementById('files');
   box.style.display = 'flex'; box.style.flexDirection = 'column'; box.style.gap = '12px';
+  // 복사할 때 같은 내용을 파일로도 저장한다 → 다른 AI에 파일로 첨부하기 쉽게 (텍스트 파일, 받기 폴더에 저장)
+  const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`; };
+  const saveFile = (text, name) => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); } catch (e) {} };
   const allText = () => files.map(f => `===== 파일: ${f.path} =====` + String.fromCharCode(10) + dec(f.b64)).join(String.fromCharCode(10, 10));
   document.getElementById('copyAll').addEventListener('click', e => {
     const b = e.currentTarget, text = allText();
+    saveFile(text, `말랑펫하우스_전체코드_${stamp()}.txt`);
     const fallback = () => { let a = document.getElementById('allArea'); if (!a) { a = document.createElement('textarea'); a.id = 'allArea'; a.readOnly = true; a.setAttribute('aria-label', '전체 코드'); document.getElementById('allBox').appendChild(a); } a.value = text; a.focus(); a.select(); toast('자동 복사가 막혀 있어요. 선택된 코드를 Ctrl+C로 복사해 주세요'); };
-    try { navigator.clipboard.writeText(text).then(() => { b.textContent = '✓ 전체 복사됨'; toast(`파일 ${files.length}개를 복사했어요`); setTimeout(() => { b.textContent = '📋 전체 코드 한 번에 복사'; }, 2200); }, fallback); } catch (err) { fallback(); }
+    try { navigator.clipboard.writeText(text).then(() => { b.textContent = '✓ 전체 복사됨'; toast(`파일 ${files.length}개를 복사했어요`); setTimeout(() => { b.textContent = '📋 전체 코드 한 번에 복사 + 파일 저장'; }, 2200); }, fallback); } catch (err) { fallback(); }
   });
   const copyText = (text, b, label, msg) => {
     const ok = () => { b.textContent = '✓ 복사됨'; b.classList.add('done'); toast(msg); setTimeout(() => { b.textContent = label; b.classList.remove('done'); }, 2200); };
@@ -189,7 +193,7 @@ textarea{width:100%;height:320px;resize:vertical;font-family:var(--mono);font-si
     btn.addEventListener('click', () => copyText(g.b, btn, '📋 이 칸 복사', `'${g.t}' 복사했어요`));
     el.append(row, pre); gbox.appendChild(el);
   });
-  document.getElementById('copyGuide').addEventListener('click', e => copyText(guide.map(g => g.b).join(String.fromCharCode(10, 10)), e.currentTarget, '📋 게임 세부 정리 전체 복사', '게임 세부 정리 전체를 복사했어요'));
+  document.getElementById('copyGuide').addEventListener('click', e => saveFile(guide.map(g => g.b).join(String.fromCharCode(10, 10)), `말랑펫하우스_게임세부정리_${stamp()}.md`) || copyText(guide.map(g => g.b).join(String.fromCharCode(10, 10)), e.currentTarget, '📋 게임 세부 정리 전체 복사', '게임 세부 정리 전체를 복사했어요'));
   files.forEach((f, i) => {
     const el = document.createElement('section');
     el.className = 'file' + (f.main ? ' main' : '');
@@ -210,6 +214,7 @@ textarea{width:100%;height:320px;resize:vertical;font-family:var(--mono);font-si
     });
     el.querySelector('.copy').addEventListener('click', e => {
       const b = e.currentTarget;
+      saveFile(get(), f.path.split('/').pop() + (f.path.endsWith('.txt') ? '' : '.txt'));
       const ok = () => { b.textContent = '✓ 복사됨'; b.classList.add('done'); toast(`${f.path} 복사했어요`); setTimeout(() => { b.textContent = '📋 복사'; b.classList.remove('done'); }, 2500); };
       const fallback = () => { const a = open(); a.focus(); a.select(); toast('자동 복사가 막혀 있어요. 선택된 코드를 Ctrl+C로 복사해 주세요'); };
       try { navigator.clipboard.writeText(get()).then(ok, fallback); } catch (err) { fallback(); }
