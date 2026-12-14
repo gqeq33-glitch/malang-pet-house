@@ -200,7 +200,7 @@ test('새 광장 GLB와 게임 연결: 실패하면 예전 모습, 오프라인 
   const { size, json } = readGlb('malang_plaza.glb');
   assert.ok(json.nodes.some(n => n.name === 'PZ_fountain') && size < 5e5);
   assert.ok(html.includes('<script src="vendor/GLTFLoader.js"></script>') && fs.existsSync(path.join(__dirname, '..', 'www', 'vendor', 'GLTFLoader.js')));
-  assert.ok(html.includes("const nb = spId === 'bear' && !!glbBear && !S.gfxOld && !dogKey;"), '모델이 없으면 예전 곰');
+  assert.ok(html.includes("const nb = (spId === 'bear' && !!glbBear && !S.gfxOld && !dogKey) || !!gDog;"), '모델이 없으면 예전 곰');
   assert.ok(html.includes("console.warn('말랑 베어 모델을 불러오지 못해 예전 모습을 써요'"));
   assert.ok(html.includes('id="setGfx"'));
   const sw = fs.readFileSync(path.join(__dirname, '..', 'www', 'sw.js'), 'utf8');
@@ -635,7 +635,7 @@ test('강아지 시제품(?puppy=1): 평소에는 꺼져 있고, 저장 아이�
   assert.ok(dogOf, 'DOG_OF');
   for (const sp of order) assert.ok(new RegExp(`\\b${sp}: '\\w+'`).test(dogOf), sp + '도 강아지 품종이 있다');
   assert.ok(!/S\.puppy|puppyTest\s*:/.test(html), '시제품 스위치는 저장에 새 칸을 만들지 않는다');
-  assert.ok(html.includes('const dog = dogKey ? DOG3[dogKey] : null;'), 'buildPet 강아지 분기');
+  assert.ok(html.includes('const dog = dogKey && !gDog ? DOG3[dogKey] : null;'), 'buildPet 강아지 분기 (Blender 모델이 있으면 그 모델)');
   // 색만 바꾼 같은 모델이 아니다: 5품종의 귀·머리·꼬리·다리 값이 서로 다르다
   const d3 = html.slice(html.indexOf('const DOG3 = {'), html.indexOf('// 공룡 꼬리'));
   const val = (b, k) => (d3.split('\n    ' + b + ': {')[1] || '').split('\n    // ')[0].match(new RegExp(k + ": ('?[\\w.]+'?)"))?.[1];
@@ -669,4 +669,19 @@ test('2D 종이인형: 3D 세상의 펫·마을 친구·주인공이 고르는 �
   // 주인공 그림은 4명 × 표정마다 올바른 SVG (속성 중복 없음)
   const hs = html.slice(html.indexOf('function heroSVG('), html.indexOf('function buildHumanPaper('));
   assert.ok(!/\$\{st\}[^>]*stroke-width=/.test(hs), 'st 안에 이미 stroke-width가 있으니 다시 쓰지 않는다');
+});
+
+test('Blender 비숑 모델(GLB): 뼈대 동작 8개·얼굴 부품이 있고, 게임이 불러오며, 못 불러오면 코드로 만든 강아지', () => {
+  const { size, json } = readGlb('dogs/bichon.glb');
+  assert.ok(size < 1.2e6, 'GLB 크기 ' + size);
+  const anims = (json.animations || []).map(a => a.name.toLowerCase()).sort();
+  for (const a of ['idle', 'walk', 'run', 'jump', 'happy', 'sit', 'wave', 'sleep']) assert.ok(anims.includes(a), '동작 ' + a);
+  assert.ok((json.skins || []).length >= 1, '뼈대(스킨)');
+  for (const k of ['MB_eyeL', 'MB_eyeR', 'MB_nose', 'MB_tongue', 'MB_glassesL', 'MB_glassesR']) assert.ok(json.nodes.some(n => n.name === k), k);
+  assert.ok(html.includes("const DOG_GLB = { bichon: 'models/dogs/bichon.glb' };"));
+  assert.ok(html.includes("console.warn(breed + ' 모델을 불러오지 못해 코드로 만든 강아지를 써요'"), '실패하면 코드 강아지');
+  assert.ok(html.includes('function cloneSkinned(src)') && html.includes('m.skinning = !!o.isSkinnedMesh;'), '뼈대 모델 복제와 스킨 재질');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'www', 'sw.js'), 'utf8');
+  assert.ok(sw.includes("'models/dogs/bichon.glb'"), '오프라인 캐시');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'tools', 'blender_dogs', 'make_bichon.py')), '다시 만드는 스크립트');
 });

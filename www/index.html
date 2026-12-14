@@ -1032,6 +1032,7 @@ const PUPPY_ON = (() => { try { return new URLSearchParams(location.search).get(
 // 2D 종이인형은 기본으로 끈다(사용자: 3D 세상 속 2D가 이상하다, 12-14). 주소 끝에 ?paper=1을 붙이면 비교용으로 켜진다
 const PAPER_ON = (() => { try { return new URLSearchParams(location.search).get('paper') === '1'; } catch (e) { return false; } })();
 const DOG_OF = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua', puppy: 'corgi', otter: 'dachshund', hamster: 'shiba', penguin: 'collie', squirrel: 'yorkie', turtle: 'golden', sheep: 'samoyed', trex: 'pugRex', tri: 'frenchTri', stego: 'beagleStego', anky: 'schnauzerAnky' };   // 펫 16종 → 강아지 품종 (공룡 4종은 공룡 옷 입은 강아지)
+const DOG_GLB = { bichon: 'models/dogs/bichon.glb' };   // Blender로 만든 강아지 모델(GLB). 있으면 이 모델, 못 불러오면 코드로 만든 강아지 (tools/blender_dogs/make_bichon.py)
 
 function eyesSVG(mood, y, big) {
   const xs = [78, 122];
@@ -2094,6 +2095,7 @@ const World = (() => {
 
   /* ---------- 새 그래픽: 직접 만든 GLB 모델 (말랑 베어·마을 광장) ----------
      모델을 못 불러오면(오래된 기기, 파일 열기 실행 등) 예전 모습을 그대로 쓴다. 저장 데이터의 종족 이름은 그대로다 */
+  const glbDogs = {};   // Blender로 만든 강아지 모델(GLB): 품종 이름 → 불러온 모델 (tools/blender_dogs/)
   let glbBear = null, glbPlaza = null, oldFountain = [], dropY = 1.85;
   const GLB_MATS = {}, FACE_TX = {};
   // 저사양 기기(코어 4개 이하 또는 메모리 3GB 이하)는 코팅 광택이 없는 가벼운 재질을 쓴다
@@ -2136,6 +2138,46 @@ const World = (() => {
     const col = tint ? new T.Color(tint) : src.color.clone(), glow = src.emissive && (src.emissive.r + src.emissive.g + src.emissive.b) > .05;
     const opt = { color: col, roughness: Math.min(.7, src.roughness ?? .55), metalness: src.metalness || 0, emissive: glow ? src.emissive : col, emissiveIntensity: glow ? 1 : .13 };
     return (GLB_MATS[key] = LOW_GFX ? new T.MeshStandardMaterial(opt) : new T.MeshPhysicalMaterial(Object.assign(opt, { clearcoat: .35, clearcoatRoughness: .45 })));
+  }
+  // 뼈대가 있는(스킨) 모델 복제: 뼈까지 새로 이어 준다 (three.js SkeletonUtils.clone과 같은 방법, 외부 파일 없이)
+  function cloneSkinned(src) {
+    const srcOf = new Map(), cloneOf = new Map(), copy = src.clone();
+    const walk = (a, b) => { srcOf.set(b, a); cloneOf.set(a, b); for (let i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i]); };
+    walk(src, copy);
+    copy.traverse(o => { if (!o.isSkinnedMesh) return; const s0 = srcOf.get(o); o.skeleton = s0.skeleton.clone(); o.bindMatrix.copy(s0.bindMatrix); o.skeleton.bones = s0.skeleton.bones.map(b => cloneOf.get(b)); o.bind(o.skeleton, o.bindMatrix); });
+    return copy;
+  }
+  // Blender 강아지(GLB): 한 덩어리 몸 + 뼈대 동작(idle·walk·run·jump·happy·sit·wave·sleep), 표정은 눈 크기·혀로
+  const DOG_CLIP_ALIAS = { dance: 'happy', surprised: 'jump', sad: 'sit' };
+  function glbDogInto(pt, body, tint, breed) {
+    const src = glbDogs[breed], g = cloneSkinned(src.scene), sub = group(0, -.15, 0, body); sub.scale.setScalar(1.05); sub.add(g);
+    const own = [];
+    g.traverse(o => {
+      if (!o.isMesh) return;
+      if (/^fur/i.test(o.material.name)) { const m = petMat('puppy', tint || '#FFFBF2').clone(); m.skinning = !!o.isSkinnedMesh; own.push(m); o.material = m; }   // 털: 다른 펫과 같은 보송한 털 재질
+      else o.material = glbMat(o.material, null);
+      o.castShadow = true; o.receiveShadow = false;
+    });
+    const n = k => g.getObjectByName(k), eyes = ['MB_eyeL', 'MB_eyeR', 'MB_eyeShineL', 'MB_eyeShineR', 'MB_eyeShine2L', 'MB_eyeShine2R'].map(n).filter(Boolean);
+    const base = new Map(eyes.map(e => [e, e.scale.y])), tongue = n('MB_tongue');
+    pt.glb = true; pt.dogGlb = breed;
+    pt.eyesOpen = { scale: { y: 1 } };   // 게임의 눈 깜빡임 값을 받는 자리
+    let eyeMood = 1;
+    pt.setDogFace = mood => { eyeMood = { happy: .28, love: .28, eat: .28, excited: .28, sleep: .08, surprise: 1.25, sad: .75 }[mood] || 1; if (tongue) tongue.visible = ['happy', 'love', 'eat', 'excited', 'talk'].includes(mood); };
+    const eyeTick = () => { const k = Math.min(eyeMood, pt.eyesOpen.scale.y < .5 ? .1 : 1); for (const e of eyes) e.scale.y = base.get(e) * k; };
+    const fur = g.getObjectByProperty('isSkinnedMesh', true); if (fur) fur.onBeforeRender = eyeTick;
+    if (src.animations && src.animations.length) {
+      const mixer = new T.AnimationMixer(g), acts = {};
+      for (const c of src.animations) acts[c.name.toLowerCase()] = mixer.clipAction(c);
+      pt.mixer = mixer; pt.acts = acts; pt.curClip = null;
+      pt.playClip = (name, fade = .22) => {
+        if (!acts[name]) name = DOG_CLIP_ALIAS[name] && acts[DOG_CLIP_ALIAS[name]] ? DOG_CLIP_ALIAS[name] : 'idle'; if (pt.curClip === name || !acts[name]) return;
+        const a = acts[name], prev = pt.curClip && acts[pt.curClip];
+        a.reset(); a.setLoop(name === 'jump' ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = true; a.enabled = true; a.setEffectiveWeight(1);
+        if (prev) a.crossFadeFrom(prev, fade, false); a.play(); pt.curClip = name;
+      };
+    }
+    pt.dispose = () => { own.forEach(m => m.dispose()); if (pt.mixer) { pt.mixer.stopAllAction(); pt.mixer.uncacheRoot(g); } };
   }
   function glbBearInto(pt, body, tint, cloth) {
     const g = glbBear.scene.clone(true), sub = group(0, -.15, 0, body); sub.scale.setScalar(.66); sub.add(g);
@@ -2700,6 +2742,7 @@ const World = (() => {
     if (!T.GLTFLoader || S.gfxOld) return;
     const L = new T.GLTFLoader();
     L.load('models/malang_bear.glb', g => { glbBear = g; petKey = ''; }, undefined, e => console.warn('말랑 베어 모델을 불러오지 못해 예전 모습을 써요', e && e.message));
+    for (const [breed, file] of Object.entries(DOG_GLB)) L.load(file, g => { glbDogs[breed] = g; petKey = ''; }, undefined, e => console.warn(breed + ' 모델을 불러오지 못해 코드로 만든 강아지를 써요', e && e.message));
     L.load('models/malang_plaza.glb', g => { glbPlaza = g; usePlaza(); }, undefined, e => console.warn('광장 모델을 불러오지 못해 예전 광장을 써요', e && e.message));
   }
 
@@ -2905,8 +2948,9 @@ const World = (() => {
   function buildPet(spId, hatId, form, tint, back, neck, top, npc) {
     if (PAPER_ON) return buildPaperPet(spId, hatId, form);   // 2D 종이인형 (?paper=0이면 아래 예전 3D 인형)
     const dogKey = PUPPY_ON && (npc ? (typeof npc === 'string' && DOG3[npc] ? npc : '') : DOG_OF[spId]);   // 펫은 강아지로(곰도 GLB 대신 비숑), 마을 친구는 자기 품종(npc = FRIENDS[id].breed)
-    const nb = spId === 'bear' && !!glbBear && !S.gfxOld && !dogKey;   // 새 말랑 베어(GLB)
-    const dog = dogKey ? DOG3[dogKey] : null;
+    const gDog = dogKey && DOG_GLB[dogKey] && glbDogs[dogKey] && !S.gfxOld ? dogKey : '';   // Blender 강아지 모델(GLB)이 있으면 그 모델로
+    const nb = (spId === 'bear' && !!glbBear && !S.gfxOld && !dogKey) || !!gDog;   // 새 말랑 베어 또는 Blender 강아지(GLB)
+    const dog = dogKey && !gDog ? DOG3[dogKey] : null;
     const c = nb ? Object.assign({}, PET3.bear, { cy: 1.0, R: .55, hat: 1.6, twoBody: false }) : dog ? Object.assign({}, PET3[spId], { twoBody: true, headW: 0, headH: 0, longBody: false }, dog.c) : PET3[spId], R = c.R, cy = c.cy;
     const sk = dog ? 'dog' : spId;   // 종별 모양 보정용: 강아지는 예전 종(펭귄·거북 등)의 보정을 받지 않는다
     const root = new T.Group(), body = new T.Group(); root.add(body);
@@ -2921,11 +2965,12 @@ const World = (() => {
     const bc = tint || c.body;
 
     // 몸 (머리와 몸이 하나인 동글동글 2등신)
-    add(bc, 0, cy, 0, R * (c.headW || (c.twoBody ? 1.1 : 1)), c.headH ? R * c.headH : R * (sk === 'penguin' ? 1.1 : .93), R * .96);
+    const headM = add(bc, 0, cy, 0, R * (c.headW || (c.twoBody ? 1.1 : 1)), c.headH ? R * c.headH : R * (sk === 'penguin' ? 1.1 : .93), R * .96); if (gDog) headM.visible = false;
     // 2D 초상과 같은 하이라이트를 넣어 3D 펫도 말랑한 인형 재질로 보이게 한다.
     // 다람쥐는 도토리 모자가 이마를 덮으므로 모자 아래 볼 위쪽에 둔다
     const [hlx, hly] = sk === 'squirrel' ? [-.32, .06] : [-.22, .29];
     mesh(SPH, '', hlx, cy + hly, zAt(hlx, cy + hly) + .006, .055, .105, .014, body, { mat: new T.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: .48, depthWrite: false }), cast: false });
+    if (gDog) body.children[body.children.length - 1].visible = false;   // GLB 강아지는 코드 머리 하이라이트를 쓰지 않는다
     if (c.twoBody && spId !== 'turtle' && !dog) add(bc, 0, c.longBody ? .46 : .42, -.02, c.longBody ? .33 : .35, c.longBody ? .44 : .41, .32);      // 2등신: 머리 아래 작은 몸
     const feet = (color = bc) => {
       const fx = .19, hip = .3, legCol = cloth && cloth.pants ? cloth.c : bc;
@@ -2937,7 +2982,8 @@ const World = (() => {
       }
       pt.footL = pt.legL; pt.footR = pt.legR; pt.footBase = hip;
     };
-    if (nb) glbBearInto(pt, body, tint, cloth);
+    if (gDog) glbDogInto(pt, body, tint, gDog);
+    else if (nb) glbBearInto(pt, body, tint, cloth);
     else if (dog) {
       // 네 발 강아지: 큰 머리(펫과 같은 자리) + 가로로 누운 몸 + 다리 4개. 품종 차이는 DOG3의 몸·다리·귀·꼬리·털 값으로 낸다
       const D = dog, fur = D.fur || bc, light = D.light || bc, tintOn = !!tint, lc = tintOn ? bc : light, fc = tintOn ? bc : fur, sc = tintOn ? bc : D.suit || bc;   // sc: 몸 색(요크셔·공룡 옷은 머리와 다름)
@@ -3289,7 +3335,8 @@ const World = (() => {
     };
     if (nb) {
       face.visible = false;
-      pt.setFace = mood => { const m = GLB_FACE[mood] || GLB_FACE.normal, f = pt.mbFace; f.eye = m[0]; if (pt.sparkle) pt.sparkle.visible = mood === 'excited'; if (f.mouthK !== m[1]) { f.mouthK = m[1]; f.mouth.map = faceTex(m[1], true); } };
+      if (gDog) pt.setFace = mood => { pt.setDogFace(mood); if (pt.sparkle) pt.sparkle.visible = mood === 'excited'; };   // Blender 강아지: 눈 크기·혀로 표정
+      else pt.setFace = mood => { const m = GLB_FACE[mood] || GLB_FACE.normal, f = pt.mbFace; f.eye = m[0]; if (pt.sparkle) pt.sparkle.visible = mood === 'excited'; if (f.mouthK !== m[1]) { f.mouthK = m[1]; f.mouth.map = faceTex(m[1], true); } };
     }
     // 대표 캐릭터의 소품: 멀리서도 구별되도록 (옷을 입으면 몸의 소품은 뺀다)
     if (spId === 'bear' && hatId !== 'glasses' && !nb) {
@@ -3309,6 +3356,7 @@ const World = (() => {
     pt.dirt = group(0, 0, nb ? .08 : 0, body);
     for (const [x, y] of [[-.3, cy - .3], [.35, cy - .05], [.12, cy - .42], [-.2, cy + .25]]) mesh(SPH, '', x, y, zAt(x, y) - .01, .07, .05, .02, pt.dirt, { mat: dirtMat, cast: false });
     pt.setDirt = v => { pt.dirt.visible = v > 0; dirtMat.opacity = v; };
+    if (gDog) [[-.2, .55, .4], [.22, .62, .38], [.05, .4, .44], [-.12, .72, .4]].forEach((q, i) => pt.dirt.children[i] && pt.dirt.children[i].position.set(...q));   // Blender 강아지: 흙 자국은 얼굴 대신 가슴·몸 앞쪽에
 
     // 변신 장식: 어린이(목도리·나비넥타이) → 어른(이마 별) → 반짝(별 궤도) → 무지개(무지개 날개·후광)
     if (form >= 1 && !neck) {
