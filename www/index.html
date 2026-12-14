@@ -1029,7 +1029,8 @@ probeAllPics();   // 게임을 켤 때 사진 파일이 있는지 한 번 살펴
 const PUPPY_ON = (() => { try { return new URLSearchParams(location.search).get('puppy') !== '0'; } catch (e) { return true; } })();
 // 2D 종이인형 (2026-12-14): 3D 세상 속 펫·마을 친구·주인공을 고르는 화면과 같은 2D 그림으로 세운다(항상 카메라를 본다).
 // 도형을 이어 붙인 3D 인형이 2D 그림과 달라 보이는 문제를 없앤다. 비교용으로 주소 끝에 ?paper=0을 붙이면 예전 3D 인형으로 볼 수 있다
-const PAPER_ON = (() => { try { return new URLSearchParams(location.search).get('paper') !== '0'; } catch (e) { return true; } })();
+// 2D 종이인형은 기본으로 끈다(사용자: 3D 세상 속 2D가 이상하다, 12-14). 주소 끝에 ?paper=1을 붙이면 비교용으로 켜진다
+const PAPER_ON = (() => { try { return new URLSearchParams(location.search).get('paper') === '1'; } catch (e) { return false; } })();
 const DOG_OF = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua', puppy: 'corgi', otter: 'dachshund', hamster: 'shiba', penguin: 'collie', squirrel: 'yorkie', turtle: 'golden', sheep: 'samoyed', trex: 'pugRex', tri: 'frenchTri', stego: 'beagleStego', anky: 'schnauzerAnky' };   // 펫 16종 → 강아지 품종 (공룡 4종은 공룡 옷 입은 강아지)
 
 function eyesSVG(mood, y, big) {

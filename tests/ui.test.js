@@ -658,7 +658,7 @@ test('게임을 켤 때 영어 창을 자동으로 띄우지 않는다 (영어 �
   assert.ok(html.includes("$('#engBar').addEventListener('click'") , '영어 줄을 누르면 연다');
 });
 test('2D 종이인형: 3D 세상의 펫·마을 친구·주인공이 고르는 화면과 같은 그림으로 서고, ?paper=0이면 예전 3D 인형', () => {
-  assert.ok(html.includes("const PAPER_ON = (() => { try { return new URLSearchParams(location.search).get('paper') !== '0'; }"));
+  assert.ok(html.includes("const PAPER_ON = (() => { try { return new URLSearchParams(location.search).get('paper') === '1'; } catch (e) { return false; } })();"), '종이인형은 기본 꺼짐(?paper=1로만), 기본은 3D 강아지');
   assert.ok(html.includes('if (PAPER_ON) return buildPaperPet(spId, hatId, form);'), '펫·마을 친구는 buildPet 첫 줄에서 종이인형으로');
   assert.ok(html.includes('const buildHuman = look => PAPER_ON && HUMAN[look] ? buildHumanPaper(look)'), '주인공도 종이인형');
   assert.ok(html.includes("if (PAPER_ON && HUMAN[look]) return (portraits[key] = svgUrl(heroSVG(look, 'happy', 'down')));"), '고르는 카드도 같은 그림');
