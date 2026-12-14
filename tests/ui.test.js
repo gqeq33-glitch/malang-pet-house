@@ -7,9 +7,26 @@ const path = require('node:path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'www', 'index.html'), 'utf8');
 const order = html.match(/const SPECIES_ORDER = \[([^\]]+)\]/)[1].match(/[a-z]+/g);
 
-test('대표 캐릭터 4종이 맨 앞에 있고 첫 화면에서 고를 수 있다', () => {
+test('대표 캐릭터 4종이 맨 앞에 있고, 첫 화면 5종은 사진 dog_1~dog_5 순서(말티푸·포메·골든·코기·비숑)', () => {
   assert.deepEqual(order.slice(0, 4), ['bear', 'bunny', 'dragon', 'fox']);
-  assert.ok(html.includes('const START_SPECIES = SPECIES_ORDER.slice(0, 5)'));
+  assert.ok(html.includes("const START_SPECIES = ['dragon', 'fox', 'turtle', 'puppy', 'bear'];"));
+  assert.ok(html.includes("const DOG_IMG = { dragon: 'dog_1', fox: 'dog_2', turtle: 'dog_3', puppy: 'dog_4', bear: 'dog_5' };"));
+});
+test('사진 캐릭터: 로컬 assets/characters/ PNG가 있으면 사진, 없으면 그림으로 돌아가고, 외부 주소를 쓰지 않는다', () => {
+  assert.ok(html.includes("const CHAR_DIR = 'assets/characters/';"));
+  assert.ok(html.includes("const KID_IMG = { idle: 'kid_idle', happy: 'kid_happy', talk: 'kid_talk' };"));
+  assert.ok(html.includes('return u ? `<img class="pic${o.sil ?') && html.includes(': petSVG(sp, o);'), '사진이 없으면 지금 그림');
+  assert.ok(html.includes('function kidSVG(') && html.includes('kidSVG(st); };'), '어린이 그림 폴백');
+  assert.ok(!/encodeURIComponent\(petSVG\(p\.sp/.test(html), '캔버스용 그림도 사진 우선(petSrc)');
+  assert.ok(html.includes('probeAllPics();') && html.includes("fetch(CHAR_DIR + 'list.json'"), '켤 때 목록(list.json)에 있는 사진만 확인 (없는 파일 요청 없음)');
+  const list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'www', 'assets', 'characters', 'list.json'), 'utf8'));
+  for (const f of list.files) assert.ok(fs.existsSync(path.join(__dirname, '..', 'www', 'assets', 'characters', f)), '목록의 사진이 있다: ' + f);
+  assert.ok(html.includes('.dex-card .art img.sil,img.pic.sil{filter:brightness(0);opacity:.16}'), '잠금 실루엣');
+  // 화면 그림은 모두 petPic을 거친다 (정의·폴백·캔버스 변환만 petSVG)
+  const left = html.split('\n').filter(l => l.includes('petSVG(') && !l.includes('function petSVG') && !l.includes(': petSVG(sp, o);') && !l.includes('encodeURIComponent(petSVG(sp, o))'));
+  assert.deepEqual(left, [], '직접 petSVG를 쓰는 화면');
+  // CSP는 그대로: 외부 이미지 주소 없음
+  assert.match(html, /img-src 'self' data: blob:/);
 });
 test('모든 캐릭터에 2D와 3D 데이터가 있다', () => {
   const sp = html.slice(html.indexOf('const SPECIES = {'), html.indexOf('const SPECIES_ORDER'));
@@ -639,4 +656,17 @@ test('게임을 켤 때 영어 창을 자동으로 띄우지 않는다 (영어 �
   const boot = s.slice(0, s.indexOf('showRestoreNote();'));
   assert.ok(!boot.includes('openEnglish()'), '켤 때 openEnglish()를 부르지 않는다');
   assert.ok(html.includes("$('#engBar').addEventListener('click'") , '영어 줄을 누르면 연다');
+});
+test('2D 종이인형: 3D 세상의 펫·마을 친구·주인공이 고르는 화면과 같은 그림으로 서고, ?paper=0이면 예전 3D 인형', () => {
+  assert.ok(html.includes("const PAPER_ON = (() => { try { return new URLSearchParams(location.search).get('paper') !== '0'; }"));
+  assert.ok(html.includes('if (PAPER_ON) return buildPaperPet(spId, hatId, form);'), '펫·마을 친구는 buildPet 첫 줄에서 종이인형으로');
+  assert.ok(html.includes('const buildHuman = look => PAPER_ON && HUMAN[look] ? buildHumanPaper(look)'), '주인공도 종이인형');
+  assert.ok(html.includes("if (PAPER_ON && HUMAN[look]) return (portraits[key] = svgUrl(heroSVG(look, 'happy', 'down')));"), '고르는 카드도 같은 그림');
+  const fn = html.slice(html.indexOf('function buildPaperPet('), html.indexOf('function heroSVG('));
+  for (const k of ['pt.setFace', 'pt.setDirt', 'pt.dirt', 'pt.top', 'pt.dispose', 'FORM_SCALE']) assert.ok(fn.includes(k), '예전 펫과 같은 연결: ' + k);
+  assert.ok(fn.includes('petSrc(spId, { mood, stage, hat, dirt })'), '사진이 있으면 사진, 없으면 2D 그림');
+  assert.ok(html.includes('m.onBeforeRender = (r, sc, cam) =>') && html.includes('castShadow = false'), '판은 늘 카메라를 보고, 그림자는 발밑 원으로');
+  // 주인공 그림은 4명 × 표정마다 올바른 SVG (속성 중복 없음)
+  const hs = html.slice(html.indexOf('function heroSVG('), html.indexOf('function buildHumanPaper('));
+  assert.ok(!/\$\{st\}[^>]*stroke-width=/.test(hs), 'st 안에 이미 stroke-width가 있으니 다시 쓰지 않는다');
 });

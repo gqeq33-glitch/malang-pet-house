@@ -15,7 +15,23 @@
 <meta name="apple-mobile-web-app-title" content="말랑영어">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preload" href="fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}</style></head><body>
+<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}
+/* 사진 캐릭터(PNG): 칸 안에서 찌그러지지 않게, 시작 화면은 통통 튀는 모션, 잠금 카드는 투명 배경 기준 실루엣 */
+img.pic{width:100%;height:100%;object-fit:contain;display:block;-webkit-user-drag:none;user-select:none}
+.pick-stage .big img,.chip img,.pet2d img,.rest-pet img{width:100%;height:100%;object-fit:contain;display:block}
+.pick-stage .big img{animation:hop 1.6s ease-in-out infinite;transform-origin:50% 95%}
+.dex-card .art img.sil,img.pic.sil{filter:brightness(0);opacity:.16}
+.pet2d img.pic{animation:breathe 2.6s ease-in-out infinite;transform-origin:50% 95%}
+.pet2d img.pic.m-eat{animation:munch .3s ease-in-out infinite alternate;transform-origin:50% 95%}
+.pet2d img.pic.m-happy,.pet2d img.pic.m-love,.pet2d img.pic.m-excited{animation:hop 1s ease-in-out infinite;transform-origin:50% 95%}
+.pet2d img.pic.m-sleep{animation:breathe 4s ease-in-out infinite;filter:saturate(.85) brightness(.95)}
+@keyframes munch{to{transform:scale(1.04,.94)}}
+/* 2D 방(3D를 못 쓰는 기기)의 어린이: 강아지 옆에 서서 함께 반응한다 */
+.kid2d{position:absolute;left:8%;bottom:14%;width:min(34%,150px);aspect-ratio:1;pointer-events:none}
+.kid2d svg,.kid2d img{width:100%;height:100%;object-fit:contain;display:block}
+.kid2d.react{animation:hop .9s ease-in-out 2;transform-origin:50% 95%}
+@media (prefers-reduced-motion:reduce){.pet2d img.pic,.pick-stage .big img,.kid2d.react{animation:none}}
+</style></head><body>
 <style>
 @font-face{font-family:"Jua";src:url("fonts/Jua-Regular.woff2") format("woff2");font-display:swap}
 @font-face{font-family:"Gowun Dodum";src:url("fonts/GowunDodum-Regular.woff2") format("woff2");font-display:swap}
@@ -62,13 +78,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .tag{text-align:center;margin:0;color:var(--muted)}
 .pick-stage{position:relative;background:var(--paper);border-radius:28px;box-shadow:0 0 0 2.5px var(--ink) inset,0 6px 0 #C4E6D8;padding:14px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .pick-stage .big{width:min(58vw,210px);aspect-ratio:1;max-width:100%}
-.pick-stage .big svg{width:100%;height:100%;animation:hop 1.6s ease-in-out infinite;transform-origin:50% 95%}
+.pick-stage .big svg,.pick-stage .big img.pic{width:100%;height:100%;animation:hop 1.6s ease-in-out infinite;transform-origin:50% 95%}
 .pick-name{font-family:var(--display);font-size:28px;margin:0}
 .pick-kind{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--soft);box-shadow:0 0 0 1.5px var(--line) inset}
 .pick-desc{margin:6px 0 0;text-align:center;line-height:1.55;max-width:32ch;text-wrap:pretty}
 .chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .chip{min-width:0;border:0;background:var(--paper);border-radius:18px;aspect-ratio:1;padding:4px;box-shadow:0 0 0 2px var(--line) inset;transition:transform .15s}
-.chip svg{width:100%;height:100%}
+.chip svg,.chip img.pic{width:100%;height:100%}
 .chip[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink) inset,0 4px 0 var(--chip,#ccc);transform:translateY(-3px);background:var(--chipbg,#fff)}
 .name-row{display:flex;gap:8px;align-items:center}
 .name-row label{font-family:var(--display);font-size:16px;white-space:nowrap}
@@ -102,7 +118,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .room-tabs button.on{background:var(--butter)}
 .room-tabs button:disabled{opacity:.45}
 .pet2d{position:absolute;left:50%;bottom:8%;width:min(60%,240px);aspect-ratio:1;transform:translateX(-50%)}
-.pet2d svg{width:100%;height:100%}
+.pet2d svg,.pet2d img.pic{width:100%;height:100%}
 .flash{position:absolute;inset:0;background:radial-gradient(circle,#fff 0 30%,rgba(255,246,200,.85) 60%,rgba(255,255,255,0) 100%);opacity:0;pointer-events:none;z-index:7}
 .flash.go{animation:flash 1.6s ease-out}
 @keyframes flash{0%{opacity:0}35%{opacity:.55}100%{opacity:0}}
@@ -181,7 +197,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .rest{position:absolute;inset:0;z-index:100;background:linear-gradient(#3B3F86,#6E5BA8);display:grid;place-items:center;padding:20px;animation:fade .4s}
 .rest-card{background:var(--paper);border-radius:28px;padding:22px 20px;text-align:center;max-width:340px;width:100%;box-shadow:0 0 0 2.5px var(--ink) inset,0 8px 0 rgba(0,0,0,.2);display:flex;flex-direction:column;gap:10px}
 .rest-pet{width:150px;height:150px;margin:0 auto}
-.rest-pet svg{width:100%;height:100%}
+.rest-pet svg,.rest-pet img.pic{width:100%;height:100%}
 .rest-card h3{font-family:var(--display);font-weight:400;font-size:24px;margin:0}
 .rest-card p{margin:0;line-height:1.6}
 .gate-wrap{position:absolute;inset:0;z-index:120;background:rgba(53,67,90,.45)}
@@ -210,7 +226,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .talk{position:absolute;left:0;right:0;bottom:0;z-index:25;background:var(--paper);border-radius:26px 26px 0 0;box-shadow:0 -2.5px 0 var(--ink),0 -10px 30px rgba(53,67,90,.15);padding-block:14px max(16px,env(safe-area-inset-bottom,0px));animation:slideup .25s cubic-bezier(.2,1.2,.4,1)}
 .talk-head{display:flex;align-items:center;gap:10px}
 .talk-face{width:60px;height:60px;flex:none;border-radius:18px;background:var(--soft);box-shadow:0 0 0 2px var(--ink) inset;padding:2px}
-.talk-face svg{width:100%;height:100%}
+.talk-face svg,.talk-face img.pic{width:100%;height:100%}
 .talk-who{display:flex;flex-direction:column;min-width:0}
 .talk-name{font-family:var(--display);font-weight:400;font-size:21px;line-height:1.1}
 .talk-job{font-size:13px;color:var(--muted)}
@@ -259,7 +275,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .item:active{transform:scale(.96)}
 .item .em{font-size:38px;line-height:1.15}
 .item .art{width:72px;height:60px}
-.item .art svg{width:100%;height:100%}
+.item .art svg,.item .art img.pic{width:100%;height:100%}
 .item .art img{width:100%;height:100%;object-fit:contain}
 .item.hero-card .art{width:96px;height:96px}
 .build-bar{position:absolute;left:8px;right:8px;top:104px;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 0 0 2px var(--ink) inset}
@@ -280,7 +296,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .dex-card{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:20px;padding:10px 12px;box-shadow:0 0 0 2px var(--line) inset;text-align:left;border:0;width:100%}
 .dex-card.cur{box-shadow:0 0 0 3px var(--ink) inset;background:#FFF7D6}
 .dex-card .art{width:70px;height:70px;flex:none}
-.dex-card .art svg{width:100%;height:100%}
+.dex-card .art svg,.dex-card .art img.pic{width:100%;height:100%}
 .dex-card .txt{flex:1;min-width:0}
 .dex-card .t1{font-family:var(--display);font-size:18px}
 .dex-card .t2{font-size:13px;color:var(--muted);line-height:1.45}
@@ -394,17 +410,17 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .room.duo .photo-btn,.room.duo .emote-btn,.room.duo .jump-mini,.room.duo .ride-btn,.room.duo .quest,.room.duo .bubble{display:none!important}
 /* 첫 모험: 미션 카드 · 상호작용 버튼 · 안내 화면 (휴대폰 세로 먼저) */
 .adv-card{position:absolute;left:66px;right:78px;bottom:64px;z-index:6;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.96);border-radius:18px;padding:7px 8px 7px 10px;box-shadow:0 0 0 2.5px var(--ink) inset,0 4px 0 rgba(53,67,90,.2)}
-.adv-card .ai{width:38px;height:38px;flex:none}.adv-card .ai svg{width:100%;height:100%}
+.adv-card .ai{width:38px;height:38px;flex:none}.adv-card .ai svg,.adv-card .ai img.pic{width:100%;height:100%}
 .adv-card .at{flex:1;min-width:0;line-height:1.15}.adv-card .at b{display:block;font-family:var(--display);font-size:17px;overflow-wrap:anywhere}.adv-card .at small{display:block;font-size:14px;color:#5A6478}
 .adv-card button{flex:none;border:0;border-radius:12px;min-width:46px;min-height:46px;padding:0 8px;font-family:var(--display);font-size:15px;line-height:1;background:#FFF1A8;color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset;display:grid;place-items:center}
-.adv-card button svg{width:24px;height:24px}.adv-card button small{display:block;font-size:13px;margin-top:2px}
+.adv-card button svg,.adv-card button img.pic{width:24px;height:24px}.adv-card button small{display:block;font-size:13px;margin-top:2px}
 .adv-card .go{background:var(--coral);color:#fff;padding:0 14px;font-size:17px;box-shadow:0 4px 0 #B54A60}
 .adv-act{position:absolute;left:50%;bottom:84px;z-index:7;display:flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:8px 22px 8px 12px;min-height:58px;font-family:var(--display);font-size:20px;color:var(--ink);background:#FFE36E;box-shadow:0 0 0 3px var(--ink) inset,0 5px 0 rgba(53,67,90,.3);transform:translateX(-50%);animation:advPulse 1.3s ease-in-out infinite;white-space:nowrap}
-.adv-act svg{width:36px;height:36px}
+.adv-act svg,.adv-act img.pic{width:36px;height:36px}
 @keyframes advPulse{50%{transform:translateX(-50%) scale(1.06)}}
 .adv-ov{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:rgba(40,30,70,.55);padding:12px 16px}
 .adv-box{width:min(100%,380px);max-height:100%;overflow:auto;background:var(--paper);border-radius:24px;padding:18px 18px 16px;text-align:center;box-shadow:0 0 0 3px var(--ink) inset,0 8px 0 rgba(0,0,0,.2)}
-.adv-box .big{width:92px;height:92px;margin:0 auto 4px}.adv-box .big svg{width:100%;height:100%}
+.adv-box .big{width:92px;height:92px;margin:0 auto 4px}.adv-box .big svg,.adv-box .big img.pic{width:100%;height:100%}
 .adv-box .big.glow{filter:drop-shadow(0 0 14px #FFD36E);animation:advSpin 2.4s ease-in-out infinite}
 @keyframes advSpin{50%{transform:scale(1.1) rotate(8deg)}}
 .adv-box .kick{font-family:var(--display);font-size:13px;letter-spacing:.12em;color:#7B5BD6;margin:0}
@@ -413,12 +429,12 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .adv-box p{font-size:17px;margin:6px 0;line-height:1.45}.adv-box .dim{font-size:15px;color:#5A6478}
 .adv-box ul{list-style:none;padding:0;margin:10px 0 4px;text-align:left;font-size:16px}
 .adv-box .guide li{display:flex;flex-direction:column;padding:7px 10px;margin:5px 0;background:#F3EEFF;border-radius:12px}.adv-box .guide b{font-family:var(--display);font-size:15px;color:#7B5BD6}
-.adv-box .rew li{display:flex;align-items:center;gap:10px;padding:7px 6px;font-size:17px}.adv-box .rew svg{width:32px;height:32px;flex:none}
+.adv-box .rew li{display:flex;align-items:center;gap:10px;padding:7px 6px;font-size:17px}.adv-box .rew svg,.adv-box .rew img.pic{width:32px;height:32px;flex:none}
 .adv-box .candy{margin-top:12px;min-width:170px;font-size:19px}
 .adv-pop{position:absolute;left:50%;top:38%;z-index:11;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--paper);border-radius:22px;padding:12px 22px;box-shadow:0 0 0 3px var(--ink) inset,0 6px 0 rgba(0,0,0,.2);transform:translate(-50%,-50%);animation:advPop .35s ease-out;pointer-events:none;text-align:center}
-.adv-pop svg{width:64px;height:64px}.adv-pop b{font-family:var(--display);font-size:20px}.adv-pop .en{font-family:var(--display);font-size:18px;color:#E8476A}
+.adv-pop svg,.adv-pop img.pic{width:64px;height:64px}.adv-pop b{font-family:var(--display);font-size:20px}.adv-pop .en{font-family:var(--display);font-size:18px;color:#E8476A}
 @keyframes advPop{from{transform:translate(-50%,-50%) scale(.6);opacity:0}}
-.adv-board{text-align:center}.adv-board .ab-stars{display:flex;justify-content:center;gap:6px}.adv-board .ab-stars svg{width:44px;height:44px}.adv-board .ab-now{background:#F3EEFF;border-radius:14px;padding:10px;font-size:17px}
+.adv-board{text-align:center}.adv-board .ab-stars{display:flex;justify-content:center;gap:6px}.adv-board .ab-stars svg,.adv-board .ab-stars img.pic{width:44px;height:44px}.adv-board .ab-now{background:#F3EEFF;border-radius:14px;padding:10px;font-size:17px}
 .room.duo .adv-card,.room.duo .adv-act{display:none!important}
 .room.adv-on .quest{display:none!important}.room.adv-on .adv-card{bottom:10px;right:10px}
 @media (orientation:landscape) and (min-width:700px){.adv-card{left:auto;right:82px;width:380px}.room.adv-on .adv-card{right:82px}}
@@ -450,7 +466,7 @@ body{-webkit-touch-callout:none}
 .e-next{font-size:20px;padding:13px;width:100%}
 .e-row{display:flex;gap:8px}.e-row .candy{flex:1}
 .e-prompt{display:flex;align-items:center;gap:8px;margin:0;font-family:var(--display);font-size:17px}
-.e-pet{width:52px;height:52px;flex:none;display:block}.e-pet svg{width:100%;height:100%}
+.e-pet{width:52px;height:52px;flex:none;display:block}.e-pet svg,.e-pet img.pic{width:100%;height:100%}
 .e-card{background:var(--paper);border-radius:22px;padding:16px;box-shadow:0 0 0 2.5px var(--ink) inset,0 5px 0 rgba(53,67,90,.15);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .e-tag{margin:0;font-size:13px;color:var(--muted)}
 .e-pic{font-size:88px;line-height:1.1}.e-pic.small{font-size:52px}
@@ -522,12 +538,12 @@ body{-webkit-touch-callout:none}
 .report-top{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.report-top div{background:var(--soft);border-radius:12px;padding:8px 4px;text-align:center;box-shadow:0 0 0 2px var(--line) inset}.report-top b{display:block;font-family:var(--display);font-weight:400;font-size:18px}.report-top small{font-size:13px;color:var(--muted)}
 .report-row{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:8px;font-size:14px;margin-bottom:6px}.report-row small{text-align:right;font-size:13px;color:var(--muted)}
 .e-goal{margin:0;font-size:15px;background:#FFF1B8;border-radius:10px;padding:4px 10px}
-.saga-card{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:18px;background:linear-gradient(120deg,#FFE9A8,#CFF3E3);padding:10px 12px;margin-bottom:10px;color:var(--ink);box-shadow:0 0 0 2.5px var(--ink) inset,0 4px 0 rgba(53,67,90,.18);text-align:left;font-family:var(--display)}.saga-card .row{display:flex;flex:none}.saga-card svg{width:34px;height:34px;margin-right:-8px;display:block}.saga-card .tx{flex:1;min-width:0;padding-left:8px}.saga-card b{font-weight:400;font-size:19px;display:block}.saga-card small{font-family:var(--body);font-size:14px}.saga-card .go{font-size:20px}
+.saga-card{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:18px;background:linear-gradient(120deg,#FFE9A8,#CFF3E3);padding:10px 12px;margin-bottom:10px;color:var(--ink);box-shadow:0 0 0 2.5px var(--ink) inset,0 4px 0 rgba(53,67,90,.18);text-align:left;font-family:var(--display)}.saga-card .row{display:flex;flex:none}.saga-card svg,.saga-card img.pic{width:34px;height:34px;margin-right:-8px;display:block}.saga-card .tx{flex:1;min-width:0;padding-left:8px}.saga-card b{font-weight:400;font-size:19px;display:block}.saga-card small{font-family:var(--body);font-size:14px}.saga-card .go{font-size:20px}
 .saga-tree{display:flex;align-items:center;gap:12px;background:#EAF7FF;border-radius:18px;padding:10px 14px;margin-bottom:10px}.saga-tree .pic{font-size:52px;line-height:1}.saga-tree b{font-family:var(--display);font-weight:400;font-size:19px}.saga-tree small{font-size:14px}
-.saga-scene{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:8px}.saga-who{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:15px}.saga-who svg{width:128px;height:128px;display:block}.saga-who b{font-family:var(--display);font-weight:400;font-size:18px}.saga-scene .e-chat .b{max-width:100%;font-size:22px;text-align:center;align-self:stretch}.saga-big{font-size:84px;line-height:1.1}
+.saga-scene{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:8px}.saga-who{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:15px}.saga-who svg,.saga-who img.pic{width:128px;height:128px;display:block}.saga-who b{font-family:var(--display);font-weight:400;font-size:18px}.saga-scene .e-chat .b{max-width:100%;font-size:22px;text-align:center;align-self:stretch}.saga-big{font-size:84px;line-height:1.1}
 .cafe-guest{display:flex;align-items:center;gap:8px}.cafe-guest .e-chat{flex:1}.cafe-menu{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.cafe-menu .e-opt{padding:6px 2px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px}.cafe-menu .em{font-size:30px}.cafe-menu small{position:static;font-size:13px;color:inherit}
 .cafe-qty{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cafe-qty[hidden]{display:none}.cafe-qty .candy{font-size:22px}.cafe-qty small{font-size:14px;display:block}.cafe-tray{margin:0;text-align:center;font-size:32px}
-.jg-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#BFEBC6;border-radius:16px;padding:6px;box-shadow:0 0 0 2.5px var(--ink) inset;flex:none}.jg-cell{aspect-ratio:1;display:grid;place-items:center;font-size:26px;background:rgba(255,255,255,.45);border-radius:10px;overflow:hidden}.jg-cell.me{background:var(--butter)}.jg-pet{width:90%;display:block}.jg-pet svg{width:100%;height:auto;display:block}
+.jg-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#BFEBC6;border-radius:16px;padding:6px;box-shadow:0 0 0 2.5px var(--ink) inset;flex:none}.jg-cell{aspect-ratio:1;display:grid;place-items:center;font-size:26px;background:rgba(255,255,255,.45);border-radius:10px;overflow:hidden}.jg-cell.me{background:var(--butter)}.jg-pet{width:90%;display:block}.jg-pet svg,.jg-pet img.pic{width:100%;height:auto;display:block}
 .jg-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none}.jg-pad .candy{padding:6px 2px;font-size:24px;min-height:64px;display:flex;flex-direction:column;align-items:center}.jg-pad small{font-size:13px}
 .jg-scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.jg-scenes .e-opt{padding:8px 2px;min-height:96px}.jg-scene{display:flex;align-items:center;justify-content:center;font-size:36px;position:relative;line-height:1}.jg-behind{transform:translate(12px,-5px) scale(.82);position:relative;z-index:0}.jg-front{position:relative;z-index:1}.jg-stack{display:flex;flex-direction:column;align-items:center;gap:0;font-size:30px}.jg-stack span:first-child{margin-bottom:-6px}
 .e-card.story{align-items:center}.story-pic{font-size:62px;line-height:1.1;letter-spacing:4px}.story-en{margin:0;font-family:var(--display);font-size:21px;line-height:1.35;text-align:center}.opt-ko{position:static!important;display:block;font-family:var(--body);font-size:14px;color:var(--muted);font-weight:400;margin-top:2px}
@@ -572,7 +588,7 @@ body{-webkit-touch-callout:none}
 .fs-orders{display:flex;flex-direction:column;gap:6px;width:100%;max-width:560px}
 .fs-order{display:flex;align-items:center;gap:8px;background:var(--paper);border-radius:18px;padding:6px 8px;box-shadow:0 0 0 2.5px var(--ink) inset,0 4px 0 rgba(53,67,90,.15)}
 .fs-order.done{justify-content:center;text-align:center}
-.fs-cust{flex:none;width:46px;height:46px}.fs-cust svg{width:100%;height:100%}
+.fs-cust{flex:none;width:46px;height:46px}.fs-cust svg,.fs-cust img.pic{width:100%;height:100%}
 .fs-bub{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.3}
 .fs-bub b{font-family:var(--display);font-weight:400;font-size:18px}.fs-bub small{font-size:13.5px;color:var(--muted)}
 .fs-tag{align-self:flex-start;font-size:13px;background:var(--mint);border-radius:99px;padding:0 8px;box-shadow:0 0 0 1.5px var(--ink) inset}
@@ -859,20 +875,20 @@ const SPECIES = {
     draw() { return dogArt({ f: '#FFFFFF', l: '#FFFFFF', e: '#3B3540', cap: '#3B3540', ears: 'fold', earTip: '#2E2933', chest: '#FFFFFF', paw: '#FFFFFF', eye: 120, mouth: 148 }); }
   },
   dragon: {
-    name: '꼬미', kind: '토이 푸들', color: '#E39B62', bg: '#FFF1E4', fav: 'candy',
+    name: '꼬미', kind: '말티푸', color: '#EDBB86', bg: '#FFF4E8', fav: 'candy',
     hatTop: 58, eye: 124, mouth: 141,
-    desc: '민트색 작은 용 뿔을 단 곱슬곱슬 토이 푸들이에요. 모험과 보물찾기를 정말 좋아해요.',
+    desc: '민트색 작은 용 뿔을 단 복슬복슬 크림빛 말티푸예요. 모험과 보물찾기를 정말 좋아해요.',
     draw() {
       // 3D 토이 푸들과 같은 모습: 캐러멜색 곱슬, 곱슬 귀 뭉치, 정수리 곱슬, 민트색 작은 용 뿔(꼬미의 표시)
-      const f = '#E39B62', d = '#D98F57', curl = '<g fill="none" stroke="#B9763F" stroke-width="2.5" stroke-linecap="round">';
+      const f = '#EDBB86', d = '#E2A66E', curl = '<g fill="none" stroke="#C98F58" stroke-width="2.5" stroke-linecap="round">';
       return {
         back: ol('<path d="M78 76 L70 50 L90 68Z"/><path d="M122 76 L130 50 L110 68Z"/>', '#80DDBB', 5)
           + ol('<circle cx="46" cy="116" r="16"/><circle cx="42" cy="139" r="17"/><circle cx="48" cy="162" r="15"/><circle cx="154" cy="116" r="16"/><circle cx="158" cy="139" r="17"/><circle cx="152" cy="162" r="15"/>', d)
           + curl + '<path d="M38 136 q4 -5 8 0"/><path d="M154 136 q4 -5 8 0"/><path d="M44 160 q4 -5 8 0"/><path d="M148 160 q4 -5 8 0"/></g>',
         body: ol('<ellipse cx="100" cy="128" rx="56" ry="52"/><circle cx="80" cy="82" r="16"/><circle cx="100" cy="74" r="18"/><circle cx="120" cy="82" r="16"/>', f)
           + curl + '<path d="M74 80 q5 -5 10 0"/><path d="M95 72 q5 -5 10 0"/><path d="M116 80 q5 -5 10 0"/><path d="M60 150 q4 -4 8 0"/><path d="M132 150 q4 -4 8 0"/></g>'
-          + '<ellipse cx="100" cy="142" rx="24" ry="17" fill="#F3C196"/>' + '<ellipse cx="100" cy="134" rx="7" ry="5.2" fill="#5A3424"/>' + '<ellipse cx="97.5" cy="132.4" rx="2" ry="1.3" fill="#FFFFFF"/>'
-          + '<g fill="#B06E3E"><ellipse cx="80" cy="102" rx="5" ry="3"/><ellipse cx="120" cy="102" rx="5" ry="3"/></g>',
+          + '<ellipse cx="100" cy="142" rx="24" ry="17" fill="#F8D8B4"/>' + '<ellipse cx="100" cy="134" rx="7" ry="5.2" fill="#5A3424"/>' + '<ellipse cx="97.5" cy="132.4" rx="2" ry="1.3" fill="#FFFFFF"/>'
+          + '<g fill="#C98F58"><ellipse cx="80" cy="102" rx="5" ry="3"/><ellipse cx="120" cy="102" rx="5" ry="3"/></g>',
         front: ol('<ellipse cx="80" cy="181" rx="13" ry="7"/><ellipse cx="120" cy="181" rx="13" ry="7"/>', d, 6)
       };
     }
@@ -949,10 +965,71 @@ Object.assign(SPECIES, {
   }
 });
 const SPECIES_ORDER = ['bear', 'bunny', 'dragon', 'fox', 'kitten', 'puppy', 'otter', 'hamster', 'penguin', 'squirrel', 'turtle', 'sheep', 'trex', 'tri', 'stego', 'anky'];
-const START_SPECIES = SPECIES_ORDER.slice(0, 5);   // 첫 화면은 5종. 나머지는 친구들 메뉴에서 데려오거나 놀다 보면 열린다
+const START_SPECIES = ['dragon', 'fox', 'turtle', 'puppy', 'bear'];   // 첫 화면 5종: 말티푸·포메라니안·골든 리트리버·웰시코기·비숑 (사진 dog_1~dog_5 순서). 나머지는 친구들 메뉴에서 데려온다
+/* ---------- 사진 캐릭터: www/assets/characters/의 PNG가 있으면 사진을, 없으면 지금 그림(SVG)을 쓴다 ----------
+   강아지: dog_1~dog_5.png (상태별 dog_1_idle·_happy·_eat·_sleep.png가 있으면 그걸 먼저), 어린이: kid_idle·kid_happy·kid_talk.png
+   파일은 게임과 같은 곳(로컬)에서만 읽는다(CSP img-src 'self'). 없거나 깨지면 조용히 그림으로 돌아간다.
+   사진을 넣은 뒤 node tools/make_char_list.js 로 목록(list.json)을 만들어야 게임이 불러온다 */
+const CHAR_DIR = 'assets/characters/';
+const DOG_IMG = { dragon: 'dog_1', fox: 'dog_2', turtle: 'dog_3', puppy: 'dog_4', bear: 'dog_5' };
+const KID_IMG = { idle: 'kid_idle', happy: 'kid_happy', talk: 'kid_talk' };
+const picOK = new Map();   // 주소 → true(있음)
+let picTimer = 0;
+function probePic(url) {
+  if (picOK.has(url)) return; picOK.set(url, false);
+  try { const im = new Image(); im.onload = () => { if (im.naturalWidth) { picOK.set(url, true); clearTimeout(picTimer); picTimer = setTimeout(picsArrived, 120); } }; im.src = url; } catch (e) {}
+}
+const dogStates = mood => ({ sleep: ['sleep'], eat: ['eat', 'happy'], happy: ['happy'], love: ['happy'], excited: ['happy'], sad: ['sad'] }[mood] || []).concat(['idle', '']);
+const dogUrls = (sp, mood) => DOG_IMG[sp] ? dogStates(mood).map(st => CHAR_DIR + DOG_IMG[sp] + (st ? '_' + st : '') + '.png') : [];
+const dogPicUrl = (sp, mood) => dogUrls(sp, mood).find(u => picOK.get(u)) || '';
+const kidPicUrl = st => [KID_IMG[st], KID_IMG.idle].map(n => CHAR_DIR + n + '.png').find(u => picOK.get(u)) || '';
+// 사진이 있으면 <img>, 없으면 그림. 사진에는 모자·염색·더러움이 그려지지 않는다 (사진 그대로)
+function petPic(sp, o = {}) {
+  const u = !o.noPhoto && dogPicUrl(sp, o.mood);
+  return u ? `<img class="pic${o.sil ? ' sil' : ''} m-${o.mood || 'normal'}" src="${u}" alt="" draggable="false">` : petSVG(sp, o);
+}
+// 캔버스(미니게임·사진)에 그릴 이미지 주소: 사진이 있으면 PNG, 없으면 그림을 data: 주소로
+const petSrc = (sp, o = {}) => dogPicUrl(sp, o.mood) || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(petSVG(sp, o));
+function picsArrived() {
+  try { if (!$('#start').hidden) { document.querySelectorAll('#chips .chip').forEach(c => { c.innerHTML = petPic(c.dataset.sp, { stage: 'kid' }); }); renderPick(); } } catch (e) {}
+  try { if (S && P()) renderPet(); } catch (e) {}
+}
+// 목록(list.json)에 적힌 사진만 불러온다. 목록이 비었거나 없으면 아무것도 찾지 않는다 (없는 파일 요청을 만들지 않는다)
+function probeAllPics() {
+  try {
+    fetch(CHAR_DIR + 'list.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
+      const names = j && Array.isArray(j.files) ? j.files.filter(f => typeof f === 'string' && /^[a-z0-9_]+\.png$/.test(f)) : [];
+      names.forEach(f => probePic(CHAR_DIR + f));
+    }).catch(() => {});
+  } catch (e) {}
+}
+// 사진이 없을 때의 어린이 그림(코드로 그림): 민트 티셔츠·크림 멜빵바지·운동화, 표정 3가지
+function kidSVG(st = 'idle') {
+  const ink = INK, skin = '#FFDCC4', hair = '#5A3E36', happy = st === 'happy', talk = st === 'talk';
+  const eyes = happy ? `<path d="M80 78 q6 -7 12 0 M108 78 q6 -7 12 0" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`
+    : `<g fill="${ink}"><ellipse cx="86" cy="78" rx="5" ry="6.5"/><ellipse cx="114" cy="78" rx="5" ry="6.5"/></g><g fill="#fff"><circle cx="88" cy="75.5" r="2"/><circle cx="116" cy="75.5" r="2"/></g>`;
+  const mouth = happy ? `<path d="M90 92 Q100 104 110 92Z" fill="#F07A8E" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>` : talk ? `<ellipse cx="100" cy="95" rx="6" ry="4.5" fill="#F07A8E" stroke="${ink}" stroke-width="3"/>` : `<path d="M93 93 q7 6 14 0" fill="none" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`;
+  const armL = happy ? '<path d="M66 122 Q48 104 44 86" fill="none" stroke-width="13" stroke-linecap="round"/>' : '<path d="M66 124 Q54 140 56 156" fill="none" stroke-width="13" stroke-linecap="round"/>';
+  const armR = happy || talk ? '<path d="M134 122 Q152 104 156 86" fill="none" stroke-width="13" stroke-linecap="round"/>' : '<path d="M134 124 Q146 140 144 156" fill="none" stroke-width="13" stroke-linecap="round"/>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><ellipse cx="100" cy="192" rx="40" ry="6" fill="#000" opacity=".08"/>`
+    + `<g stroke="${ink}" stroke-linejoin="round">`
+    + `<g stroke="${skin}">${armL}${armR}</g>`
+    + `<path d="M78 160 L76 186 M122 160 L124 186" stroke="#F6E9D2" stroke-width="16" stroke-linecap="round"/>`
+    + `<ellipse cx="74" cy="188" rx="13" ry="7" fill="#FFFFFF" stroke-width="3.5"/><ellipse cx="126" cy="188" rx="13" ry="7" fill="#FFFFFF" stroke-width="3.5"/>`
+    + `<path d="M66 116 Q100 104 134 116 L138 166 Q100 174 62 166Z" fill="#A8E6CF" stroke-width="4"/>`
+    + `<path d="M74 134 L126 134 L130 168 Q100 176 70 168Z" fill="#F6E9D2" stroke-width="4"/><path d="M80 134 L76 116 M120 134 L124 116" stroke="#F6E9D2" stroke-width="7" stroke-linecap="round"/>`
+    + `<circle cx="100" cy="76" r="34" fill="${skin}" stroke-width="4"/>`
+    + `<path d="M66 72 Q66 38 100 38 Q134 38 134 72 Q122 56 104 58 Q92 50 78 62 Q70 64 66 72Z" fill="${hair}" stroke-width="4"/>`
+    + `</g>${eyes}<g fill="#FF9DB5" opacity=".7"><ellipse cx="76" cy="90" rx="7" ry="4.5"/><ellipse cx="124" cy="90" rx="7" ry="4.5"/></g>${mouth}</svg>`;
+}
+const kidPic = st => { const u = kidPicUrl(st); return u ? `<img class="pic kid-${st}" src="${u}" alt="" draggable="false">` : kidSVG(st); };
+probeAllPics();   // 게임을 켤 때 사진 파일이 있는지 한 번 살펴본다 (없으면 그림 그대로)
 // 강아지 (docs/PUPPY_WORLD_MIGRATION_PLAN.md): 시작 5종 펫이 네 발 강아지로 나온다. 저장 아이디(bear·bunny 등)는 그대로이고 겉모습만 바뀐다.
 // 비교용으로 주소 끝에 ?puppy=0을 붙이면 예전 동물 3D로 볼 수 있다. 마을 친구는 아직 예전 동물 (품종을 따로 정한 뒤 바꾼다)
 const PUPPY_ON = (() => { try { return new URLSearchParams(location.search).get('puppy') !== '0'; } catch (e) { return true; } })();
+// 2D 종이인형 (2026-12-14): 3D 세상 속 펫·마을 친구·주인공을 고르는 화면과 같은 2D 그림으로 세운다(항상 카메라를 본다).
+// 도형을 이어 붙인 3D 인형이 2D 그림과 달라 보이는 문제를 없앤다. 비교용으로 주소 끝에 ?paper=0을 붙이면 예전 3D 인형으로 볼 수 있다
+const PAPER_ON = (() => { try { return new URLSearchParams(location.search).get('paper') !== '0'; } catch (e) { return true; } })();
 const DOG_OF = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua', puppy: 'corgi', otter: 'dachshund', hamster: 'shiba', penguin: 'collie', squirrel: 'yorkie', turtle: 'golden', sheep: 'samoyed', trex: 'pugRex', tri: 'frenchTri', stego: 'beagleStego', anky: 'schnauzerAnky' };   // 펫 16종 → 강아지 품종 (공룡 4종은 공룡 옷 입은 강아지)
 
 function eyesSVG(mood, y, big) {
@@ -1729,8 +1806,8 @@ const World = (() => {
       torso: [.52, -.44, .32, .3, .56], curl: 30, curlR: .1, hip: .48, legZ: [-.08, -.82], legX: .16, legW: .1, legFluff: true,
       ears: 'puff', earPos: [.47, .0, .0], earBase: .05, top: 'cloud', tail: 'curl', tailPos: [.76, -.98], tailS: 1 },
     // 토이 푸들: 살구색 덩어리 곱슬, 가장 긴 다리, 곱슬 귀 뭉치, 정수리 곱슬과 민트색 작은 용 뿔(꼬미), 방울 꼬리
-    poodle: { c: { body: '#E39B62', R: .47, cy: 1.06, hat: 1.62, accent: '#80DDBB', iris: '#5A3424', eye: { w: 1.04, h: 1.08, x: .22 } },
-      light: '#F3C196', fur: '#D98F57', paw: '#D88D55', nose: '#5A3424', muzzle: ['#F3C196', .13, .19, .15], brow: '#B06E3E',
+    poodle: { c: { body: '#EDBB86', R: .47, cy: 1.06, hat: 1.62, accent: '#80DDBB', iris: '#5A3424', eye: { w: 1.04, h: 1.08, x: .22 } },
+      light: '#F8D8B4', fur: '#E2A66E', paw: '#E2A66E', nose: '#5A3424', muzzle: ['#F8D8B4', .13, .19, .15], brow: '#C98F58',
       torso: [.6, -.42, .28, .25, .5], curl: 28, curlR: .085, hip: .58, legZ: [-.06, -.76], legX: .14, legW: .085, legFluff: true,
       ears: 'curly', earPos: [.44, .04, .0], earBase: .08, top: 'curls', horns: '#80DDBB', tail: 'pom', tailPos: [.8, -.92], tailS: 1 },
     // 포메라니안: 털 공 같은 동그란 몸, 목 둘레 갈기, 작은 세모 귀, 짧고 뾰족한 주둥이, 등 위 부채꼴 꼬리 (노을이 주황)
@@ -2289,7 +2366,142 @@ const World = (() => {
     } };
     return h;
   }
-  const buildHuman = look => NEW_LOOK.has(look) ? buildHuman2(look) : buildHumanOld(look);
+  const buildHuman = look => PAPER_ON && HUMAN[look] ? buildHumanPaper(look) : NEW_LOOK.has(look) ? buildHuman2(look) : buildHumanOld(look);
+
+  /* ---------- 2D 종이인형: 그림(SVG·사진)을 캔버스 그림판에 옮겨 카메라를 보는 판 하나로 세운다 ----------
+     판은 언제나 카메라 쪽을 보고, 캐릭터가 왼쪽↔오른쪽으로 방향을 바꾸면 종이가 뒤집히듯 얇아졌다가 반대로 선다 */
+  const PAPER_TX = new Map(), PAPER_GEO = new T.PlaneGeometry(1, 1), PAPER_SH = new T.CircleGeometry(1, 24);
+  const PAPER_SHM = new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: .16, depthWrite: false });
+  function paperTex(key, src) {
+    let t = PAPER_TX.get(key); if (t) return t;
+    const c = document.createElement('canvas'); c.width = c.height = 512;
+    t = new T.CanvasTexture(c); t.anisotropy = 4; PAPER_TX.set(key, t);
+    const im = new Image();
+    im.onload = () => { try { const g = c.getContext('2d'); g.clearRect(0, 0, 512, 512); g.drawImage(im, 0, 0, 512, 512); t.needsUpdate = true; } catch (e) {} };
+    im.src = src;
+    return t;
+  }
+  const svgUrl = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  const _pq = new T.Quaternion(), _pp = new T.Vector3(), _pc = new T.Vector3(), _pf = new T.Vector3(), _pr = new T.Vector3();
+  // 판 하나 + 발밑 그림자. size: 그림 한 변 길이(월드 단위), foot: 그림 아래 여백 비율(그림 속 발끝이 땅에 닿게)
+  function paperBoard(parent, root, size, foot, y0 = 0) {
+    const mat = new T.MeshBasicMaterial({ alphaTest: .45, side: T.DoubleSide });
+    const m = new T.Mesh(PAPER_GEO, mat);
+    m.scale.set(size, size, 1); m.position.y = size * (.5 - foot) - y0; m.castShadow = false; m.receiveShadow = false;
+    m.userData.w = size; m.userData.side = 1; m.userData.sx = 1;
+    m.onBeforeRender = (r, sc, cam) => {
+      const par = m.parent; if (!par) return;
+      par.getWorldQuaternion(_pq); par.getWorldPosition(_pp); cam.getWorldPosition(_pc);
+      _pf.set(0, 0, 1).applyQuaternion(_pq);
+      m.rotation.y = Math.atan2(_pc.x - _pp.x, _pc.z - _pp.z) - Math.atan2(_pf.x, _pf.z);   // 카메라 쪽을 본다
+      _pr.setFromMatrixColumn(cam.matrixWorld, 0);
+      const ud = m.userData, d = _pf.x * _pr.x + _pf.z * _pr.z;   // 화면 오른쪽으로 가면 +, 왼쪽이면 -
+      if (d > .25) ud.side = 1; else if (d < -.25) ud.side = -1;
+      const now = performance.now(), dt = Math.min(.1, (now - (ud.tm || now)) / 1000); ud.tm = now;
+      ud.sx += (ud.side - ud.sx) * Math.min(1, dt * 12);
+      m.scale.x = ud.w * (Math.abs(ud.sx) < .06 ? (ud.sx < 0 ? -.06 : .06) : ud.sx);
+      m.updateMatrix(); m.matrixWorld.multiplyMatrices(par.matrixWorld, m.matrix);
+    };
+    parent.add(m);
+    const sh = new T.Mesh(PAPER_SH, PAPER_SHM); sh.rotation.x = -Math.PI / 2; sh.position.y = .012; sh.scale.setScalar(size * .2); sh.renderOrder = -1; root.add(sh);
+    return { m, mat, set(key, src) { const t = paperTex(key, src); if (mat.map !== t) { const first = !mat.map; mat.map = t; if (first) mat.needsUpdate = true; } } };
+  }
+  const PAPER_STAGE = ['baby', 'kid', 'adult', 'adult', 'adult'];
+  // 펫·마을 친구: 고르는 화면과 똑같은 2D 그림(사진이 있으면 사진). 모자·표정·흙 묻음·성장 단계가 그림에 그대로 나온다
+  function buildPaperPet(spId, hatId, form) {
+    const root = new T.Group(), body = new T.Group(); root.add(body); body.position.y = .15;
+    const pt = { root, body, isEgg: false, paper: true };
+    const stage = PAPER_STAGE[form] || 'kid', hat = hatId && HATS[hatId] ? hatId : null;
+    const bd = paperBoard(body, root, 2.05, .05, .15);
+    pt.top = 1.72 + (hat ? .2 : 0);
+    let mood = 'normal', dirt = 0;
+    const draw = () => bd.set(`pet|${spId}|${stage}|${hat}|${mood}|${dirt}`, petSrc(spId, { mood, stage, hat, dirt }));
+    pt.setFace = md => { md = md || 'normal'; if (md !== mood) { mood = md; draw(); } };
+    pt.dirt = { visible: false };   // 예전 3D 흙 묶음 자리 (그림에 직접 그린다)
+    pt.setDirt = v => { const d = v > .05 ? Math.min(1, Math.round(v * 5) / 5) : 0; pt.dirt.visible = d > 0; if (d !== dirt) { dirt = d; draw(); } };
+    pt.dispose = () => bd.mat.dispose();
+    draw();
+    root.scale.setScalar(FORM_SCALE[form] || 1.1);
+    root.traverse(o => { if (o.isMesh) o.userData.pet = true; });
+    root.userData.pet = true;
+    return pt;
+  }
+  // 주인공 4명: 펫 그림과 같은 동글동글 2등신 그림. 머리 모양·옷 색·소품은 HUMAN 값 그대로
+  function heroSVG(look, face = 'idle', arms = 'down') {
+    const H = HUMAN[look]; if (!H) return '';
+    const ink = INK, st = `stroke="${ink}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`;
+    const skirt = !!H.skirt, legC = H.shorts ? H.skin : skirt ? (H.legs || H.skin) : H.bottom;
+    const arm = (d, x, y) => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="15" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${H.skin}" stroke-width="9.5" stroke-linecap="round"/>`
+      + (H.band && x < 100 ? `<circle cx="${x}" cy="${y}" r="5.5" fill="${H.band}" stroke="${ink}" stroke-width="2.5"/>` : '');
+    const armL = arms === 'up' ? arm('M76 118 Q60 100 58 84', 59, 90) : arm('M76 118 Q64 132 66 148', 65, 142);
+    const armR = arms === 'up' || arms === 'wave' ? arm('M124 118 Q140 100 142 84', 141, 90) : arm('M124 118 Q136 132 134 148', 135, 142);
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><ellipse cx="100" cy="190" rx="36" ry="6" fill="#000" opacity=".08"/>`;
+    if (H.pack) s += `<rect x="64" y="110" width="72" height="44" rx="14" fill="${H.pack}" ${st}/>`;
+    // 머리 뒤쪽 (양갈래·올림머리·곱슬)
+    if (H.style === 'pig') s += `<g fill="${H.hair}" ${st}><path d="M58 80 Q34 92 40 126 Q56 120 62 96Z"/><path d="M142 80 Q166 92 160 126 Q144 120 138 96Z"/></g><g fill="${H.tie}" ${st}><circle cx="56" cy="88" r="6"/><circle cx="144" cy="88" r="6"/></g>`;
+    if (H.style === 'bun') s += `<circle cx="100" cy="26" r="17" fill="${H.hair}" ${st}/><ellipse cx="100" cy="40" rx="11" ry="5" fill="${H.tie}" ${st}/>`;
+    if (H.style === 'pig' || H.style === 'bun') s += `<ellipse cx="100" cy="80" rx="49" ry="45" fill="${H.hair}" ${st}/>`;
+    if (H.style === 'curly') s += `<g fill="${H.hair}" ${st}>${[[60, 60], [72, 40], [94, 30], [118, 32], [138, 44], [146, 66]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17"/>`).join('')}</g>`;
+    // 다리·신발
+    s += `<path d="M90 150 L88 182 M110 150 L112 182" stroke="${ink}" stroke-width="17" stroke-linecap="round"/><path d="M90 150 L88 182 M110 150 L112 182" stroke="${legC}" stroke-width="11" stroke-linecap="round"/>`;
+    if (H.sock) s += `<path d="M88 176 L88 182 M112 176 L112 182" stroke="${H.sock}" stroke-width="11" stroke-linecap="round"/>`;
+    s += `<g fill="${H.shoe}" ${st}><ellipse cx="85" cy="186" rx="13" ry="7.5"/><ellipse cx="115" cy="186" rx="13" ry="7.5"/></g>`;
+    // 아랫옷
+    if (skirt) s += `<path d="M72 134 L128 134 L140 162 Q100 170 60 162Z" fill="${H.bottom}" ${st}/><path d="M86 138 L82 164 M100 138 L100 166 M114 138 L118 164" stroke="${ink}" stroke-width="2" opacity=".35"/>`;
+    else if (H.shorts) s += `<path d="M74 132 L126 132 L129 160 L104 160 L100 150 L96 160 L71 160Z" fill="${H.bottom}" ${st}/>`;
+    else s += `<path d="M74 132 L126 132 L128 154 L72 154Z" fill="${H.bottom}" ${st}/>`;
+    // 팔(뒤쪽 팔 먼저) + 몸통
+    s += armL + armR;
+    s += `<path d="M74 112 Q100 102 126 112 L130 142 Q100 149 70 142Z" fill="${H.top}" ${st}/>`;
+    s += `<g fill="${H.top}" ${st}><circle cx="76" cy="117" r="9"/><circle cx="124" cy="117" r="9"/></g>`;
+    if (H.strap) s += `<path d="M86 110 L88 140 M114 110 L112 140" stroke="${H.strap}" stroke-width="6" stroke-linecap="round"/><g fill="${ink}"><circle cx="88" cy="134" r="2.5"/><circle cx="112" cy="134" r="2.5"/></g>`;
+    if (H.pack) s += `<path d="M84 110 L86 138 M116 110 L114 138" stroke="${H.pack}" stroke-width="6" stroke-linecap="round"/>`;
+    if (H.collar) s += `<path d="M84 108 L100 118 L98 106Z M116 108 L100 118 L102 106Z" fill="${H.collar}" ${st}/>`;
+    if (H.bow) s += `<path d="M100 113 L86 106 L86 120Z M100 113 L114 106 L114 120Z" fill="${H.bow}" ${st}/><circle cx="100" cy="113" r="4" fill="${H.bow}" ${st}/>`;
+    // 얼굴
+    s += `<g fill="${H.skin}" ${st}><circle cx="55" cy="80" r="8"/><circle cx="145" cy="80" r="8"/></g><circle cx="100" cy="74" r="45" fill="${H.skin}" ${st}/>`;
+    // 앞머리
+    const bangs = H.style === 'short' ? 'M56 74 Q54 28 100 28 Q146 28 144 74 Q134 52 112 50 Q92 56 74 50 Q60 58 56 74Z'
+      : H.style === 'curly' ? 'M57 72 Q54 30 100 30 Q146 30 143 72 Q136 54 124 56 Q116 46 104 52 Q92 44 82 54 Q68 50 57 72Z'
+      : 'M55 80 Q50 28 100 28 Q150 28 145 80 Q138 56 120 50 Q112 60 94 56 Q76 54 66 62 Q58 68 55 80Z';
+    s += `<path d="${bangs}" fill="${H.hair}" ${st}/>`;
+    if (H.clip) s += `<path d="${[0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * Math.PI * 2 / 5, b = a + Math.PI / 5; return `${i ? 'L' : 'M'}${(68 + Math.cos(a) * 10).toFixed(1)} ${(46 + Math.sin(a) * 10).toFixed(1)} L${(68 + Math.cos(b) * 4.5).toFixed(1)} ${(46 + Math.sin(b) * 4.5).toFixed(1)}`; }).join(' ')}Z" fill="${H.clip}" ${st}/>`;
+    const EY = 84, xs = [84, 116], line = d => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="4.5" stroke-linecap="round"/>`;
+    if (face === 'happy') s += xs.map(x => line(`M${x - 7} ${EY + 2} Q${x} ${EY - 7} ${x + 7} ${EY + 2}`)).join('');
+    else if (face === 'blink') s += xs.map(x => line(`M${x - 6} ${EY} Q${x} ${EY + 4} ${x + 6} ${EY}`)).join('');
+    else s += xs.map(x => `<ellipse cx="${x}" cy="${EY}" rx="6.5" ry="8.5" fill="#3A2A33"/><ellipse cx="${x}" cy="${EY + 3.5}" rx="4.4" ry="3.6" fill="#8A5446"/><circle cx="${x + 2.4}" cy="${EY - 3.4}" r="2.6" fill="#fff"/><circle cx="${x - 2.2}" cy="${EY + 3}" r="1.1" fill="#fff"/>`).join('');
+    if (face === 'worry') s += line('M76 73 L90 67') + line('M124 73 L110 67');   // 걱정: 눈썹 안쪽이 올라간다
+    if (H.glasses) s += `<g fill="none" stroke="#3E4A6B" stroke-width="3.5"><circle cx="84" cy="84" r="12"/><circle cx="116" cy="84" r="12"/><path d="M96 83 L104 83"/></g>`;
+    s += `<g fill="#FF9DB5" opacity=".7"><ellipse cx="72" cy="99" rx="8" ry="5"/><ellipse cx="128" cy="99" rx="8" ry="5"/></g>`;
+    s += face === 'happy' ? `<path d="M90 101 Q100 115 110 101Z" fill="#F07A8E" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
+      : face === 'talk' ? `<ellipse cx="100" cy="105" rx="6" ry="5" fill="#F07A8E" stroke="${ink}" stroke-width="3"/>`
+      : face === 'worry' ? `<path d="M93 107 q7 -5 14 0" fill="none" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`
+      : `<path d="M93 103 q7 6 14 0" fill="none" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`;
+    return s + '</svg>';
+  }
+  function buildHumanPaper(look) {
+    const root = new T.Group(), body = new T.Group(); root.add(body);
+    const bd = paperBoard(body, root, 2.5, .03);
+    let tm = 0, blinkT = 2.5, faceNow = '', key = '';
+    const h = { g: root, cur: null, talking: false, paper: true, face: () => faceNow, dispose() { bd.mat.dispose(); } };
+    const show = (face, arms) => { const k = look + '|' + face + '|' + arms; if (k !== key) { key = k; bd.set('hero|' + k, svgUrl(heroSVG(look, face, arms))); } };
+    h.mixer = { update(dt) {
+      tm += dt; const c = h.cur || 'idle', walk = c === 'walk' || c === 'sprint', sp = c === 'sprint' ? 13 : 9;
+      body.position.y = walk ? Math.abs(Math.sin(tm * sp)) * .07 : 0; body.rotation.z = walk ? Math.sin(tm * sp) * .05 : Math.sin(tm * 1.6) * .015;
+      body.scale.set(1, 1 + (walk ? 0 : Math.sin(tm * 2.2) * .012), 1);
+      let arms = 'down';
+      if (c === 'interact-right') arms = 'wave';
+      else if (c === 'emote-yes') { arms = 'up'; body.position.y = Math.abs(Math.sin(tm * 8)) * .14; }
+      else if (c === 'emote-no') body.rotation.z = Math.sin(tm * 12) * .09;
+      else if (c === 'jump') { arms = 'up'; body.position.y = .1; }
+      blinkT -= dt; const shut = blinkT < 0; if (blinkT < -.12) blinkT = 2.5 + Math.random() * 2.5;
+      const k = h.talking ? (Math.sin(tm * 11) > 0 ? 'talk' : 'idle') : c === 'emote-yes' || c === 'interact-right' ? 'happy' : c === 'emote-no' ? 'worry' : shut ? 'blink' : 'idle';
+      faceNow = h.talking ? 'talk' : k === 'blink' ? 'idle' : k;
+      show(k, arms);
+    } };
+    h.mixer.update(0);
+    return h;
+  }
   function buildHumanOld(look) {
     const H = HUMAN[look]; if (!H) return null;
     const rich = !LOW_GFX && !S.gfxOld, own = [], ownMat = [];
@@ -2690,6 +2902,7 @@ const World = (() => {
     if (pt.armZ !== false) { go(pt.armL, 'z', alz); go(pt.armR, 'z', arz); }
   }
   function buildPet(spId, hatId, form, tint, back, neck, top, npc) {
+    if (PAPER_ON) return buildPaperPet(spId, hatId, form);   // 2D 종이인형 (?paper=0이면 아래 예전 3D 인형)
     const dogKey = PUPPY_ON && (npc ? (typeof npc === 'string' && DOG3[npc] ? npc : '') : DOG_OF[spId]);   // 펫은 강아지로(곰도 GLB 대신 비숑), 마을 친구는 자기 품종(npc = FRIENDS[id].breed)
     const nb = spId === 'bear' && !!glbBear && !S.gfxOld && !dogKey;   // 새 말랑 베어(GLB)
     const dog = dogKey ? DOG3[dogKey] : null;
@@ -4668,9 +4881,10 @@ const World = (() => {
   }
 
   /* ---------- 3D를 못 쓰는 기기: 2D 그림으로 대신 ---------- */
-  let flat = null;
+  let flat = null, kid2d = null;
   function fallback() {
     flat = document.createElement('div'); flat.className = 'pet2d'; room.appendChild(flat);
+    kid2d = document.createElement('div'); kid2d.className = 'kid2d'; kid2d.setAttribute('aria-hidden', 'true'); room.appendChild(kid2d);   // 2D 방의 어린이(주인공)
     flat.addEventListener('click', () => onTap && onTap({ o: { userData: { pet: true } } }));
     $('#world').hidden = true;
     // 3D가 꺼진 이유는 대개 브라우저의 그래픽 가속이 꺼졌거나 잠깐 멈춘 것. 아이·보호자가 고칠 수 있게 알려 준다
@@ -4739,7 +4953,7 @@ const World = (() => {
     },
     sync(p, mood, dirt) {
       st.mood = mood;
-      if (!ok) { if (flat) flat.innerHTML = p.hatched ? petSVG(p.sp, { mood, stage: stageOf(p.level), hat: p.hat, dirt: Math.round(dirt * 10) / 10 }) : eggSVG(p.sp, p.taps); return; }
+      if (!ok) { if (flat) flat.innerHTML = p.hatched ? petPic(p.sp, { mood, stage: stageOf(p.level), hat: p.hat, dirt: Math.round(dirt * 10) / 10 }) : eggSVG(p.sp, p.taps); if (kid2d) { const ks = !p.hatched ? 'idle' : ['happy', 'love', 'eat', 'excited'].includes(mood) ? 'happy' : mood === 'talk' ? 'talk' : 'idle'; kid2d.hidden = S.hero === 'none'; if (kid2d.dataset.st !== ks || kid2d.dataset.pic !== String(!!kidPicUrl(ks))) { const was = kid2d.dataset.st; kid2d.dataset.st = ks; kid2d.dataset.pic = String(!!kidPicUrl(ks)); kid2d.innerHTML = kidPic(ks); if (ks === 'happy' && was && was !== 'happy') { kid2d.classList.remove('react'); void kid2d.offsetWidth; kid2d.classList.add('react'); } } } return; }
       const form = st.formHold !== null ? st.formHold : formOf(p.level);
       const tint = p.hatched ? dyeColor(p) : null, key = p.hatched ? `${p.sp}|${p.hat}|${form}|${tint}|${p.back || ''}|${p.neck || ''}|${p.top || ''}` : `egg|${p.sp}|${p.taps}`;
       if (key !== petKey) { if (pet) { scene.remove(pet.root); if (pet.dispose) pet.dispose(); } pet = p.hatched ? buildPet(p.sp, p.hat, form, tint, p.back, p.neck, p.top) : buildEgg(p.sp, p.taps); scene.add(pet.root); petKey = key; }
@@ -5029,6 +5243,7 @@ const World = (() => {
     // 주인공 고르기 카드용 초상 (새 사람 모습을 그대로 찍는다)
     heroPortrait(look) {
       const key = 'hero:' + look; if (portraits[key]) return portraits[key];
+      if (PAPER_ON && HUMAN[look]) return (portraits[key] = svgUrl(heroSVG(look, 'happy', 'down')));   // 종이인형: 게임 속과 같은 그림
       if (!ok || !HUMAN[look]) return '';
       this.portrait(Object.keys(FRIENDS)[0]);   // 초상용 장면 준비
       const h = buildHuman(look); h.cur = 'idle'; h.mixer.update(.016); prScene.add(h.g);
@@ -6443,7 +6658,7 @@ const DUO_TAG_SEC = 30, DUO_TREASURE_SEC = 40, DUO_BOXES = 12;
 const p2Keys = {};
 function applyP2Keys() { const d = World.duoInput; if (!d) return; d.x = (p2Keys.r ? 1 : 0) - (p2Keys.l ? 1 : 0); d.z = (p2Keys.d ? 1 : 0) - (p2Keys.u ? 1 : 0); const l = Math.hypot(d.x, d.z); if (l > 1) { d.x /= l; d.z /= l; } }
 function openDuoSetup(kind) {
-  const cards = SPECIES_ORDER.map(sp => `<button class="item${(S.duoSp || 'puppy') === sp ? ' on' : ''}" data-duosp="${sp}"><span class="art">${petSVG(sp, { mood: 'happy', stage: 'kid' })}</span><span class="nm">${SPECIES[sp].name}</span></button>`).join('');
+  const cards = SPECIES_ORDER.map(sp => `<button class="item${(S.duoSp || 'puppy') === sp ? ' on' : ''}" data-duosp="${sp}"><span class="art">${petPic(sp, { mood: 'happy', stage: 'kid' })}</span><span class="nm">${SPECIES[sp].name}</span></button>`).join('');
   openSheet(kind === 'duoTag' ? '🏃 둘이 술래잡기' : '🎁 둘이 보물 대결', `<p class="msub">${kind === 'duoTag' ? `번갈아 술래를 해요. 술래를 피해 ${DUO_TAG_SEC}초 동안 오래 버틴 쪽이 이겨요.` : `상자 ${DUO_BOXES}개를 ${DUO_TREASURE_SEC}초 안에 더 많이 주운 쪽이 이겨요.`}<br>1P는 지금 내 펫이에요. 휴대폰은 <b>화면 왼쪽을 1P, 오른쪽을 2P</b>가 손가락으로 눌러 가리키면 달려요. 키보드는 1P WASD · 2P 방향키예요.</p><h3 class="wear-h">2P 친구는 누구로 할까요?</h3><div class="grid">${cards}</div>`,
     body => body.addEventListener('click', e => { const b = e.target.closest('[data-duosp]'); if (b) { S.duoSp = b.dataset.duosp; persist(); startDuo(kind); } }));
 }
@@ -6610,7 +6825,7 @@ function palBest(key) { let b = null; for (const q of palList()) if (q.best[key]
 function openPals() {
   if (S.parent && S.parent.palsOff) return openSheet('🤝 친구 코드', '<p class="msub">보호자가 친구 코드를 꺼 두었어요. 보호자 메뉴에서 켤 수 있어요.</p>');
   const code = makePalCode(), list = palList();
-  const rows = list.map((q, i) => `<button class="dex-card" data-pal="${i}"><span class="art">${petSVG(q.s, { mood: 'happy', stage: 'kid', hat: q.h })}</span><span class="txt"><span class="t1">${escapeHTML(q.n)}</span><br><span class="t2">${SPECIES[q.s].kind}${q.t ? ' · ' + escapeHTML(titleName(q.t)) : ''}${Number.isInteger(q.m) && PAL_NOTES[q.m] ? ' · 💌' + PAL_NOTES[q.m][0] : ''}</span></span><span class="go">기록 보기</span></button>`).join('');
+  const rows = list.map((q, i) => `<button class="dex-card" data-pal="${i}"><span class="art">${petPic(q.s, { mood: 'happy', stage: 'kid', hat: q.h })}</span><span class="txt"><span class="t1">${escapeHTML(q.n)}</span><br><span class="t2">${SPECIES[q.s].kind}${q.t ? ' · ' + escapeHTML(titleName(q.t)) : ''}${Number.isInteger(q.m) && PAL_NOTES[q.m] ? ' · 💌' + PAL_NOTES[q.m][0] : ''}</span></span><span class="go">기록 보기</span></button>`).join('');
   openSheet('🤝 친구 코드', `<p class="msub">코드를 주고받으면 친구 펫이 내 마을에 놀러 오고, 점프 코스 기록으로 겨룰 수 있어요. 코드에는 <b>펫 이름·모습·칭호·코스 기록</b>만 들어 있어요. 아는 친구와, 보호자와 함께 주고받아 주세요.</p>
     <h3 class="wear-h">내 코드</h3><textarea class="pal-code" id="palMine" readonly aria-label="내 친구 코드">${escapeHTML(code)}</textarea><button class="candy primary" id="palCopy" style="width:100%;margin-top:8px">📋 내 코드 복사</button>
     <h3 class="wear-h">💌 내 코드에 달 영어 쪽지</h3><p class="msub" style="margin:0 0 6px">정해진 말 중에서 골라요. 고르면 코드가 새로 만들어져요.</p><div class="pal-notes">${PAL_NOTES.map((n, i) => `<button data-note="${i}" aria-pressed="${S.palNote === i}">${n[0]} ${escapeHTML(n[1])}<small>${escapeHTML(n[2])}</small></button>`).join('')}</div>
@@ -6647,7 +6862,7 @@ function openPals() {
 function openPal(i) {
   const q = palList()[i]; if (!q) return openPals();
   const rows = World.obbyCourses().map((c, k) => { const key = obbyKey(k), mine = S.best[key], his = q.best[key], win = mine && (!his || mine < his), lose = his && (!mine || his < mine); return `<tr><td>${k + 1}단계</td><td class="me">${mine ? mine.toFixed(1) + '초' : '-'}${win ? ' 🏆' : ''}</td><td class="me">${his ? his.toFixed(1) + '초' : '-'}${lose ? ' 🏆' : ''}</td></tr>`; }).join('');
-  openSheet(`🤝 ${escapeHTML(q.n)}`, `<div class="pick-stage" style="margin-bottom:10px"><div class="big" style="width:120px">${petSVG(q.s, { mood: 'happy', stage: 'kid', hat: q.h })}</div><p class="pick-name">${escapeHTML(q.n)}</p><span class="pick-kind">${SPECIES[q.s].kind}${q.t ? ' · ' + escapeHTML(titleName(q.t)) : ''}</span></div>${palNoteHTML(q)}
+  openSheet(`🤝 ${escapeHTML(q.n)}`, `<div class="pick-stage" style="margin-bottom:10px"><div class="big" style="width:120px">${petPic(q.s, { mood: 'happy', stage: 'kid', hat: q.h })}</div><p class="pick-name">${escapeHTML(q.n)}</p><span class="pick-kind">${SPECIES[q.s].kind}${q.t ? ' · ' + escapeHTML(titleName(q.t)) : ''}</span></div>${palNoteHTML(q)}
     <table class="pal-table"><thead><tr><th>점프 코스</th><th>나</th><th>${escapeHTML(q.n)}</th></tr></thead><tbody>${rows}</tbody></table>
     <div style="display:flex;gap:8px;margin-top:12px"><button class="candy primary" id="palHi" style="flex:1">👋 인사하기</button><button class="candy" id="palBack" style="flex:1">‹ 목록</button><button class="candy" id="palDel" style="flex:1">지우기</button></div>
     <p class="fine" style="margin-top:8px">새 기록을 받으려면 친구의 새 코드를 다시 넣어 주세요.</p>`, body => {
@@ -6685,7 +6900,7 @@ const HEROES = { 'female-b': '하나', 'female-c': '소라', 'male-a': '준', 'm
 function openHeroPick(after) {
   const p = P();
   const cards = Object.entries(HEROES).map(([id, nm]) => `<button class="item hero-card${S.hero === id ? ' on' : ''}" data-hero="${id}"><span class="art"><img src="${World.heroPortrait(id) || `models/people/hero-${id}.png`}" alt="" width="96" height="96"></span><span class="nm">${nm}</span></button>`).join('')
-    + `<button class="item hero-card${S.hero === 'none' ? ' on' : ''}" data-hero="none"><span class="art">${petSVG(p.sp, { mood: 'happy', stage: 'kid' })}</span><span class="nm">펫만</span></button>`;
+    + `<button class="item hero-card${S.hero === 'none' ? ' on' : ''}" data-hero="none"><span class="art">${petPic(p.sp, { mood: 'happy', stage: 'kid' })}</span><span class="nm">펫만</span></button>`;
   openSheet('🧒 나는 누구일까요?', `<p class="msub">집에서는 내가 ${escapeHTML(josa(p.name, '을', '를'))} 돌보고, 마을에서는 내가 걷고 ${escapeHTML(josa(p.name, '이', '가'))} 뒤를 따라와요. 설정에서 언제든 바꿀 수 있어요.</p><div class="grid">${cards}</div>`,
     body => {
       // 고르거나 닫으면(✕·뒤로 가기) 다음 순서(예: 첫 장 안내)를 이어 간다. 닫기만 하면 다음에 마을에 갈 때 다시 묻는다
@@ -6861,7 +7076,7 @@ function showRest(kind) {
   }[kind];
   const el = document.createElement('div'); el.className = 'rest';
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'restTitle');
-  el.innerHTML = `<div class="rest-card"><div class="rest-pet" aria-hidden="true">${p.hatched ? petSVG(p.sp, { mood: 'sleep', stage: stageOf(p.level), hat: p.hat }) : eggSVG(p.sp, p.taps)}</div><h3 id="restTitle">${escapeHTML(msg[0])}</h3><p>${escapeHTML(msg[1])}</p>${kind === 'break' ? '<button class="candy primary" id="restOk" disabled>30</button>' : '<button class="candy" id="restParent">🔒 보호자: 잠금 풀기</button>'}</div>`;
+  el.innerHTML = `<div class="rest-card"><div class="rest-pet" aria-hidden="true">${p.hatched ? petPic(p.sp, { mood: 'sleep', stage: stageOf(p.level), hat: p.hat }) : eggSVG(p.sp, p.taps)}</div><h3 id="restTitle">${escapeHTML(msg[0])}</h3><p>${escapeHTML(msg[1])}</p>${kind === 'break' ? '<button class="candy primary" id="restOk" disabled>30</button>' : '<button class="candy" id="restParent">🔒 보호자: 잠금 풀기</button>'}</div>`;
   $('#app').appendChild(el); sfx('night');
   el.querySelector('button')?.focus();
   if (kind === 'break') {
@@ -7212,7 +7427,7 @@ function takePhoto() {
   const img = new Image();
   img.onload = () => { try { keep(framePhoto(img, 200, 200, (SPECIES[p.sp] || {}).bg)); } catch (e) { keep(null); } };
   img.onerror = () => keep(null);
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(petSVG(p.sp, { mood: 'happy', stage: stageOf(p.level), hat: p.hat }));
+  img.src = petSrc(p.sp, { mood: 'happy', stage: stageOf(p.level), hat: p.hat });
 }
 function openAlbum() {
   const list = loadPhotos();
@@ -8568,12 +8783,12 @@ function openDex() {
     const i = owned(sp), s = SPECIES[sp];
     if (i >= 0) {
       const p = S.pets[i];
-      const art = p.hatched ? petSVG(sp, { mood: 'happy', stage: stageOf(p.level), hat: p.hat }) : eggSVG(sp, p.taps);
+      const art = p.hatched ? petPic(sp, { mood: 'happy', stage: stageOf(p.level), hat: p.hat }) : eggSVG(sp, p.taps);
       return `<button class="dex-card${i === S.active ? ' cur' : ''}" data-switch="${i}"><span class="art">${art}</span><span class="txt"><span class="t1">${escapeHTML(p.name)}</span><br><span class="t2">${s.kind} · Lv.${p.level} ${p.hatched ? FORMS[formOf(p.level)].name : '알'}</span></span><span class="go">${i === S.active ? '함께 있어요' : '만나러 가기'}</span></button>`;
     }
     const lock = SPECIES_UNLOCK[sp];
-    if (lock && !lock.ok()) return `<div class="dex-card" style="opacity:.7"><span class="art">${petSVG(sp, { sil: true, stage: 'kid' })}</span><span class="txt"><span class="t1">??? <small>(${s.kind})</small></span><br><span class="t2">🔒 ${lock.how}</span></span><span class="go">잠김</span></div>`;
-    return `<button class="dex-card" data-adopt="${sp}"><span class="art">${petSVG(sp, { sil: true, stage: 'kid' })}</span><span class="txt"><span class="t1">??? <small>(${s.kind})</small></span><br><span class="t2">${s.desc}</span></span><span class="go"><i class="coin"></i>${ADOPT_PRICE}</span></button>`;
+    if (lock && !lock.ok()) return `<div class="dex-card" style="opacity:.7"><span class="art">${petPic(sp, { sil: true, stage: 'kid' })}</span><span class="txt"><span class="t1">??? <small>(${s.kind})</small></span><br><span class="t2">🔒 ${lock.how}</span></span><span class="go">잠김</span></div>`;
+    return `<button class="dex-card" data-adopt="${sp}"><span class="art">${petPic(sp, { sil: true, stage: 'kid' })}</span><span class="txt"><span class="t1">??? <small>(${s.kind})</small></span><br><span class="t2">${s.desc}</span></span><span class="go"><i class="coin"></i>${ADOPT_PRICE}</span></button>`;
   }).join('');
   const village = Object.entries(FRIENDS).map(([id, f]) => {
     const met = fs(id).met, h = heartsOf(id);
@@ -8627,9 +8842,9 @@ function openGame() {
   pushBack();
   const cv = wrap.querySelector('#gCanvas'), ctx = cv.getContext('2d');
   const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(petSVG(p.sp, { mood: 'happy', stage: 'kid', hat: p.hat }));
+  img.src = petSrc(p.sp, { mood: 'happy', stage: 'kid', hat: p.hat });
   const sadImg = new Image();
-  sadImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(petSVG(p.sp, { mood: 'sad', stage: 'kid', hat: p.hat }));
+  sadImg.src = petSrc(p.sp, { mood: 'sad', stage: 'kid', hat: p.hat });
   let W = 0, H = 0, dpr = 1;
   function size() { dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   size(); window.addEventListener('resize', size);
@@ -8718,7 +8933,7 @@ const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans
 const hit = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
 
 function petImages(p) {
-  const mk = mood => { const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(petSVG(p.sp, { mood, stage: 'kid', hat: p.hat })); return i; };
+  const mk = mood => { const i = new Image(); i.src = petSrc(p.sp, { mood, stage: 'kid', hat: p.hat }); return i; };
   return { happy: mk('happy'), sad: mk('sad') };
 }
 function rrect(ctx, x, y, w, h, r) {
@@ -9845,7 +10060,7 @@ function engLesson(stageIdx, unit, reviewList) {
   $('#app').appendChild(wrap); pushBack();
   const main = wrap.querySelector('#eMain'), foot = wrap.querySelector('#eFoot'), bar = wrap.querySelector('#eBar');
   // 안내 캐릭터는 내 펫. 3D를 쓸 수 없는 기기에서는 그림(SVG)으로 대신한다
-  const petFace = (mood, act, sp = p.sp) => { const img = sp === p.sp && World.ok ? World.petPic(p, mood, act) : ''; return img ? `<img src="${img}" alt="">` : petSVG(sp, { mood, stage: sp === p.sp ? stageOf(p.level) : 'kid', hat: sp === p.sp ? p.hat : null }); };
+  const petFace = (mood, act, sp = p.sp) => { const img = sp === p.sp && World.ok ? World.petPic(p, mood, act) : ''; return img ? `<img src="${img}" alt="">` : petPic(sp, { mood, stage: sp === p.sp ? stageOf(p.level) : 'kid', hat: sp === p.sp ? p.hat : null }); };
   const mascot = (mood, sp = p.sp) => `<span class="e-pet" aria-hidden="true">${petFace(mood, null, sp)}</span>`;
   const sayBtn = (id, big) => `<button class="e-say${big ? ' big' : ''}" id="${id}" aria-label="다시 듣기">🔊</button>`;
   const setBar = () => { const all = cards.length + total, done = ci + qi; bar.style.width = (all ? done / all * 100 : 0) + '%'; };
@@ -10053,7 +10268,7 @@ function egFinish(sh, { key, right, total, again }) {
   sfx(ups.length ? 'fanfare' : stars === 3 ? 'hatch' : 'up'); if (stars >= 2) confetti(40); if (World.ok) World.trick('cheer');
   persist();
   sh.bar.style.width = '100%';
-  sh.main.innerHTML = `<div class="e-card done"><span class="e-pet" aria-hidden="true">${petSVG(pet.sp, { mood: 'happy', stage: stageOf(pet.level), hat: pet.hat })}</span><h3>${stars === 3 ? 'Perfect! 완벽해요!' : stars === 2 ? 'Great job! 잘했어요!' : 'Good try! 끝까지 해냈어요!'}</h3><div class="e-stars" aria-label="별 ${stars}개">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+  sh.main.innerHTML = `<div class="e-card done"><span class="e-pet" aria-hidden="true">${petPic(pet.sp, { mood: 'happy', stage: stageOf(pet.level), hat: pet.hat })}</span><h3>${stars === 3 ? 'Perfect! 완벽해요!' : stars === 2 ? 'Great job! 잘했어요!' : 'Good try! 끝까지 해냈어요!'}</h3><div class="e-stars" aria-label="별 ${stars}개">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
     <p class="e-gain">영어 경험치 +${gain}${coins ? ` · <i class="coin"></i> ${coins}코인` : ''}</p><p class="e-pet-xp">🐾 ${escapeHTML(pet.name)} 경험치 +${petXP}</p>
     ${ups.map(u => `<div class="e-gift">🎉 <b>Lv.${u.lv} 달성!</b> 선물: ${u.won.map(escapeHTML).join(', ')}</div>`).join('')}
     ${dayDone ? `<div class="e-gift">🌟 <b>오늘의 영어 완료!</b> ${DAY_COIN}코인</div>` : ''}
@@ -10086,7 +10301,7 @@ function egAlphabet() {
     const label = y => (mode === 'case' ? y.l.toLowerCase() : mode === 'sound' ? y.l : y.e);
     const prompt = { case: '짝이 되는 소문자를 찾아요', sound: '소리를 듣고 첫 글자를 찾아요', pic: '이 글자로 시작하는 그림을 찾아요' }[mode];
     const head = mode === 'sound' ? '<button class="e-say big" id="eSay" aria-label="다시 듣기">🔊</button>' : `<div class="e-letter">${x.l}</div>${mode === 'pic' ? '<button class="e-say" id="eSay" aria-label="다시 듣기">🔊</button>' : ''}`;
-    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petSVG('bunny', { mood: 'talk', stage: 'kid' })}</span><span>${prompt}</span></p><div class="e-card q" id="egCard">${head}</div><div class="e-opts three pic" id="eOpts">${opts.map((y, k) => `<button class="e-opt" data-k="${k}">${escapeHTML(label(y))}</button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
+    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petPic('bunny', { mood: 'talk', stage: 'kid' })}</span><span>${prompt}</span></p><div class="e-card q" id="egCard">${head}</div><div class="e-opts three pic" id="eOpts">${opts.map((y, k) => `<button class="e-opt" data-k="${k}">${escapeHTML(label(y))}</button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
     sh.foot.innerHTML = '';
     const sound = engLetterSay(x);
     sh.bind('eSay', () => engSay(sound));
@@ -10120,7 +10335,7 @@ function egCatch(cat) {
     if (i >= round.length) return egFinish(sh, { key: 'catch', right, total, again: () => egCatch(cat) });
     const x = round[i], opts = shuffle([x, ...shuffle(words.filter(y => y.e !== x.e)).slice(0, 3)]);
     let first = true; sh.bar.style.width = Math.min(1, i / total) * 100 + '%';
-    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petSVG('fox', { mood: 'talk', stage: 'kid' })}</span><span>잘 듣고 맞는 그림을 잡아요!</span></p><div class="e-card q"><button class="e-say big" id="eSay" aria-label="다시 듣기">🔊</button></div><div class="eg-catch" id="eOpts">${opts.map((y, k) => `<button class="e-opt eg-float" style="animation-delay:${-k * .7}s" data-k="${k}">${y.e}</button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
+    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petPic('fox', { mood: 'talk', stage: 'kid' })}</span><span>잘 듣고 맞는 그림을 잡아요!</span></p><div class="e-card q"><button class="e-say big" id="eSay" aria-label="다시 듣기">🔊</button></div><div class="eg-catch" id="eOpts">${opts.map((y, k) => `<button class="e-opt eg-float" style="animation-delay:${-k * .7}s" data-k="${k}">${y.e}</button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
     sh.foot.innerHTML = '';
     sh.bind('eSay', () => engSay(x.w)); engSay(x.w);
     sh.main.querySelector('#eOpts').addEventListener('click', ev => {
@@ -10153,7 +10368,7 @@ function egMatch(level) {
   for (const x of shuffle([...engAllWords.values()].filter(x => x.e && !x.noPic && x.stage <= 1 && x.w.length <= 9)).sort((a, b) => ((e.w[b.w] || {}).b >= 1) - ((e.w[a.w] || {}).b >= 1))) { if (!seen.has(x.e)) { seen.add(x.e); pool.push(x); } if (pool.length >= L.pairs) break; }
   const cards = shuffle(pool.flatMap((x, id) => [{ id, x, pic: true }, { id, x, pic: false }]));
   let sel = null, done = 0, miss = 0, lock = false;
-  sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petSVG('bunny', { mood: 'talk', stage: 'kid' })}</span><span>같은 뜻의 카드 두 장을 찾아요</span></p><div class="eg-cards c${L.pairs}" id="egCards">${cards.map((c, i) => `<button class="eg-card${L.hidden ? ' down' : ''}" data-i="${i}" aria-label="${L.hidden ? `${i + 1}번 카드` : escapeHTML(c.pic ? c.x.k : c.x.w)}"><span>${c.pic ? c.x.e : escapeHTML(c.x.w)}</span></button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
+  sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petPic('bunny', { mood: 'talk', stage: 'kid' })}</span><span>같은 뜻의 카드 두 장을 찾아요</span></p><div class="eg-cards c${L.pairs}" id="egCards">${cards.map((c, i) => `<button class="eg-card${L.hidden ? ' down' : ''}" data-i="${i}" aria-label="${L.hidden ? `${i + 1}번 카드` : escapeHTML(c.pic ? c.x.k : c.x.w)}"><span>${c.pic ? c.x.e : escapeHTML(c.x.w)}</span></button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
   sh.foot.innerHTML = '';
   const btn = i => sh.main.querySelector(`[data-i="${i}"]`), hint = t => { sh.main.querySelector('#egHint').textContent = t; };
   sh.bar.style.width = '0%';
@@ -10190,7 +10405,7 @@ function egTrain(level) {
     let parts = shuffle(toks); for (let t = 0; t < 5 && parts.join(' ') === en; t++) parts = shuffle(toks);
     let picked = [], first = true;
     sh.bar.style.width = i / list.length * 100 + '%';
-    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petSVG('bear', { mood: 'talk', stage: 'kid' })}</span><span>단어 칸을 순서대로 눌러요</span></p><div class="e-card q"><div class="e-ko big">${escapeHTML(ko)}</div><button class="e-say" id="eSay" aria-label="다시 듣기">🔊</button></div><div class="eg-rail"><div class="eg-train" id="egTrainBox"><span class="eg-loco" aria-hidden="true">🚂</span><span class="eg-cars" id="egCars"></span></div></div><div class="e-tiles" id="eTiles">${parts.map((t, k) => `<button class="e-tile" data-t="${k}">${escapeHTML(t)}</button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
+    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petPic('bear', { mood: 'talk', stage: 'kid' })}</span><span>단어 칸을 순서대로 눌러요</span></p><div class="e-card q"><div class="e-ko big">${escapeHTML(ko)}</div><button class="e-say" id="eSay" aria-label="다시 듣기">🔊</button></div><div class="eg-rail"><div class="eg-train" id="egTrainBox"><span class="eg-loco" aria-hidden="true">🚂</span><span class="eg-cars" id="egCars"></span></div></div><div class="e-tiles" id="eTiles">${parts.map((t, k) => `<button class="e-tile" data-t="${k}">${escapeHTML(t)}</button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
     sh.foot.innerHTML = '';
     sh.bind('eSay', () => engSay(en)); engSay(en);
     const cars = sh.main.querySelector('#egCars');
@@ -10286,7 +10501,7 @@ function cafeOrder(it, n) {
 function egCafe() {
   const sh = egShell('☕ 펫 카페'), guests = shuffle(['kitten', 'puppy', 'otter', 'hamster', 'penguin', 'squirrel', 'turtle', 'sheep']).slice(0, 4), orders = shuffle(CAFE_MENU).slice(0, 4);
   let i = 0, right = 0;
-  const guestHTML = (sp, mood, en, ko) => `<div class="cafe-guest"><span class="e-pet" aria-hidden="true">${petSVG(sp, { mood, stage: 'kid' })}</span><div class="e-chat"><div class="b them">${escapeHTML(en)}${ko ? `<small>${escapeHTML(ko)}</small>` : ''}</div></div></div>`;
+  const guestHTML = (sp, mood, en, ko) => `<div class="cafe-guest"><span class="e-pet" aria-hidden="true">${petPic(sp, { mood, stage: 'kid' })}</span><div class="e-chat"><div class="b them">${escapeHTML(en)}${ko ? `<small>${escapeHTML(ko)}</small>` : ''}</div></div></div>`;
   function guest() {
     if (i >= orders.length) return egFinish(sh, { key: 'cafe', right, total: orders.length, again: egCafe });
     const it = orders[i], n = it.some ? 0 : 1 + Math.floor(Math.random() * 3), od = cafeOrder(it, n), sp = guests[i];
@@ -10351,11 +10566,11 @@ function egJungle() {
   const dec = Array.from({ length: JUNGLE_W * JUNGLE_H }, () => pick(['🌿', '🌴', '🌳', '🍃', '🌱', '🍄']));
   let x = 0, y = JUNGLE_H - 1, mv = 0, right = 0, first = true, qi = 0;
   const posQs = shuffle(Object.keys(JUNGLE_POS)).slice(0, 2), total = path.moves.length + posQs.length;
-  const grid = () => { let h = ''; for (let j = 0; j < JUNGLE_H; j++) for (let i = 0; i < JUNGLE_W; i++) { const me = i === x && j === y, end = i === path.end[0] && j === path.end[1]; h += `<span class="jg-cell${me ? ' me' : ''}">${me ? `<span class="jg-pet">${petSVG(pet.sp, { mood: 'happy', stage: 'kid' })}</span>` : end ? '💎' : dec[i + j * JUNGLE_W]}</span>`; } return h; };
+  const grid = () => { let h = ''; for (let j = 0; j < JUNGLE_H; j++) for (let i = 0; i < JUNGLE_W; i++) { const me = i === x && j === y, end = i === path.end[0] && j === path.end[1]; h += `<span class="jg-cell${me ? ' me' : ''}">${me ? `<span class="jg-pet">${petPic(pet.sp, { mood: 'happy', stage: 'kid' })}</span>` : end ? '💎' : dec[i + j * JUNGLE_W]}</span>`; } return h; };
   function move() {
     if (mv >= path.moves.length) { sfx('treasure'); return posQ(); }
     const d = path.moves[mv], line = `Go ${d}.`; first = true; sh.bar.style.width = mv / total * 100 + '%';
-    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petSVG('dragon', { mood: 'talk', stage: 'kid' })}</span><span>${escapeHTML(line)}</span><button class="e-say" id="eSay" aria-label="다시 듣기">🔊</button></p><div class="jg-grid" id="jgGrid">${grid()}</div><div class="jg-pad" id="jgPad">${Object.entries(JUNGLE_DIR).map(([k, v]) => `<button class="candy" data-d="${k}" aria-label="${v[3]}">${v[0]}<small>${k}</small></button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
+    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petPic('dragon', { mood: 'talk', stage: 'kid' })}</span><span>${escapeHTML(line)}</span><button class="e-say" id="eSay" aria-label="다시 듣기">🔊</button></p><div class="jg-grid" id="jgGrid">${grid()}</div><div class="jg-pad" id="jgPad">${Object.entries(JUNGLE_DIR).map(([k, v]) => `<button class="candy" data-d="${k}" aria-label="${v[3]}">${v[0]}<small>${k}</small></button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
     sh.foot.innerHTML = '';
     sh.bind('eSay', () => engSay(line)); engSay(line);
     sh.main.querySelector('#jgPad').addEventListener('click', ev => {
@@ -10371,7 +10586,7 @@ function egJungle() {
     if (qi >= posQs.length) return egFinish(sh, { key: 'jungle', right, total, again: egJungle });
     const pos = posQs[qi], a = pick(JUNGLE_THINGS), o = pick(JUNGLE_OBJ), line = `The ${a[0]} is ${pos} the ${o[0]}.`, ko = `${a[2]}가 ${o[2]} ${JUNGLE_POS[pos][0]} 있어요.`.replace('고양이가', '고양이가').replace('원숭이가', '원숭이가');
     const keys = shuffle(Object.keys(JUNGLE_POS)); first = true; sh.bar.style.width = (path.moves.length + qi) / total * 100 + '%';
-    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petSVG('dragon', { mood: 'talk', stage: 'kid' })}</span><span>맞는 그림을 찾아요</span></p><div class="e-card q"><div class="e-word long">${escapeHTML(line)}</div><button class="e-say" id="eSay" aria-label="다시 듣기">🔊</button></div><div class="jg-scenes" id="jgSc">${keys.map(k => `<button class="e-opt" data-k="${k}" aria-label="그림"><span class="jg-scene">${JUNGLE_POS[k][1](a[1], o[1])}</span></button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
+    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petPic('dragon', { mood: 'talk', stage: 'kid' })}</span><span>맞는 그림을 찾아요</span></p><div class="e-card q"><div class="e-word long">${escapeHTML(line)}</div><button class="e-say" id="eSay" aria-label="다시 듣기">🔊</button></div><div class="jg-scenes" id="jgSc">${keys.map(k => `<button class="e-opt" data-k="${k}" aria-label="그림"><span class="jg-scene">${JUNGLE_POS[k][1](a[1], o[1])}</span></button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
     sh.foot.innerHTML = '';
     sh.bind('eSay', () => engSay(line)); engSay(line);
     sh.main.querySelector('#jgSc').addEventListener('click', ev => {
@@ -10420,7 +10635,7 @@ function egStory(id) {
   let steps = 0;
   function scene(k) {
     const sc = st.scenes[k]; steps++; sh.bar.style.width = Math.min(90, steps * 18) + '%';
-    sh.main.innerHTML = `<div class="e-card story"><div class="story-pic" aria-hidden="true">${sc.p}</div><p class="story-en">${escapeHTML(sc.en)}</p><p class="e-ko">${escapeHTML(sc.k)}</p><button class="e-say" id="eSay" aria-label="다시 듣기">🔊</button></div>${sc.c.length ? `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petSVG('bear', { mood: 'talk', stage: 'kid' })}</span><span>${sc.c.length > 1 ? '어떻게 할까요?' : '다음으로 가요'}</span></p><div class="e-opts" id="eOpts">${sc.c.map((c, i) => `<button class="e-opt" data-c="${i}">${escapeHTML(c[0])}<small class="opt-ko">${escapeHTML(c[1])}</small></button>`).join('')}</div>` : ''}`;
+    sh.main.innerHTML = `<div class="e-card story"><div class="story-pic" aria-hidden="true">${sc.p}</div><p class="story-en">${escapeHTML(sc.en)}</p><p class="e-ko">${escapeHTML(sc.k)}</p><button class="e-say" id="eSay" aria-label="다시 듣기">🔊</button></div>${sc.c.length ? `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petPic('bear', { mood: 'talk', stage: 'kid' })}</span><span>${sc.c.length > 1 ? '어떻게 할까요?' : '다음으로 가요'}</span></p><div class="e-opts" id="eOpts">${sc.c.map((c, i) => `<button class="e-opt" data-c="${i}">${escapeHTML(c[0])}<small class="opt-ko">${escapeHTML(c[1])}</small></button>`).join('')}</div>` : ''}`;
     sh.foot.innerHTML = sc.c.length ? '' : '<button class="candy primary e-next" id="eNext">단어 복습하기 ▶</button>';
     sh.bind('eSay', () => engSay(sc.en)); engSay(sc.en);
     if (!sc.c.length) {
@@ -10439,7 +10654,7 @@ function egStory(id) {
     if (i >= st.review.length) return egFinish(sh, { key: 'story', right, total: st.review.length, again: () => egStory(id) });
     const x = engAllWords.get(st.review[i]), others = shuffle([...engAllWords.values()].filter(y => y.e && !y.noPic && y.e !== x.e)).slice(0, 2), opts = shuffle([x, ...others]);
     let first = true;
-    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petSVG('bear', { mood: 'talk', stage: 'kid' })}</span><span>이야기에 나온 단어예요. 맞는 그림은?</span></p><div class="e-card q"><div class="e-word">${escapeHTML(x.w)}</div><button class="e-say" id="eSay" aria-label="다시 듣기">🔊</button></div><div class="e-opts three pic" id="eOpts">${opts.map((y, k) => `<button class="e-opt" data-k="${k}">${y.e}</button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
+    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petPic('bear', { mood: 'talk', stage: 'kid' })}</span><span>이야기에 나온 단어예요. 맞는 그림은?</span></p><div class="e-card q"><div class="e-word">${escapeHTML(x.w)}</div><button class="e-say" id="eSay" aria-label="다시 듣기">🔊</button></div><div class="e-opts three pic" id="eOpts">${opts.map((y, k) => `<button class="e-opt" data-k="${k}">${y.e}</button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
     sh.foot.innerHTML = '';
     sh.bind('eSay', () => engSay(x.w)); engSay(x.w);
     sh.main.querySelector('#eOpts').addEventListener('click', ev => {
@@ -10464,7 +10679,7 @@ function egSpeak() {
   function show() {
     if (i >= list.length) return egFinish(sh, { key: 'speak', right: stars, total: list.length, again: egSpeak });
     const it = list[i]; sh.bar.style.width = i / list.length * 100 + '%';
-    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petSVG('fox', { mood: 'talk', stage: 'kid' })}</span><span>잘 듣고 소리 내어 따라 해 봐요</span></p><div class="e-card q">${it.e ? `<div class="e-pic">${it.e}</div>` : ''}<div class="e-word${it.say.length > 14 ? ' long' : ''}">${escapeHTML(it.say)}</div><div class="e-ko">${escapeHTML(it.k)}</div><div class="e-row" style="width:100%"><button class="candy" id="eSay">🔊 듣기</button><button class="candy" id="eSlow">🐢 천천히</button></div></div><p class="speak-star" aria-hidden="true">${'⭐'.repeat(stars)}${'☆'.repeat(list.length - stars)}</p><p class="e-why">마이크는 쓰지 않아요. 내 목소리로 또박또박 말해 봐요.</p>`;
+    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petPic('fox', { mood: 'talk', stage: 'kid' })}</span><span>잘 듣고 소리 내어 따라 해 봐요</span></p><div class="e-card q">${it.e ? `<div class="e-pic">${it.e}</div>` : ''}<div class="e-word${it.say.length > 14 ? ' long' : ''}">${escapeHTML(it.say)}</div><div class="e-ko">${escapeHTML(it.k)}</div><div class="e-row" style="width:100%"><button class="candy" id="eSay">🔊 듣기</button><button class="candy" id="eSlow">🐢 천천히</button></div></div><p class="speak-star" aria-hidden="true">${'⭐'.repeat(stars)}${'☆'.repeat(list.length - stars)}</p><p class="e-why">마이크는 쓰지 않아요. 내 목소리로 또박또박 말해 봐요.</p>`;
     sh.foot.innerHTML = '<button class="candy primary e-next" id="eNext">🎤 말해 봤어요!</button>';
     sh.bind('eSay', () => engSay(it.say)); sh.bind('eSlow', () => engSay(it.say, { rate: .55 })); engSay(it.say);
     sh.bind('eNext', () => check(it));
@@ -10472,7 +10687,7 @@ function egSpeak() {
   function check(it) {
     const opts = shuffle([it.say, ...shuffle(it.pool.filter(x => x !== it.say)).slice(0, 2)]);
     let first = true;
-    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petSVG('fox', { mood: 'happy', stage: 'kid' })}</span><span>잘했어요! 방금 들은 말은 무엇일까요?</span></p><div class="e-card q"><button class="e-say big" id="eSay" aria-label="다시 듣기">🔊</button></div><div class="e-opts" id="eOpts">${opts.map((o, k) => `<button class="e-opt" data-k="${k}">${escapeHTML(o)}</button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
+    sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petPic('fox', { mood: 'happy', stage: 'kid' })}</span><span>잘했어요! 방금 들은 말은 무엇일까요?</span></p><div class="e-card q"><button class="e-say big" id="eSay" aria-label="다시 듣기">🔊</button></div><div class="e-opts" id="eOpts">${opts.map((o, k) => `<button class="e-opt" data-k="${k}">${escapeHTML(o)}</button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
     sh.foot.innerHTML = '';
     sh.bind('eSay', () => engSay(it.say)); engSay(it.say);
     sh.main.querySelector('#eOpts').addEventListener('click', ev => {
@@ -10545,7 +10760,7 @@ function sagaLines(sh, lines, done) {
   const show = () => {
     if (i >= total) return done();
     const [who, en, ko] = lines[i]; sh.bar.style.width = (i / total) * 100 + '%';
-    sh.main.innerHTML = `<div class="saga-scene"><span class="saga-who">${petSVG(who, { mood: 'talk', stage: 'kid' })}<b>${escapeHTML(SAGA_WHO[who])}</b></span><div class="e-chat"><div class="b them">${escapeHTML(en)}<small>${escapeHTML(ko)}</small></div></div><button class="e-say big" id="eSay" aria-label="다시 듣기">🔊</button></div>`;
+    sh.main.innerHTML = `<div class="saga-scene"><span class="saga-who">${petPic(who, { mood: 'talk', stage: 'kid' })}<b>${escapeHTML(SAGA_WHO[who])}</b></span><div class="e-chat"><div class="b them">${escapeHTML(en)}<small>${escapeHTML(ko)}</small></div></div><button class="e-say big" id="eSay" aria-label="다시 듣기">🔊</button></div>`;
     sh.foot.innerHTML = '<button class="candy primary e-next" id="eNext">다음 ▶</button>';
     sh.bind('eSay', () => engSay(en)); engSay(en);
     sh.bind('eNext', () => { sfx('tap'); i++; show(); }); sh.wrap.querySelector('#eNext').focus({ preventScroll: true });
@@ -10571,7 +10786,7 @@ function sagaPlay(i) {
   };
   const ask = () => {
     const a = c.ask, opts = shuffle([a.a, ...a.o]);
-    sh.main.innerHTML = `<div class="saga-scene"><span class="saga-who">${petSVG(c.before[c.before.length - 1][0], { mood: 'talk', stage: 'kid' })}</span><div class="e-chat"><div class="b them">${escapeHTML(a.q)}<small>${escapeHTML(a.k)}</small></div></div></div><p class="e-prompt"><span>뭐라고 대답할까요?</span></p><div class="e-opts" id="eOpts">${opts.map((o, j) => `<button class="e-opt" data-o="${j}">${escapeHTML(o)}</button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
+    sh.main.innerHTML = `<div class="saga-scene"><span class="saga-who">${petPic(c.before[c.before.length - 1][0], { mood: 'talk', stage: 'kid' })}</span><div class="e-chat"><div class="b them">${escapeHTML(a.q)}<small>${escapeHTML(a.k)}</small></div></div></div><p class="e-prompt"><span>뭐라고 대답할까요?</span></p><div class="e-opts" id="eOpts">${opts.map((o, j) => `<button class="e-opt" data-o="${j}">${escapeHTML(o)}</button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
     sh.foot.innerHTML = '';
     engSay(a.q);
     sh.main.querySelector('#eOpts').addEventListener('click', ev => {
@@ -10643,7 +10858,7 @@ function openEnglish(tab) {
     </div>
     <div class="e-actions small"><button class="candy" id="eVoice">🔊 목소리</button><button class="candy" id="eChat">💌 친구 쪽지</button><button class="candy" id="eAge">나이 바꾸기</button></div>
     ${engCanSpeak() && !noEngVoice() ? '' : '<p class="warn">이 기기에서는 영어 소리가 나오지 않아요. 🔊 목소리를 눌러 방법을 확인해 주세요.</p>'}
-    <button class="saga-card" id="eSaga"><span class="row" aria-hidden="true">${['bear', 'bunny', 'dragon', 'fox'].map(sp => petSVG(sp, { mood: 'happy', stage: 'kid' })).join('')}</span><span class="tx"><b>📖 이야기 모험</b><small>${sagaState().done >= SAGA.length ? '말 나무를 살렸어요! 다시 보기' : `${sagaState().done + 1}장. ${escapeHTML(SAGA[sagaState().done].t)}`}</small></span><span class="go">▶</span></button>
+    <button class="saga-card" id="eSaga"><span class="row" aria-hidden="true">${['bear', 'bunny', 'dragon', 'fox'].map(sp => petPic(sp, { mood: 'happy', stage: 'kid' })).join('')}</span><span class="tx"><b>📖 이야기 모험</b><small>${sagaState().done >= SAGA.length ? '말 나무를 살렸어요! 다시 보기' : `${sagaState().done + 1}장. ${escapeHTML(SAGA[sagaState().done].t)}`}</small></span><span class="go">▶</span></button>
     ${studyHTML()}${dayEngHTML()}<p class="msub">${st.desc}</p><div class="dex">${rows}</div>`,
     body => body.addEventListener('click', ev => {
       const t = ev.target.closest('[data-st]'); if (t) { persist(); return openEnglish(+t.dataset.st); }
@@ -10668,7 +10883,7 @@ function openEngGrowth() {
   const e = engState(), rk = engRank(e.level), need = engNeed(e.level), w = studyWeek(), p = P();
   const pic = World.ok && p && p.hatched ? World.petPic(p, 'excited', 'cheer') : '';
   const stages = ENG.map(g => { const d = g.units.filter(engDone).length; return `<div class="report-row"><span>${g.icon} ${escapeHTML(g.name)}</span><span class="mbar"><i style="width:${d / g.units.length * 100}%"></i></span><small>${d}/${g.units.length}</small></div>`; }).join('');
-  openSheet('🌱 나의 영어 성장', `<div class="growth-top"><span class="e-pet big" aria-hidden="true">${pic ? `<img src="${pic}" alt="">` : p ? petSVG(p.sp, { mood: 'excited', stage: stageOf(p.level), hat: p.hat }) : ''}</span><span><b>${rk.cur[1]} ${rk.cur[2]}</b><small>영어 Lv.${e.level}${rk.nx ? ` · Lv.${rk.nx[0]}에 ${rk.nx[1]} ${rk.nx[2]}` : ''}</small><span class="mbar"><i style="width:${e.xp / need * 100}%"></i></span></span></div>
+  openSheet('🌱 나의 영어 성장', `<div class="growth-top"><span class="e-pet big" aria-hidden="true">${pic ? `<img src="${pic}" alt="">` : p ? petPic(p.sp, { mood: 'excited', stage: stageOf(p.level), hat: p.hat }) : ''}</span><span><b>${rk.cur[1]} ${rk.cur[2]}</b><small>영어 Lv.${e.level}${rk.nx ? ` · Lv.${rk.nx[0]}에 ${rk.nx[1]} ${rk.nx[2]}` : ''}</small><span class="mbar"><i style="width:${e.xp / need * 100}%"></i></span></span></div>
     <div class="report-top"><div><b>${e.days || 0}일</b><small>공부한 날</small></div><div><b>${engLearned()}개</b><small>배운 단어</small></div><div><b>${e.stars || 0}</b><small>모은 별</small></div><div><b>${Math.min(w.days, WEEK_GOAL)}/${WEEK_GOAL}</b><small>이번 주</small></div></div>
     <h3 class="wear-h">단계별 진도</h3>${stages}
     <div class="e-actions"><button class="candy primary" id="eGoals">🏆 도전 목표</button>${e.grad ? '<button class="candy" id="eCert">🎓 수료증</button>' : ''}</div>
@@ -11038,7 +11253,7 @@ function festPlay(level, seed) {
   function drawOrders() {
     $f('fsOrders').innerHTML = g.orders.length ? g.orders.map((o, i) => {
       const it = FEST_ITEMS[o.k];
-      return `<div class="fs-order"><span class="fs-cust" aria-hidden="true">${petSVG(custOf(o), { mood: 'talk', stage: 'kid' })}</span><span class="fs-bub"><b lang="en">${escapeHTML(festOrderText(o))}</b>${learnedTag(o.k)}<small>${o.hint ? `${it[2]} ${escapeHTML(it[1])} 3개` : '그림 없이 채우면 +20점'}</small></span><span class="fs-obtn">${engCanSpeak() ? `<button class="icon-btn" data-say="${i}" aria-label="주문 듣기">🔊</button>` : ''}${o.hint ? '' : `<button class="icon-btn" data-hint="${i}" aria-label="주문 그림 보기">💡</button>`}</span></div>`;
+      return `<div class="fs-order"><span class="fs-cust" aria-hidden="true">${petPic(custOf(o), { mood: 'talk', stage: 'kid' })}</span><span class="fs-bub"><b lang="en">${escapeHTML(festOrderText(o))}</b>${learnedTag(o.k)}<small>${o.hint ? `${it[2]} ${escapeHTML(it[1])} 3개` : '그림 없이 채우면 +20점'}</small></span><span class="fs-obtn">${engCanSpeak() ? `<button class="icon-btn" data-say="${i}" aria-label="주문 듣기">🔊</button>` : ''}${o.hint ? '' : `<button class="icon-btn" data-hint="${i}" aria-label="주문 그림 보기">💡</button>`}</span></div>`;
     }).join('') : '<div class="fs-order done"><span class="fs-bub"><b>주문을 다 받았어요!</b><small>남은 물건을 포장해요</small></span></div>';
   }
   function drawBoard() {
@@ -11095,7 +11310,7 @@ function festPlay(level, seed) {
     }
     renderHUD(); persist();
     sfx(stars === 3 ? 'hatch' : 'fanfare'); confetti(stars >= 2 ? 70 : 40);
-    sh.main.innerHTML = `<div class="e-card done"><span class="e-pet" aria-hidden="true">${petSVG(pet.sp, { mood: 'happy', stage: stageOf(pet.level), hat: pet.hat })}</span><h3>${stars === 3 ? 'Perfect! 축제 대성공!' : stars === 2 ? 'Great job! 부스 완성!' : 'Good job! 다 포장했어요!'}</h3><div class="e-stars" aria-label="별 ${stars}개">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+    sh.main.innerHTML = `<div class="e-card done"><span class="e-pet" aria-hidden="true">${petPic(pet.sp, { mood: 'happy', stage: stageOf(pet.level), hat: pet.hat })}</span><h3>${stars === 3 ? 'Perfect! 축제 대성공!' : stars === 2 ? 'Great job! 부스 완성!' : 'Good job! 다 포장했어요!'}</h3><div class="e-stars" aria-label="별 ${stars}개">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
       <p class="e-gain">점수 ${g.score}${isBest ? ' · 🏆 새 최고 기록!' : ` · 최고 ${prev}`}</p>
       <p class="e-why">포장 ${g.packed}번 · 주문 ${g.done}개${level === 'easy' ? '' : ` (그림 없이 ${g.noHint}개)`} · 남은 도구 ${g.undo + g.out}개</p>
       <p class="e-gain">영어 경험치 +${gain}${coins ? ` · <i class="coin"></i> ${coins}코인` : ''}</p><p class="e-pet-xp">🐾 ${escapeHTML(pet.name)} 경험치 +${petXP} · 행복 +10</p>
@@ -11334,7 +11549,7 @@ $('#roadBtn').addEventListener('click', () => { sfx('tap'); openRoad(); });
 let chosen = 'bear';
 function renderPick() {
   const s = SPECIES[chosen];
-  $('#pickBig').innerHTML = petSVG(chosen, { mood: 'happy', stage: 'kid' });
+  $('#pickBig').innerHTML = petPic(chosen, { mood: 'happy', stage: 'kid' });
   $('#pickName').textContent = s.name;
   $('#pickKind').textContent = s.kind;
   $('#pickDesc').textContent = s.desc;
@@ -11344,7 +11559,7 @@ function renderPick() {
 }
 function showStart() {
   $('#start').hidden = false; $('#home').hidden = true;
-  $('#chips').innerHTML = START_SPECIES.map(sp => `<button class="chip" data-sp="${sp}" aria-label="${SPECIES[sp].name}" style="--chip:${SPECIES[sp].color};--chipbg:${SPECIES[sp].bg}">${petSVG(sp, { stage: 'kid' })}</button>`).join('');
+  $('#chips').innerHTML = START_SPECIES.map(sp => `<button class="chip" data-sp="${sp}" aria-label="${SPECIES[sp].name}" style="--chip:${SPECIES[sp].color};--chipbg:${SPECIES[sp].bg}">${petPic(sp, { stage: 'kid' })}</button>`).join('');
   $('#chips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) { chosen = c.dataset.sp; sfx('pop'); renderPick(); } });
   renderPick();
 }

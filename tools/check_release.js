@@ -35,6 +35,12 @@ if (JSON.parse(read('capacitor.config.json')).webDir !== 'www') errors.push('cap
 // 5) 개인정보처리방침 연락처 (실제 주소는 운영자가 정한다)
 if (read('www/privacy.html').includes('YOUR-EMAIL@example.com')) (release ? errors : warns).push('개인정보처리방침 문의 이메일이 자리표시예요: python tools/set_contact_email.py 실제주소');
 
+// 사진 캐릭터: 폴더에 넣은 PNG가 list.json 목록에 다 있는지 (빠지면 게임이 그 사진을 안 쓴다)
+{ const cdir = path.join(www, 'assets', 'characters');
+  if (fs.existsSync(cdir)) { let listed = []; try { listed = JSON.parse(fs.readFileSync(path.join(cdir, 'list.json'), 'utf8')).files || []; } catch (e) { warns.push('assets/characters/list.json을 읽지 못했어요: node tools/make_char_list.js'); }
+    const pngs = fs.readdirSync(cdir).filter(f => f.endsWith('.png')), miss = pngs.filter(f => !listed.includes(f)), gone = listed.filter(f => !pngs.includes(f));
+    if (miss.length) warns.push('사진이 목록에 없어 게임이 안 써요: ' + miss.join(', ') + ' → node tools/make_char_list.js');
+    if (gone.length) errors.push('목록에는 있는데 파일이 없어요: ' + gone.join(', ') + ' → node tools/make_char_list.js'); } }
 for (const w of warns) console.log('⚠️  ' + w);
 for (const e of errors) console.log('❌ ' + e);
 if (errors.length) { console.log(`점검 실패: ${errors.length}건`); process.exit(1); }

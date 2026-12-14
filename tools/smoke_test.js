@@ -29,7 +29,7 @@ server.listen(0, '127.0.0.1', async () => {
     finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {} }
     // 처음 실행이면 스크립트가 펫 고르기 화면에 이름을 채워 넣는다(실행돼야만 생김). 시작 실패 화면(#bootFail)은 없어야 한다
     // (덤프에는 스크립트 원문도 들어 있으므로 원문에 있는 글자가 아니라, 실행 후에 생기는 화면 요소로 판단한다)
-    const ok = /id="pickName">[^<]+</.test(dom) && /id="pickBig">\s*<svg/.test(dom), crashed = dom.includes('id="bootFail"');
+    const ok = /id="pickName">[^<]+</.test(dom) && /id="pickBig">\s*<(svg|img)/.test(dom), crashed = dom.includes('id="bootFail"');
     console.log(`${w}x${h}: ${ok && !crashed ? '통과' : '실패'} (화면 ${dom.length}자)`);
     if (!ok || crashed) fails.push(`${w}x${h}: 첫 화면이 뜨지 않았어요`);
   }
