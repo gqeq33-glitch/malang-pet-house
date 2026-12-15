@@ -1032,7 +1032,7 @@ const PUPPY_ON = (() => { try { return new URLSearchParams(location.search).get(
 // 2D 종이인형은 기본으로 끈다(사용자: 3D 세상 속 2D가 이상하다, 12-14). 주소 끝에 ?paper=1을 붙이면 비교용으로 켜진다
 const PAPER_ON = (() => { try { return new URLSearchParams(location.search).get('paper') === '1'; } catch (e) { return false; } })();
 const DOG_OF = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua', puppy: 'corgi', otter: 'dachshund', hamster: 'shiba', penguin: 'collie', squirrel: 'yorkie', turtle: 'golden', sheep: 'samoyed', trex: 'pugRex', tri: 'frenchTri', stego: 'beagleStego', anky: 'schnauzerAnky' };   // 펫 16종 → 강아지 품종 (공룡 4종은 공룡 옷 입은 강아지)
-const DOG_GLB = { bichon: 'models/dogs/bichon.glb' };   // Blender로 만든 강아지 모델(GLB). 있으면 이 모델, 못 불러오면 코드로 만든 강아지 (tools/blender_dogs/make_bichon.py)
+const DOG_GLB = { bichon: 'models/dogs/bichon.glb', poodle: 'models/dogs/poodle.glb', pomeranian: 'models/dogs/pomeranian.glb', golden: 'models/dogs/golden.glb', corgi: 'models/dogs/corgi.glb' };   // Blender로 만든 강아지 모델(GLB): 시작 화면 5마리. 있으면 이 모델, 못 불러오면 코드로 만든 강아지 (tools/blender_dogs/make_dogs.py)
 
 function eyesSVG(mood, y, big) {
   const xs = [78, 122];
@@ -2150,11 +2150,17 @@ const World = (() => {
   // Blender 강아지(GLB): 한 덩어리 몸 + 뼈대 동작(idle·walk·run·jump·happy·sit·wave·sleep), 표정은 눈 크기·혀로
   const DOG_CLIP_ALIAS = { dance: 'happy', surprised: 'jump', sad: 'sit' };
   function glbDogInto(pt, body, tint, breed) {
-    const src = glbDogs[breed], g = cloneSkinned(src.scene), sub = group(0, -.15, 0, body); sub.scale.setScalar(1.05); sub.add(g);
+    const src = glbDogs[breed];
+    if (!src.vcFixed) {   // glTF 정점 색은 선형 값이라, 다른 펫 색(그대로 쓰는 값)과 맞추려고 한 번만 sRGB로 바꾼다
+      src.vcFixed = true;
+      src.scene.traverse(o => { const c = o.isMesh && o.geometry.attributes.color; if (!c) return; for (let i = 0; i < c.array.length; i++) { const v = c.array[i]; c.array[i] = v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055; } c.needsUpdate = true; });
+    }
+    const g = cloneSkinned(src.scene), sub = group(0, -.15, 0, body); sub.scale.setScalar(1.05); sub.add(g);
     const own = [];
     g.traverse(o => {
       if (!o.isMesh) return;
-      if (/^fur/i.test(o.material.name)) { const m = petMat('puppy', tint || '#FFFBF2').clone(); m.skinning = !!o.isSkinnedMesh; own.push(m); o.material = m; }   // 털: 다른 펫과 같은 보송한 털 재질
+      if (/^fur/i.test(o.material.name)) { const vc = !tint && !!o.geometry.attributes.color, m = petMat('puppy', tint || (vc ? '#FFFFFF' : '#FFFBF2')).clone(); m.skinning = !!o.isSkinnedMesh; m.vertexColors = vc; own.push(m); o.material = m; }   // 털: 다른 펫과 같은 보송한 털 재질, 두 가지 색 털은 정점 색(염색하면 한 색)
+      else if (/^earfur/i.test(o.material.name) && tint) o.material = glbMat(o.material, tint);
       else o.material = glbMat(o.material, null);
       o.castShadow = true; o.receiveShadow = false;
     });
@@ -2952,7 +2958,7 @@ const World = (() => {
     const nb = (spId === 'bear' && !!glbBear && !S.gfxOld && !dogKey) || !!gDog;   // 새 말랑 베어 또는 Blender 강아지(GLB)
     const dog = dogKey && !gDog ? DOG3[dogKey] : null;
     const c = nb ? Object.assign({}, PET3.bear, { cy: 1.0, R: .55, hat: 1.6, twoBody: false }) : dog ? Object.assign({}, PET3[spId], { twoBody: true, headW: 0, headH: 0, longBody: false }, dog.c) : PET3[spId], R = c.R, cy = c.cy;
-    const sk = dog ? 'dog' : spId;   // 종별 모양 보정용: 강아지는 예전 종(펭귄·거북 등)의 보정을 받지 않는다
+    const sk = dog || gDog ? 'dog' : spId;   // 종별 모양 보정용: 강아지는 예전 종(펭귄·거북 등)의 보정을 받지 않는다
     const root = new T.Group(), body = new T.Group(); root.add(body);
     const pt = { root, body, isEgg: false };
     // 말풍선 높이: 머리 꼭대기(모자 자리) + 귀·왕관 여유 (토끼 귀는 더 길고, 모자를 쓰면 조금 더 위)
@@ -3343,9 +3349,9 @@ const World = (() => {
       for (const s of [-1, 1]) mesh(new T.TorusGeometry(.15, .016, 8, 24), '#4A7FD6', s * ex, ey, zAt(ex, ey) + .03, 1, 1, 1, face, { cast: false });
       mesh(CYL, '#4A7FD6', 0, ey + .01, zAt(0, ey) + .02, .012, ex * 2 - .3, .012, face, { cast: false }).rotation.z = Math.PI / 2;
     }
-    if (spId === 'bunny' && !cloth && !dog) { add('#BDA6F6', 0, .42, .34, .17, .13, .03, body, 1.06, BOX); add('#FFFFFF', 0, .42, .365, .15, .11, .012, body, 0, BOX); }
-    if (spId === 'dragon' && !cloth && !dog) { add('#C98F5A', .26, .36, .27, .1, .1, .06, body, 1.06, BOX); const st2 = mesh(CYL, '#8A5530', .05, .6, .3, .012, .62, .012, body, { cast: false }); st2.rotation.z = -.72; }
-    if (spId === 'fox' && !dog) {
+    if (spId === 'bunny' && !cloth && !dogKey) { add('#BDA6F6', 0, .42, .34, .17, .13, .03, body, 1.06, BOX); add('#FFFFFF', 0, .42, .365, .15, .11, .012, body, 0, BOX); }
+    if (spId === 'dragon' && !cloth && !dogKey) { add('#C98F5A', .26, .36, .27, .1, .1, .06, body, 1.06, BOX); const st2 = mesh(CYL, '#8A5530', .05, .6, .3, .012, .62, .012, body, { cast: false }); st2.rotation.z = -.72; }
+    if (spId === 'fox' && !dogKey) {
       const hw = R * 1.13;
       mesh(new T.TorusGeometry(hw, .028, 8, 32, Math.PI), '#80DDBB', 0, cy, 0, 1, .98, 1, body, { outline: 1.04 });
       for (const s of [-1, 1]) add('#80DDBB', s * hw, cy, 0, .08, .14, .13, body, 1.08);
@@ -3359,13 +3365,13 @@ const World = (() => {
     if (gDog) [[-.2, .55, .4], [.22, .62, .38], [.05, .4, .44], [-.12, .72, .4]].forEach((q, i) => pt.dirt.children[i] && pt.dirt.children[i].position.set(...q));   // Blender 강아지: 흙 자국은 얼굴 대신 가슴·몸 앞쪽에
 
     // 변신 장식: 어린이(목도리·나비넥타이) → 어른(이마 별) → 반짝(별 궤도) → 무지개(무지개 날개·후광)
-    if (form >= 1 && !neck) {
+    if (form >= 1 && !neck && !gDog) {   // Blender 강아지는 몸 모양이 달라 목도리 고리를 빼고
       if (sk === 'penguin') { for (const s of [-1, 1]) { const b = add(c.accent, s * .09, cy - R * .62, zAt(0, cy - R * .62) - .02, .07, .12, .07, body, 1.1, CONE); b.rotation.z = s * Math.PI / 2; } add(c.accent, 0, cy - R * .62, zAt(0, cy - R * .62), .04, .04, .04, body, 1.1); }
       else { const ny = c.twoBody ? cy - R * .82 : cy - R * .6, nr = c.twoBody ? R * .55 : R * .78, sc = add(c.accent, 0, ny, 0, nr, nr, nr, body, 1.03, new T.TorusGeometry(1, .1, 10, 32)); sc.rotation.x = Math.PI / 2; }
     }
-    if (form >= 2 && sk !== 'dragon') add('#FFD95A', 0, cy + R * .55, zAt(0, cy + R * .55) + .02, .07, .07, .07, body, 1.12, STAR);
+    if (form >= 2 && sk !== 'dragon' && !gDog) add('#FFD95A', 0, cy + R * .55, zAt(0, cy + R * .55) + .02, .07, .07, .07, body, 1.12, STAR);
     if (form >= 2 && sk === 'penguin') for (const x of [-.12, 0, .12]) add('#BFEFFF', x, cy + R * 1.02, .1, .04, x ? .09 : .13, .04, body, 1.1, CONE);
-    if (form >= 2 && spId === 'bunny' && !dog) for (const e of [pt.earL, pt.earR]) add('#FFB7D0', 0, .68, .02, .09, .1, .07, e, 0);
+    if (form >= 2 && spId === 'bunny' && !dogKey) for (const e of [pt.earL, pt.earR]) add('#FFB7D0', 0, .68, .02, .09, .1, .07, e, 0);
     if (form >= 3) {
       pt.orbit = group(0, cy, 0, root);
       for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const s = mesh(STAR, '', Math.cos(a) * 1, Math.sin(i * 2) * .25, Math.sin(a) * 1, .07, .07, .07, pt.orbit, { mat: basic(['#FFE27A', '#FF9DB5', '#A9DDF7'][i % 3]), cast: false }); s.userData.spin = i; }

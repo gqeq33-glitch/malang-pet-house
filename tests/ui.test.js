@@ -671,17 +671,23 @@ test('2D 종이인형: 3D 세상의 펫·마을 친구·주인공이 고르는 �
   assert.ok(!/\$\{st\}[^>]*stroke-width=/.test(hs), 'st 안에 이미 stroke-width가 있으니 다시 쓰지 않는다');
 });
 
-test('Blender 비숑 모델(GLB): 뼈대 동작 8개·얼굴 부품이 있고, 게임이 불러오며, 못 불러오면 코드로 만든 강아지', () => {
+test('Blender 강아지 모델(GLB) 5마리: 뼈대 동작 8개·얼굴 부품이 있고, 게임이 불러오며, 못 불러오면 코드로 만든 강아지', () => {
   const { size, json } = readGlb('dogs/bichon.glb');
   assert.ok(size < 1.2e6, 'GLB 크기 ' + size);
   const anims = (json.animations || []).map(a => a.name.toLowerCase()).sort();
   for (const a of ['idle', 'walk', 'run', 'jump', 'happy', 'sit', 'wave', 'sleep']) assert.ok(anims.includes(a), '동작 ' + a);
   assert.ok((json.skins || []).length >= 1, '뼈대(스킨)');
   for (const k of ['MB_eyeL', 'MB_eyeR', 'MB_nose', 'MB_tongue', 'MB_glassesL', 'MB_glassesR']) assert.ok(json.nodes.some(n => n.name === k), k);
-  assert.ok(html.includes("const DOG_GLB = { bichon: 'models/dogs/bichon.glb' };"));
+  for (const b of ['bichon', 'poodle', 'pomeranian', 'golden', 'corgi']) {
+    assert.ok(html.includes(`${b}: 'models/dogs/${b}.glb'`), b + ' 모델 연결');
+    const g = readGlb('dogs/' + b + '.glb'); assert.ok(g.size < 1.2e6 && (g.json.animations || []).length >= 8, b + ' 동작 8개');
+    assert.ok(fs.readFileSync(path.join(__dirname, '..', 'www', 'sw.js'), 'utf8').includes(`'models/dogs/${b}.glb'`), b + ' 오프라인 캐시');
+  }
+  assert.ok(html.includes('m.vertexColors = vc;'), '두 가지 색 털(정점 색)');
+  assert.ok(html.includes("if (spId === 'fox' && !dogKey) {") && html.includes("if (spId === 'dragon' && !cloth && !dogKey) {"), '예전 종 장식이 강아지에 붙지 않음');
   assert.ok(html.includes("console.warn(breed + ' 모델을 불러오지 못해 코드로 만든 강아지를 써요'"), '실패하면 코드 강아지');
   assert.ok(html.includes('function cloneSkinned(src)') && html.includes('m.skinning = !!o.isSkinnedMesh;'), '뼈대 모델 복제와 스킨 재질');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'www', 'sw.js'), 'utf8');
   assert.ok(sw.includes("'models/dogs/bichon.glb'"), '오프라인 캐시');
-  assert.ok(fs.existsSync(path.join(__dirname, '..', 'tools', 'blender_dogs', 'make_bichon.py')), '다시 만드는 스크립트');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'tools', 'blender_dogs', 'make_dogs.py')), '다시 만드는 스크립트');
 });
