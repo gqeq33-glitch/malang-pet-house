@@ -671,13 +671,16 @@ test('2D 종이인형: 3D 세상의 펫·마을 친구·주인공이 고르는 �
   assert.ok(!/\$\{st\}[^>]*stroke-width=/.test(hs), 'st 안에 이미 stroke-width가 있으니 다시 쓰지 않는다');
 });
 
-test('Blender 강아지 모델(GLB) 5마리: 뼈대 동작 8개·얼굴 부품이 있고, 게임이 불러오며, 못 불러오면 코드로 만든 강아지', () => {
+test('강아지 모델(GLB) 5마리(Blender 또는 AI): 뼈대 동작 8개·얼굴(부품 또는 그림)이 있고, 게임이 불러오며, 못 불러오면 코드로 만든 강아지', () => {
   const { size, json } = readGlb('dogs/bichon.glb');
   assert.ok(size < 1.2e6, 'GLB 크기 ' + size);
   const anims = (json.animations || []).map(a => a.name.toLowerCase()).sort();
   for (const a of ['idle', 'walk', 'run', 'jump', 'happy', 'sit', 'wave', 'sleep']) assert.ok(anims.includes(a), '동작 ' + a);
   assert.ok((json.skins || []).length >= 1, '뼈대(스킨)');
-  for (const k of ['MB_eyeL', 'MB_eyeR', 'MB_nose', 'MB_tongue', 'MB_glassesL', 'MB_glassesR']) assert.ok(json.nodes.some(n => n.name === k), k);
+  const isAi = j => (j.materials || []).some(m => /^ai_/i.test(m.name || ''));   // AI로 만든 모델(tools/ai3d)은 얼굴이 그림(텍스처)에 들어 있다
+  if (isAi(json)) assert.ok((json.textures || []).length >= 1, 'AI 모델 텍스처');
+  if (['bichon', 'poodle', 'pomeranian', 'golden', 'corgi'].some(b => isAi(readGlb('dogs/' + b + '.glb').json))) assert.ok(html.includes('id="aiCredit"') && html.includes('CC BY 4.0'), 'AI 모델 출처 표시(CC BY)');
+  else for (const k of ['MB_eyeL', 'MB_eyeR', 'MB_nose', 'MB_tongue', 'MB_glassesL', 'MB_glassesR']) assert.ok(json.nodes.some(n => n.name === k), k);
   for (const b of ['bichon', 'poodle', 'pomeranian', 'golden', 'corgi']) {
     assert.ok(html.includes(`${b}: 'models/dogs/${b}.glb'`), b + ' 모델 연결');
     const g = readGlb('dogs/' + b + '.glb'); assert.ok(g.size < 1.2e6 && (g.json.animations || []).length >= 8, b + ' 동작 8개');
