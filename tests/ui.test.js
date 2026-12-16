@@ -660,7 +660,7 @@ test('게임을 켤 때 영어 창을 자동으로 띄우지 않는다 (영어 �
 test('2D 종이인형: 3D 세상의 펫·마을 친구·주인공이 고르는 화면과 같은 그림으로 서고, ?paper=0이면 예전 3D 인형', () => {
   assert.ok(html.includes("const PAPER_ON = (() => { try { return new URLSearchParams(location.search).get('paper') === '1'; } catch (e) { return false; } })();"), '종이인형은 기본 꺼짐(?paper=1로만), 기본은 3D 강아지');
   assert.ok(html.includes('if (PAPER_ON) return buildPaperPet(spId, hatId, form);'), '펫·마을 친구는 buildPet 첫 줄에서 종이인형으로');
-  assert.ok(html.includes('const buildHuman = look => PAPER_ON && HUMAN[look] ? buildHumanPaper(look)'), '주인공도 종이인형');
+  assert.ok(html.includes(": PAPER_ON && HUMAN[look] ? buildHumanPaper(look)"), '주인공도 종이인형 (AI 모델이 없을 때)');
   assert.ok(html.includes("if (PAPER_ON && HUMAN[look]) return (portraits[key] = svgUrl(heroSVG(look, 'happy', 'down')));"), '고르는 카드도 같은 그림');
   const fn = html.slice(html.indexOf('function buildPaperPet('), html.indexOf('function heroSVG('));
   for (const k of ['pt.setFace', 'pt.setDirt', 'pt.dirt', 'pt.top', 'pt.dispose', 'FORM_SCALE']) assert.ok(fn.includes(k), '예전 펫과 같은 연결: ' + k);
@@ -690,4 +690,15 @@ test('Blender 강아지 모델(GLB) 5마리: 뼈대 동작 8개·얼굴 부품�
   const sw = fs.readFileSync(path.join(__dirname, '..', 'www', 'sw.js'), 'utf8');
   assert.ok(sw.includes("'models/dogs/bichon.glb'"), '오프라인 캐시');
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'tools', 'blender_dogs', 'make_dogs.py')), '다시 만드는 스크립트');
+});
+test('AI 3D 캐릭터: 받은 강아지는 그림(텍스처) 그대로, 주인공은 목록(list.json)에 있는 모델만 불러온다', () => {
+  assert.ok(html.includes("else if (/^ai_/i.test(o.material.name) && o.material.map) {"), 'ai_ 재질은 털 재질로 덮지 않는다');
+  assert.ok(html.includes("fetch('models/heroes/list.json', { cache: 'no-cache' })"), '주인공 모델은 목록에 있는 것만');
+  assert.ok(html.includes('const buildHuman = look => glbHeroes[look] && !S.gfxOld ? buildHumanGlb(look)'), '모델이 있으면 그 모델, 없으면 예전 주인공');
+  const fn = html.slice(html.indexOf('function buildHumanGlb('), html.indexOf("const PAPER_STAGE"));
+  for (const k of ['h.mixer', 'face:', 'dispose()', 'talking', "'jump' ? T.LoopOnce"]) assert.ok(fn.includes(k), '예전 주인공과 같은 연결: ' + k);
+  const list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'www', 'models', 'heroes', 'list.json'), 'utf8'));
+  for (const f of list.files) assert.ok(fs.existsSync(path.join(__dirname, '..', 'www', 'models', 'heroes', f)), '목록의 모델이 있다: ' + f);
+  for (const f of ['fit_dog.py', 'fit_hero.py', 'import_all.js']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'tools', 'ai3d', f)), f);
+  for (const n of ['dog_bichon', 'dog_poodle', 'dog_pomeranian', 'dog_golden', 'dog_corgi', 'kid_female-b', 'kid_female-c', 'kid_male-a', 'kid_male-e']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'tools', 'ai3d', 'refs', n + '.png')), '기준 그림 ' + n);
 });

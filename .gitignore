@@ -10,3 +10,6 @@ reports/ai_manager/shots/
 tools/mixamo_heroes/downloaded/
 tools/mixamo_heroes/out/
 code_copy.html
+# AI 3D 캐릭터: 받은 원본과 미리보기는 올리지 않는다 (게임용 결과는 www/models/에)
+tools/ai3d/inbox/
+tools/ai3d/preview/

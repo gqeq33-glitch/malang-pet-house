@@ -2161,6 +2161,10 @@ const World = (() => {
       if (!o.isMesh) return;
       if (/^fur/i.test(o.material.name)) { const vc = !tint && !!o.geometry.attributes.color, m = petMat('puppy', tint || (vc ? '#FFFFFF' : '#FFFBF2')).clone(); m.skinning = !!o.isSkinnedMesh; m.vertexColors = vc; own.push(m); o.material = m; }   // 털: 다른 펫과 같은 보송한 털 재질, 두 가지 색 털은 정점 색(염색하면 한 색)
       else if (/^earfur/i.test(o.material.name) && tint) o.material = glbMat(o.material, tint);
+      else if (/^ai_/i.test(o.material.name) && o.material.map) {   // AI로 만든 모델(tools/ai3d/fit_dog.py): 그림(텍스처)을 그대로 쓴다. 화면 출력이 선형이라 그림도 선형으로 읽어 색이 어두워지지 않게
+        const m = new T.MeshStandardMaterial({ map: o.material.map, roughness: .78, metalness: 0, color: tint ? new T.Color(tint).lerp(new T.Color('#FFFFFF'), .55) : '#FFFFFF' });
+        m.map.encoding = T.LinearEncoding; m.map.needsUpdate = true; m.skinning = !!o.isSkinnedMesh; own.push(m); o.material = m;
+      }
       else o.material = glbMat(o.material, null);
       o.castShadow = true; o.receiveShadow = false;
     });
@@ -2415,7 +2419,8 @@ const World = (() => {
     } };
     return h;
   }
-  const buildHuman = look => PAPER_ON && HUMAN[look] ? buildHumanPaper(look) : NEW_LOOK.has(look) ? buildHuman2(look) : buildHumanOld(look);
+  const glbHeroes = {};   // 주인공 아이디 → AI로 만든 모델(GLB)
+  const buildHuman = look => glbHeroes[look] && !S.gfxOld ? buildHumanGlb(look) : PAPER_ON && HUMAN[look] ? buildHumanPaper(look) : NEW_LOOK.has(look) ? buildHuman2(look) : buildHumanOld(look);
 
   /* ---------- 2D 종이인형: 그림(SVG·사진)을 캔버스 그림판에 옮겨 카메라를 보는 판 하나로 세운다 ----------
      판은 언제나 카메라 쪽을 보고, 캐릭터가 왼쪽↔오른쪽으로 방향을 바꾸면 종이가 뒤집히듯 얇아졌다가 반대로 선다 */
@@ -2454,6 +2459,35 @@ const World = (() => {
     parent.add(m);
     const sh = new T.Mesh(PAPER_SH, PAPER_SHM); sh.rotation.x = -Math.PI / 2; sh.position.y = .012; sh.scale.setScalar(size * .2); sh.renderOrder = -1; root.add(sh);
     return { m, mat, set(key, src) { const t = paperTex(key, src); if (mat.map !== t) { const first = !mat.map; mat.map = t; if (first) mat.needsUpdate = true; } } };
+  }
+  // AI로 만든 주인공(GLB, tools/ai3d/fit_hero.py): 그림(텍스처)·뼈대·동작을 그대로 쓴다. 동작 이름은 HERO_CLIPS와 같다 (없으면 idle)
+  function buildHumanGlb(look) {
+    const src = glbHeroes[look], root = new T.Group(), g = cloneSkinned(src.scene); root.add(g);
+    const own = [];
+    g.traverse(o => {
+      if (!o.isMesh) return;
+      const s0 = o.material, vc = !!o.geometry.attributes.color;
+      const m = new T.MeshStandardMaterial({ map: s0.map || null, color: s0.map || vc ? '#FFFFFF' : s0.color, vertexColors: vc, roughness: .8, metalness: 0 });
+      if (m.map) { m.map.encoding = T.LinearEncoding; m.map.needsUpdate = true; }
+      m.skinning = !!o.isSkinnedMesh; own.push(m); o.material = m; o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false;
+    });
+    const sh = new T.Mesh(PAPER_SH, PAPER_SHM); sh.rotation.x = -Math.PI / 2; sh.position.y = .012; sh.scale.setScalar(.42); root.add(sh);
+    const mx = new T.AnimationMixer(g), acts = {};
+    for (const c of src.animations || []) acts[c.name.toLowerCase()] = mx.clipAction(c);
+    let cur = null, faceNow = 'idle';
+    const h = { g: root, cur: null, talking: false, glb: true, face: () => faceNow, dispose() { own.forEach(m => m.dispose()); mx.stopAllAction(); mx.uncacheRoot(g); } };
+    h.mixer = { update(dt) {
+      const want = acts[h.cur] ? h.cur : 'idle';
+      if (want !== cur && acts[want]) {
+        const a = acts[want], prev = cur && acts[cur];
+        a.reset(); a.setLoop(want === 'jump' ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = true; a.enabled = true; a.setEffectiveWeight(1);
+        if (prev) a.crossFadeFrom(prev, .2, false); a.play(); cur = want;
+      }
+      faceNow = h.talking ? 'talk' : cur === 'emote-yes' || cur === 'interact-right' ? 'happy' : cur === 'emote-no' ? 'worry' : 'idle';
+      mx.update(dt);
+    } };
+    h.mixer.update(0);
+    return h;
   }
   const PAPER_STAGE = ['baby', 'kid', 'adult', 'adult', 'adult'];
   // 펫·마을 친구: 고르는 화면과 똑같은 2D 그림(사진이 있으면 사진). 모자·표정·흙 묻음·성장 단계가 그림에 그대로 나온다
@@ -2749,6 +2783,11 @@ const World = (() => {
     const L = new T.GLTFLoader();
     L.load('models/malang_bear.glb', g => { glbBear = g; petKey = ''; }, undefined, e => console.warn('말랑 베어 모델을 불러오지 못해 예전 모습을 써요', e && e.message));
     for (const [breed, file] of Object.entries(DOG_GLB)) L.load(file, g => { glbDogs[breed] = g; petKey = ''; }, undefined, e => console.warn(breed + ' 모델을 불러오지 못해 코드로 만든 강아지를 써요', e && e.message));
+    // AI로 만든 주인공 모델(tools/ai3d/fit_hero.py): 목록(list.json)에 있는 것만 불러온다 (없는 파일 요청을 만들지 않는다)
+    try { fetch('models/heroes/list.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
+      for (const f of (j && Array.isArray(j.files) ? j.files : [])) { const look = String(f).replace(/\.glb$/, ''); if (!HUMAN[look]) continue;
+        L.load('models/heroes/' + f, g => { glbHeroes[look] = g; delete portraits['hero:' + look]; if (heroLook === look) setHero(look); }, undefined, e => console.warn(look + ' 주인공 모델을 불러오지 못해 코드로 만든 주인공을 써요', e && e.message)); }
+    }).catch(() => {}); } catch (e) {}
     L.load('models/malang_plaza.glb', g => { glbPlaza = g; usePlaza(); }, undefined, e => console.warn('광장 모델을 불러오지 못해 예전 광장을 써요', e && e.message));
   }
 
