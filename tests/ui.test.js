@@ -726,3 +726,11 @@ test('펫이 주인공: 사람 주인공은 ?hero=1일 때만, 새 강아지 품
   }
   assert.ok(html.includes('if (dogKey && DOG_GLB[dogKey] && !glbDogs[dogKey]) wantDog(dogKey);'), '시작 5마리 밖 품종은 보일 때 불러옴');
 });
+
+test('캐릭터 검토 반영: 쉴 때 얼굴이 보이고 가까이, 모자는 강아지 머리 뼈대에, 도감 그림은 3D 초상', () => {
+  assert.ok(html.includes("const near = vill && !rideKind && !race && (st.stillT || 0) > 1.5 ? .82 : 1;"), '마을에서 쉬면 카메라가 다가간다');
+  assert.ok(html.includes("st.face = Math.PI / 2; st.faceGoal = 0; st.camX = VX - 12.5;"), '마을에 오면 카메라 쪽으로 돌아본다');
+  assert.ok(html.includes("pt.glbHead = g.getObjectByName('head');") && html.includes('pt.glbHead.attach(h);'), '모자가 머리 뼈대를 따라간다');
+  assert.ok(html.includes('if (img) return `<img class="pic p3d"'), '도감·영어 화면 펫 그림도 3D 모델');
+  assert.ok(!html.includes('민트색 작은 용 뿔을 단'), '말티푸 설명이 새 모델과 맞는다');
+});

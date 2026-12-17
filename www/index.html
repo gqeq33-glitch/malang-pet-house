@@ -877,7 +877,7 @@ const SPECIES = {
   dragon: {
     name: '꼬미', kind: '말티푸', color: '#EDBB86', bg: '#FFF4E8', fav: 'candy',
     hatTop: 58, eye: 124, mouth: 141,
-    desc: '민트색 작은 용 뿔을 단 복슬복슬 크림빛 말티푸예요. 모험과 보물찾기를 정말 좋아해요.',
+    desc: '정수리에 동그란 곱슬 방울을 단 복슬복슬 캐러멜빛 말티푸예요. 모험과 보물찾기를 정말 좋아해요.',
     draw() {
       // 3D 토이 푸들과 같은 모습: 캐러멜색 곱슬, 곱슬 귀 뭉치, 정수리 곱슬, 민트색 작은 용 뿔(꼬미의 표시)
       const f = '#EDBB86', d = '#E2A66E', curl = '<g fill="none" stroke="#C98F58" stroke-width="2.5" stroke-linecap="round">';
@@ -985,6 +985,8 @@ const dogPicUrl = (sp, mood) => dogUrls(sp, mood).find(u => picOK.get(u)) || '';
 const kidPicUrl = st => [KID_IMG[st], KID_IMG.idle].map(n => CHAR_DIR + n + '.png').find(u => picOK.get(u)) || '';
 // 사진이 있으면 <img>, 없으면 그림. 사진에는 모자·염색·더러움이 그려지지 않는다 (사진 그대로)
 function petPic(sp, o = {}) {
+  // 도감·고르기·영어 화면의 펫 그림도 게임 속 3D 모델(AI 강아지 포함)을 그대로 찍어 쓴다. 3D가 안 되는 기기·실루엣·종이인형은 예전 그림
+  if (!o.sil && !o.flat && !PAPER_ON) { try { if (World.ok) { const lv = o.level || (o.stage === 'baby' ? 1 : o.stage === 'adult' ? 12 : 6), img = World.petPic({ sp, hatched: true, level: lv, hat: o.hat || null }, o.mood === 'talk' ? 'talk' : o.mood === 'sleep' || o.mood === 'sad' ? 'idle' : 'happy'); if (img) return `<img class="pic p3d" src="${img}" alt="" draggable="false">`; } } catch (e) {} }
   const u = !o.noPhoto && dogPicUrl(sp, o.mood);
   return u ? `<img class="pic${o.sil ? ' sil' : ''} m-${o.mood || 'normal'}" src="${u}" alt="" draggable="false">` : petSVG(sp, o);
 }
@@ -2164,7 +2166,7 @@ const World = (() => {
       if (/^fur/i.test(o.material.name)) { const vc = !tint && !!o.geometry.attributes.color, m = petMat('puppy', tint || (vc ? '#FFFFFF' : '#FFFBF2')).clone(); m.skinning = !!o.isSkinnedMesh; m.vertexColors = vc; own.push(m); o.material = m; }   // 털: 다른 펫과 같은 보송한 털 재질, 두 가지 색 털은 정점 색(염색하면 한 색)
       else if (/^earfur/i.test(o.material.name) && tint) o.material = glbMat(o.material, tint);
       else if (/^ai_/i.test(o.material.name) && o.material.map) {   // AI로 만든 모델(tools/ai3d/fit_dog.py): 그림(텍스처)을 그대로 쓴다. 화면 출력이 선형이라 그림도 선형으로 읽어 색이 어두워지지 않게
-        const m = new T.MeshStandardMaterial({ map: o.material.map, emissiveMap: o.material.map, emissive: '#FFFFFF', emissiveIntensity: .28, roughness: .78, metalness: 0, color: tint ? new T.Color(tint).lerp(new T.Color('#FFFFFF'), .55) : '#FFFFFF' });   // 그림자 쪽도 털 색이 살아 있게 그림을 약하게 스스로 빛내기
+        const m = new T.MeshStandardMaterial({ map: o.material.map, emissiveMap: o.material.map, emissive: tint || '#FFFFFF', emissiveIntensity: tint ? .38 : .28, roughness: .78, metalness: 0, color: tint ? new T.Color(tint).lerp(new T.Color('#FFFFFF'), .2) : '#FFFFFF' });   // 염색하면 털 그림에 그 색이 확실히 보이게   // 그림자 쪽도 털 색이 살아 있게 그림을 약하게 스스로 빛내기
         m.map.encoding = T.LinearEncoding; m.map.needsUpdate = true; m.skinning = !!o.isSkinnedMesh; own.push(m); o.material = m;
       }
       else o.material = glbMat(o.material, null);
@@ -2172,7 +2174,7 @@ const World = (() => {
     });
     const n = k => g.getObjectByName(k), eyes = ['MB_eyeL', 'MB_eyeR', 'MB_eyeShineL', 'MB_eyeShineR', 'MB_eyeShine2L', 'MB_eyeShine2R'].map(n).filter(Boolean);
     const base = new Map(eyes.map(e => [e, e.scale.y])), tongue = n('MB_tongue');
-    pt.glb = true; pt.dogGlb = breed;
+    pt.glb = true; pt.dogGlb = breed; pt.glbRoot = g; pt.glbHead = g.getObjectByName('head');   // 모자는 머리 뼈대를 따라 움직인다
     pt.eyesOpen = { scale: { y: 1 } };   // 게임의 눈 깜빡임 값을 받는 자리
     let eyeMood = 1;
     pt.setDogFace = mood => { eyeMood = { happy: .28, love: .28, eat: .28, excited: .28, sleep: .08, surprise: 1.25, sad: .75 }[mood] || 1; if (tongue) tongue.visible = ['happy', 'love', 'eat', 'excited', 'talk'].includes(mood); };
@@ -2785,7 +2787,7 @@ const World = (() => {
   function wantDog(breed, L) {
     if (glbDogs[breed] || dogLoading[breed] || !DOG_GLB[breed] || !T.GLTFLoader || S.gfxOld) return;
     dogLoading[breed] = true;
-    (L || new T.GLTFLoader()).load(DOG_GLB[breed], g => { glbDogs[breed] = g; petKey = ''; }, undefined, e => console.warn(breed + ' 모델을 불러오지 못해 코드로 만든 강아지를 써요', e && e.message));
+    (L || new T.GLTFLoader()).load(DOG_GLB[breed], g => { glbDogs[breed] = g; petKey = ''; clearTimeout(wantDog.t); wantDog.t = setTimeout(() => { try { picsArrived(); } catch (e) {} }, 300); }, undefined, e => console.warn(breed + ' 모델을 불러오지 못해 코드로 만든 강아지를 써요', e && e.message));
   }
   function loadGlb() {
     if (!T.GLTFLoader || S.gfxOld) return;
@@ -3443,6 +3445,12 @@ const World = (() => {
       else if (hatId === 'witch') { add('#4E3780', 0, 0, 0, .4, .03, .4, h, o, CYL); const cn = add('#6B4FA0', 0, .3, 0, .24, .58, .24, h, o, CONE); cn.rotation.z = .2; add('#FF9A3D', 0, .07, 0, .25, .06, .25, h, 0, CYL); }
       else if (hatId === 'wizard') { add('#6570CF', 0, 0, 0, .36, .03, .36, h, o, CYL); const cn = add('#7C86E0', 0, .27, 0, .24, .52, .24, h, o, CONE); cn.rotation.z = -.15; add('#FFE27A', .02, .3, .18, .06, .06, .06, h, 0, STAR); }
       else if (hatId === 'glasses') { h.position.set(0, 0, 0); for (const s of [-1, 1]) mesh(new T.TorusGeometry(.085, .018, 8, 20), '#FF7FA6', s * ex, ey, zAt(ex, ey) + .05, 1, 1, 1, h, { cast: false }); mesh(CYL, '#FF7FA6', 0, ey + .02, zAt(0, ey) + .05, .015, .1, .015, h, { cast: false }).rotation.z = Math.PI / 2; }
+      if (gDog && pt.glbHead && hatId === 'glasses') { body.updateMatrixWorld(true); pt.glbHead.attach(h); }   // 안경은 얼굴 자리 그대로, 머리만 따라가게
+      else if (gDog && pt.glbHead) {   // AI·Blender 강아지: 모델 머리 꼭대기에 놓고 머리 뼈대에 붙여, 걷거나 고개를 돌려도 떨어지지 않게
+        body.updateMatrixWorld(true); const box = new T.Box3().setFromObject(pt.glbRoot), hw = pt.glbHead.getWorldPosition(new T.Vector3());
+        const top = body.worldToLocal(new T.Vector3(hw.x, box.max.y, hw.z));
+        h.position.set(h.position.x * .8, top.y - (['ribbon', 'flower'].includes(hatId) ? .1 : .04), top.z); pt.glbHead.attach(h);
+      }
     }
     // 등 장식 (날개는 걸을 때 퍼덕이도록 날개 자리 wingL/wingR에 붙인다)
     if (back) {
@@ -4596,6 +4604,7 @@ const World = (() => {
       return;
     }
     st.driving = false;
+    st.stillT = st.mode === 'idle' && !st.path.length ? (st.stillT || 0) + dt : 0;   // 멈춘 지 얼마나 됐나(마을 카메라가 살짝 다가간다)
     const free = !st.noAuto && p.hatched && !p.asleep && !bathing && !gameOn && !scrim && !talking && !document.querySelector('.mini, .race-ui') && !hide && st.mode === 'idle' && !st.trick && st.eatT <= 0;
     if (st.mode === 'walk' && st.path.length) {
       const [tx, tz] = st.path[0], dx = tx - st.x, dz = tz - st.z, d = Math.hypot(dx, dz), sp = (st.run ? 5 : 2.4) * dt * (rideKind ? RIDE3[rideKind].mul : 1) * (st.speedMul ?? 1);
@@ -4618,9 +4627,9 @@ const World = (() => {
       st.idleT -= dt;
       if (st.idleT <= 0) {
         const r = Math.random();
-        if (r < .55) { if (!heroOn()) goTo(VX + rand(-7, 7), rand(-4, 6), false); }
-        else if (r < .8) trick(pick(['spin', 'hop', 'dance', 'wave', 'curious']));
-        else { const n = pick(Object.keys(FRIENDS)); say(`${josa(FRIENDS[n].name, '이', '')}다! 안녕~`, 2500); }
+        if (r < .3) { if (!heroOn()) goTo(VX + rand(-7, 7), rand(-4, 6), false); }   // 펫이 주인공: 너무 자주 걸어가면 늘 옆·뒷모습만 보인다
+        else if (r < .65) trick(pick(['spin', 'hop', 'dance', 'wave', 'curious']));
+        else { const n = pick(Object.keys(FRIENDS)); say(`${josa(FRIENDS[n].name, '이', '')}다! 안녕~`, 2500); st.faceGoal = rand(-.45, .45); }
         st.idleT = rand(4, 7);
       }
     } else if (free && !st.at) {
@@ -4831,7 +4840,7 @@ const World = (() => {
     }
     sun.position.set(st.camX - 8, 16 + st.camY, st.camZ + 10); sun.target.position.set(st.camX, st.camY, st.camZ); sun.target.updateMatrixWorld();
     const dist0 = (camera.aspect < .8 ? 8.8 : 8.6) * (vill || inLand ? (camera.aspect < .8 ? 1.38 : 1.3) : inOb ? 1.15 : 1);   // 세로 화면은 조금 더 멀리
-    if (duo) { const want = Math.hypot(st.x - duo.x, st.z - duo.z) * 1.55 / Math.min(camera.aspect, 1), goal = Math.max(1, want / dist0); st.camZoom = (st.camZoom || 1) + (goal - (st.camZoom || 1)) * Math.min(1, dt * 2); } else st.camZoom = 1;
+    if (duo) { const want = Math.hypot(st.x - duo.x, st.z - duo.z) * 1.55 / Math.min(camera.aspect, 1), goal = Math.max(1, want / dist0); st.camZoom = (st.camZoom || 1) + (goal - (st.camZoom || 1)) * Math.min(1, dt * 2); } else { const near = vill && !rideKind && !race && (st.stillT || 0) > 1.5 ? .82 : 1; st.camZoom = (st.camZoom || 1) + (near - (st.camZoom || 1)) * Math.min(1, dt * 1.2); }   // 마을에서 쉬고 있으면 펫이 크게 보이게 살짝 다가간다
     const dist = dist0 * st.camZoom;
     // 집·마을은 조금 낮은 각도로 몸 전체가 보이게, 점프 코스는 앞 발판이 잘 보이게 높은 각도로
     const camH = inOb ? .72 : .56, camB = inOb ? .98 : 1.06;
@@ -5087,7 +5096,7 @@ const World = (() => {
     leaveLand(to, cb) {
       if (st.area !== 'land') { cb && cb(); return; }
       fadeTo(() => {
-        if (to === 'village') { setArea('village'); st.x = VX + VSPOTS.gate[0]; st.z = VSPOTS.gate[1]; st.path = []; st.mode = 'idle'; st.at = null; st.lift = 0; st.face = st.faceGoal = Math.PI / 2; st.camX = VX - 12.5; st.camZ = 0; st.idleT = 4; onEnterVillage(); }
+        if (to === 'village') { setArea('village'); st.x = VX + VSPOTS.gate[0]; st.z = VSPOTS.gate[1]; st.path = []; st.mode = 'idle'; st.at = null; st.lift = 0; st.face = Math.PI / 2; st.faceGoal = 0; st.camX = VX - 12.5; st.camZ = 0; st.idleT = 4; onEnterVillage(); }
         else { setArea('house'); st.x = SPOTS.door.x + .6; st.z = SPOTS.door.z - .3; st.path = []; st.mode = 'idle'; st.at = null; st.lift = 0; st.face = st.faceGoal = Math.PI / 2; st.camX = -4.4; st.camZ = 5; say('집에 왔다!', 2500); }
         cb && setTimeout(cb, 500);
       });
@@ -5096,7 +5105,7 @@ const World = (() => {
       if (!ok) return say('마을은 3D를 켤 수 있는 기기에서 갈 수 있어요', 3000);
       fadeTo(() => {
         setArea('village'); st.x = VX + VSPOTS.gate[0]; st.z = VSPOTS.gate[1]; st.path = []; st.mode = 'idle'; st.at = null; st.lift = 0;
-        st.face = st.faceGoal = Math.PI / 2; st.camX = VX - 12.5; st.camZ = 0; st.idleT = 4; onEnterVillage();
+        st.face = Math.PI / 2; st.faceGoal = 0; st.camX = VX - 12.5; st.camZ = 0; st.idleT = 4; onEnterVillage();
       });
     },
     goHome(cb) {
@@ -5288,7 +5297,7 @@ const World = (() => {
     // 내 펫을 표정·자세와 함께 사진으로 찍는다 (레슨 화면용, 같은 모습은 다시 찍지 않는다)
     petPic(q, mood, act) {
       if (!ok || !q || !q.hatched) return '';
-      const form = formOf(q.level), tint = dyeColor(q), key = [q.sp, q.hat, form, tint, q.back, q.neck, q.top, mood, act].join('|');
+      const form = formOf(q.level), tint = dyeColor(q), dk = PUPPY_ON && DOG_OF[q.sp], key = [q.sp, q.hat, form, tint, q.back, q.neck, q.top, mood, act, dk && glbDogs[dk] ? 'g' : 'c'].join('|');
       if (portraits['pet:' + key]) return portraits['pet:' + key];
       if (!pr) this.portrait(Object.keys(FRIENDS)[0]);
       if (!pr) return '';
