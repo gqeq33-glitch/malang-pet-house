@@ -208,11 +208,25 @@ test('새 레슨과 보기: 같은 뜻의 단어가 한 레슨에 겹쳐 답이 
 
 test('어른 영어: 레슨마다 표현·문장·빈칸·대화·읽기가 모두 있다', () => {
   const st = ENG.find(g => g.adult);
-  assert.ok(st && st.free && st === ENG[ENG.length - 1], '맨 뒤에 붙여 기존 진도가 잠기지 않는다');
+  assert.ok(st && st.free && st === ENG[5], '어른 영어는 6번째 자리 그대로라 기존 진도가 잠기지 않는다(뒤에 학교 단계가 붙음)');
   assert.ok(st.units.length >= 14);
   for (const u of st.units) {
     assert.ok(u.w.length >= 6 && u.s.length === 4 && u.b.length === 3 && u.d.length === 3 && u.r.length === 1, u.id);
     for (const b of u.b) { assert.ok(b[0].includes('___') && !b[2].includes(b[1]) && KO.test(b[3]), u.id + ' ' + b[0]); }
     for (const r of u.r) assert.ok(!r.o.includes(r.a) && KO.test(r.k), u.id);
   }
+});
+
+test('학교 단계(중학교·고등학교·수능): 기존 단계 뒤에 붙고, 레슨마다 단어·문장·빈칸·대화·읽기가 있다', () => {
+  assert.deepEqual(ENG.slice(0, 6).map(g => g.id), ['s0', 's1', 's2', 's3', 's4', 's5'], '기존 단계 번호가 그대로라 저장 진도가 안 바뀐다');
+  const sc = ENG.filter(g => g.school);
+  assert.deepEqual(sc.map(g => g.id), ['s6', 's7', 's8']);
+  for (const st of sc) {
+    assert.ok(st.free && st.adult && st.units.length >= 4, st.id);
+    for (const u of st.units) {
+      assert.ok(u.w.length >= 6 && u.s.length === 4 && u.b.length === 3 && u.d.length === 3 && u.r.length === 1, u.id);
+      for (const r of u.r) assert.ok(!r.o.includes(r.a) && KO.test(r.k), u.id);
+    }
+  }
+  assert.ok(ENG.find(g => g.id === 's8').desc.includes('기출 문제 아님'), '수능 지문은 새로 쓴 연습 지문임을 밝힌다');
 });

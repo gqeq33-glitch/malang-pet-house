@@ -9754,6 +9754,72 @@ const ENG = [
         ['Our printer is out of paper.', '프린터에 종이가 떨어졌어요.', 'I will get some more.', '제가 더 가져올게요.', ['I will print a paper.', 'It is out of the office.']],
         ['How do you get along with your new roommate?', '새 룸메이트하고는 잘 지내요?', 'Pretty well. She is really nice.', '꽤 잘 지내요. 정말 착해요.', ['Pretty well. I get along the road.', 'She is my room.']]],
       r: [{ p: 'Last week, Ben ran out of coffee at the office, so he put off his report until the afternoon. His coworker Amy picked up a new bag of coffee for everyone.', k: '지난주 벤은 사무실에서 커피가 떨어져서 보고서를 오후로 미뤘어요. 동료 에이미가 모두를 위해 커피 한 봉지를 새로 사 왔어요.', q: 'What did Amy do?', a: 'She bought more coffee', o: ['She wrote the report', 'She put off her work'] }] }
+  ] },
+  { id: 's6', name: '중학교', age: '중1~3', icon: '🎒', pick: 4, adult: true, free: true, school: true, desc: '중학교 수준 문법과 독해를 듣고, 쓰고, 대화로 익혀요', units: [
+    { id: "m_hobby", noPic: true, t: "취미와 일상 (현재시제)", e: "🎨", w: [["free time", "여가 시간"], ["be interested in", "~에 관심이 있다"], ["usually", "보통"], ["once a week", "일주일에 한 번"], ["be good at", "~을 잘하다"], ["How often", "얼마나 자주"]],
+      s: [["What do you usually do in your free time?", "너는 여가 시간에 보통 뭐 하니?"], ["I am interested in drawing cartoons.", "나는 만화 그리기에 관심이 있어."], ["My brother practices the guitar every evening.", "우리 형은 매일 저녁 기타를 연습해."], ["She is good at solving puzzles.", "그녀는 퍼즐을 잘 풀어."]],
+      b: [["He ___ basketball after school every day.", "plays", ["play", "playing"], "그는 매일 방과 후에 농구를 해."], ["I am interested ___ science.", "in", ["on", "at"], "나는 과학에 관심이 있어."], ["How often ___ you go swimming?", "do", ["are", "does"], "너는 얼마나 자주 수영하러 가니?"]],
+      d: [["What are you interested in?", "너는 무엇에 관심이 있니?", "I am interested in music.", "나는 음악에 관심이 있어.", ["I am interesting in music.", "Music is in my bag."]], ["How often do you exercise?", "너는 얼마나 자주 운동하니?", "About three times a week.", "일주일에 세 번 정도.", ["For three hours ago.", "Yes, I exercise."]], ["What are you good at?", "너는 뭘 잘하니?", "I am good at cooking.", "나는 요리를 잘해.", ["I am good, thank you.", "I cooked yesterday."]]],
+      r: [{ p: "Minho is a middle school student. He is interested in robots. Every Saturday, he goes to a science club with his friends. They build small robots and test them. Minho wants to be an engineer in the future.", k: "민호는 중학생이에요. 그는 로봇에 관심이 있어요. 매주 토요일 친구들과 과학 동아리에 가요. 그들은 작은 로봇을 만들고 시험해 봐요. 민호는 나중에 공학자가 되고 싶어 해요.", q: "What does Minho do every Saturday?", a: "He goes to a science club.", o: ["He plays soccer at school.", "He visits his grandparents."] }] },
+    { id: "m_compare", noPic: true, t: "비교하기 (비교급·최상급)", e: "⚖️", w: [["taller than", "~보다 키가 큰"], ["the most popular", "가장 인기 있는"], ["as ... as", "~만큼 ...한"], ["much better", "훨씬 더 좋은"], ["the cheapest", "가장 싼"], ["heavier", "더 무거운"]],
+      s: [["This bag is lighter than that one.", "이 가방이 저것보다 가벼워."], ["Seoul is the largest city in Korea.", "서울은 한국에서 가장 큰 도시야."], ["My phone is as old as yours.", "내 휴대폰은 네 것만큼 오래됐어."], ["Science is more interesting than math for me.", "나에게는 과학이 수학보다 더 재미있어."]],
+      b: [["A cheetah runs ___ than a horse.", "faster", ["fast", "fastest"], "치타는 말보다 빨리 달려."], ["This is the ___ movie of the year.", "most exciting", ["more exciting", "exciting most"], "이건 올해 가장 신나는 영화야."], ["Jisu is as tall ___ her mother.", "as", ["than", "so"], "지수는 엄마만큼 키가 커."]],
+      d: [["Which is bigger, the sun or the moon?", "해와 달 중 어느 것이 더 커?", "The sun is much bigger.", "해가 훨씬 더 커.", ["The moon is the sun.", "It is bigger than."]], ["What is the most popular sport in your class?", "너희 반에서 가장 인기 있는 운동은 뭐야?", "Soccer is the most popular.", "축구가 가장 인기 있어.", ["I am the most soccer.", "Soccer is very most."]], ["Is your school bigger than mine?", "너희 학교가 우리 학교보다 커?", "No, it is smaller than yours.", "아니, 너희 학교보다 작아.", ["Yes, it is the smaller.", "No, my school is big than."]]],
+      r: [{ p: "Three friends compared their summer trips. Jun went to Jeju Island, the most beautiful place he had ever seen. Sora visited Busan. It was hotter than Seoul, but the beach was cooler. Min stayed home, but he read more books than anyone else.", k: "세 친구가 여름 여행을 비교했어요. 준은 제주도에 갔는데, 그가 본 곳 중 가장 아름다운 곳이었어요. 소라는 부산에 갔어요. 서울보다 더웠지만 해변은 더 시원했어요. 민은 집에 있었지만 누구보다 책을 많이 읽었어요.", q: "Who read the most books?", a: "Min", o: ["Jun", "Sora"] }] },
+    { id: "m_relative", noPic: true, t: "관계대명사 (who·which·that)", e: "🔗", w: [["a friend who", "~하는 친구"], ["a book which", "~하는 책"], ["the person that", "~하는 사람"], ["next door", "옆집에"], ["invent", "발명하다"], ["recommend", "추천하다"]],
+      s: [["I have a friend who speaks three languages.", "나는 3개 국어를 하는 친구가 있어."], ["This is the book which changed my life.", "이건 내 인생을 바꾼 책이야."], ["The girl that lives next door is my classmate.", "옆집에 사는 여자아이는 우리 반 친구야."], ["Do you know the man who invented the telephone?", "전화기를 발명한 사람을 아니?"]],
+      b: [["I met a boy ___ plays the drums.", "who", ["which", "what"], "나는 드럼을 치는 남자아이를 만났어."], ["This is the cake ___ my dad made.", "which", ["who", "where"], "이건 아빠가 만든 케이크야."], ["She is the teacher ___ helped me a lot.", "who", ["which", "whose"], "그분은 나를 많이 도와주신 선생님이야."]],
+      d: [["Who is your best friend?", "가장 친한 친구가 누구야?", "It is Dani, a girl who loves animals.", "동물을 아주 좋아하는 다니야.", ["It is a dog which is Dani.", "Dani who is."]], ["Can you recommend a good movie?", "좋은 영화 추천해 줄래?", "Try the movie that won the award last year.", "작년에 상 받은 영화를 봐.", ["I recommend that movie who.", "Yes, I can movie."]], ["What kind of people do you like?", "어떤 사람이 좋아?", "I like people who are kind and honest.", "친절하고 정직한 사람이 좋아.", ["I like people which are kind.", "People like me who."]]],
+      r: [{ p: "Hangeul is the Korean alphabet which King Sejong created in 1443. Before Hangeul, people who did not know Chinese characters could not read or write easily. King Sejong wanted a writing system that everyone could learn quickly. Today, Koreans celebrate Hangeul Day on October 9.", k: "한글은 세종대왕이 1443년에 만든 한국의 글자예요. 한글 전에는 한자를 모르는 사람들이 쉽게 읽고 쓸 수 없었어요. 세종대왕은 누구나 빨리 배울 수 있는 글자를 원했어요. 오늘날 한국 사람들은 10월 9일에 한글날을 기념해요.", q: "Why did King Sejong create Hangeul?", a: "So that everyone could learn to read and write easily.", o: ["Because he wanted to learn Chinese.", "Because people asked for a new holiday."] }] },
+    { id: "m_passive", noPic: true, t: "수동태 (be + 과거분사)", e: "🏗️", w: [["be made of", "~로 만들어지다"], ["be built", "지어지다"], ["be written by", "~에 의해 쓰이다"], ["be invited to", "~에 초대받다"], ["be loved by", "~에게 사랑받다"], ["be held", "열리다"]],
+      s: [["This bridge was built in 1990.", "이 다리는 1990년에 지어졌어."], ["The letter was written by my grandmother.", "그 편지는 할머니가 쓰셨어."], ["English is spoken in many countries.", "영어는 많은 나라에서 쓰여."], ["I was invited to her birthday party.", "나는 그녀의 생일 파티에 초대받았어."]],
+      b: [["The window was ___ by the strong wind.", "broken", ["broke", "break"], "창문이 강한 바람에 깨졌어."], ["This table is made ___ wood.", "of", ["by", "to"], "이 탁자는 나무로 만들어졌어."], ["The festival ___ held every October.", "is", ["does", "has"], "그 축제는 매년 10월에 열려."]],
+      d: [["Who painted this picture?", "누가 이 그림을 그렸어?", "It was painted by my sister.", "우리 언니가 그렸어.", ["It painted my sister.", "My sister was painted."]], ["When was your school built?", "너희 학교는 언제 지어졌어?", "It was built about fifty years ago.", "50년쯤 전에 지어졌어.", ["It built fifty years.", "It is building now ago."]], ["What is this cup made of?", "이 컵은 뭘로 만들어졌어?", "It is made of paper.", "종이로 만들어졌어.", ["It is made by paper cup.", "It makes of paper."]]],
+      r: [{ p: "The Olympic Games are held every four years. In 2018, the Winter Olympics were held in PyeongChang, Korea. Many new stadiums were built for the event, and the games were watched by millions of people around the world.", k: "올림픽은 4년마다 열려요. 2018년에는 한국 평창에서 동계 올림픽이 열렸어요. 행사를 위해 새 경기장이 많이 지어졌고, 경기는 전 세계 수백만 명이 시청했어요.", q: "Where were the 2018 Winter Olympics held?", a: "In PyeongChang, Korea", o: ["In Seoul, Korea", "In Tokyo, Japan"] }] }
+  ] },
+  { id: 's7', name: '고등학교', age: '고1~2', icon: '📘', pick: 4, adult: true, free: true, school: true, desc: '의견 말하기·가정법·주제 글 읽기로 내신과 수능 기초를 다져요', units: [
+    { id: "h_opinion", noPic: true, t: "의견 말하고 근거 대기", e: "💬", w: [["in my opinion", "제 생각에는"], ["for example", "예를 들어"], ["on the other hand", "반면에"], ["therefore", "그러므로"], ["disagree", "동의하지 않다"], ["evidence", "증거"]],
+      s: [["In my opinion, school should start later.", "내 생각에는 학교가 더 늦게 시작해야 해."], ["For example, many students do not get enough sleep.", "예를 들어, 많은 학생들이 잠을 충분히 못 자."], ["On the other hand, some parents start work early.", "반면에, 일찍 출근하는 부모님도 있어."], ["Therefore, we need a better schedule.", "그러므로 우리는 더 나은 시간표가 필요해."]],
+      b: [["I ___ with you because there is no evidence.", "disagree", ["disagrees", "disagreeing"], "증거가 없어서 나는 너에게 동의하지 않아."], ["___ example, phones can help us study.", "For", ["To", "By"], "예를 들어, 휴대폰은 공부에 도움이 될 수 있어."], ["It is cheap. On the other ___, it breaks easily.", "hand", ["side", "way"], "싸긴 해. 반면에 쉽게 고장 나."]],
+      d: [["Do you think students should wear uniforms?", "학생들이 교복을 입어야 한다고 생각해?", "Yes, because uniforms save time in the morning.", "응, 교복은 아침 시간을 아껴 주니까.", ["Yes, uniforms are wearing me.", "I think so uniform."]], ["Can you give me an example?", "예를 들어 줄래?", "Sure. I do not have to choose clothes every day.", "물론. 매일 옷을 고를 필요가 없잖아.", ["Sure. Example is good.", "No, I am an example."]], ["What is the weak point of your idea?", "네 생각의 약점은 뭐야?", "Some students may feel less free.", "어떤 학생들은 덜 자유롭다고 느낄 수 있어.", ["My idea is very weak today.", "The point is weak at idea."]]],
+      r: [{ p: "Some people believe that homework should be banned. They say that students already study for many hours at school. However, others argue that homework helps students review what they learned. In my opinion, a small amount of homework is useful, but too much can cause stress.", k: "숙제를 없애야 한다고 믿는 사람들이 있어요. 학생들이 이미 학교에서 오랜 시간 공부한다는 거죠. 하지만 숙제가 배운 것을 복습하는 데 도움이 된다고 주장하는 사람들도 있어요. 내 생각에는 적은 양의 숙제는 쓸모 있지만, 너무 많으면 스트레스가 될 수 있어요.", q: "What is the writer's opinion?", a: "A little homework is useful, but too much is stressful.", o: ["Homework should be banned completely.", "Students should study more hours at school."] }] },
+    { id: "h_if", noPic: true, t: "가정법 (만약 ~라면)", e: "🌈", w: [["if I were you", "내가 너라면"], ["I wish", "~라면 좋을 텐데"], ["as if", "마치 ~인 것처럼"], ["would have", "~했을 텐데"], ["without your help", "네 도움이 없다면"], ["regret", "후회하다"]],
+      s: [["If I were you, I would talk to the teacher.", "내가 너라면 선생님께 말씀드릴 거야."], ["I wish I could fly like a bird.", "새처럼 날 수 있다면 좋을 텐데."], ["If I had known, I would have helped you.", "내가 알았더라면 너를 도와줬을 텐데."], ["He talks as if he knew everything.", "그는 마치 모든 걸 아는 것처럼 말해."]],
+      b: [["If I ___ rich, I would travel the world.", "were", ["am", "will be"], "내가 부자라면 세계 여행을 할 텐데."], ["I wish I ___ a little brother.", "had", ["have", "will have"], "남동생이 있으면 좋을 텐데."], ["If it had not rained, we ___ gone hiking.", "would have", ["will have", "would"], "비가 안 왔다면 우리는 등산을 갔을 텐데."]],
+      d: [["What would you do if you won the lottery?", "복권에 당첨되면 뭐 할 거야?", "I would buy a house for my parents.", "부모님께 집을 사 드릴 거야.", ["I will won the lottery.", "I would bought a house."]], ["Do you have any regrets?", "후회하는 거 있어?", "I wish I had studied harder last year.", "작년에 더 열심히 공부했으면 좋았을 텐데.", ["I wish I study hard tomorrow.", "I regret yes."]], ["What would you do if you were me?", "네가 나라면 어떻게 할 거야?", "I would apologize to her first.", "나라면 그 애한테 먼저 사과할 거야.", ["I would be you first.", "If I am her, I apologize."]]],
+      r: [{ p: "Imagine a world without the internet. If there were no internet, we would have to send letters instead of messages. Students would go to the library to find information. Life would be slower, but some people say we would talk to each other more.", k: "인터넷이 없는 세상을 상상해 보세요. 인터넷이 없다면 우리는 메시지 대신 편지를 보내야 할 거예요. 학생들은 정보를 찾으러 도서관에 갈 거예요. 삶은 더 느려지겠지만, 서로 더 많이 대화할 거라고 말하는 사람들도 있어요.", q: "Without the internet, how would students find information?", a: "They would go to the library.", o: ["They would send text messages.", "They would watch TV all day."] }] },
+    { id: "h_env", noPic: true, t: "환경과 사회 (글의 요지)", e: "🌍", w: [["climate change", "기후 변화"], ["reduce", "줄이다"], ["plastic waste", "플라스틱 쓰레기"], ["carbon emissions", "탄소 배출"], ["renewable energy", "재생 에너지"], ["make a difference", "변화를 만들다"]],
+      s: [["Climate change affects everyone on Earth.", "기후 변화는 지구의 모든 사람에게 영향을 줘."], ["We should reduce plastic waste.", "우리는 플라스틱 쓰레기를 줄여야 해."], ["Solar power is a kind of renewable energy.", "태양광은 재생 에너지의 한 종류야."], ["Small actions can make a big difference.", "작은 행동이 큰 차이를 만들 수 있어."]],
+      b: [["We need to ___ carbon emissions.", "reduce", ["reduces", "reducing"], "우리는 탄소 배출을 줄여야 해."], ["Many animals are losing ___ homes.", "their", ["there", "they're"], "많은 동물이 보금자리를 잃고 있어."], ["Bring your own cup ___ of using paper cups.", "instead", ["because", "despite"], "종이컵 대신 개인 컵을 가져와."]],
+      d: [["What can students do for the environment?", "학생들은 환경을 위해 뭘 할 수 있을까?", "We can use less plastic at school.", "학교에서 플라스틱을 덜 쓸 수 있어.", ["We can environment the plastic.", "Students are the environment."]], ["Why is the Earth getting warmer?", "지구가 왜 점점 더워지고 있어?", "Because of carbon emissions from cars and factories.", "자동차와 공장의 탄소 배출 때문이야.", ["Because the Earth likes summer.", "Because of the cold winter."]], ["Is recycling really helpful?", "재활용이 정말 도움이 돼?", "Yes, but reducing waste is even better.", "응, 하지만 쓰레기를 줄이는 게 더 좋아.", ["Yes, recycling is a waste.", "No, I recycled yesterday."]]],
+      r: [{ p: "Many people think that recycling alone can solve the plastic problem. However, only a small part of plastic is actually recycled. The rest ends up in landfills or the ocean. Therefore, the best solution is to use less plastic in the first place.", k: "많은 사람들이 재활용만으로 플라스틱 문제를 해결할 수 있다고 생각해요. 하지만 실제로 재활용되는 플라스틱은 일부뿐이에요. 나머지는 매립지나 바다로 가요. 그러므로 가장 좋은 해결책은 처음부터 플라스틱을 덜 쓰는 거예요.", q: "What is the main idea of the passage?", a: "Using less plastic is better than relying on recycling.", o: ["Recycling solves every plastic problem.", "The ocean is a good place for plastic."] }] },
+    { id: "h_tech", noPic: true, t: "기술과 미래 (빈칸 추론 맛보기)", e: "🤖", w: [["artificial intelligence", "인공지능"], ["replace", "대체하다"], ["convenient", "편리한"], ["privacy", "사생활"], ["depend on", "~에 의존하다"], ["creativity", "창의성"]],
+      s: [["Artificial intelligence can translate languages quickly.", "인공지능은 언어를 빠르게 번역할 수 있어."], ["Robots may replace some jobs in the future.", "미래에는 로봇이 일부 직업을 대체할지도 몰라."], ["We should protect our privacy online.", "우리는 온라인에서 사생활을 지켜야 해."], ["Machines cannot easily copy human creativity.", "기계는 인간의 창의성을 쉽게 흉내 낼 수 없어."]],
+      b: [["Smartphones make our lives more ___.", "convenient", ["convenience", "conveniently"], "스마트폰은 우리 삶을 더 편리하게 만들어."], ["Too many people depend ___ their phones.", "on", ["in", "for"], "너무 많은 사람이 휴대폰에 의존해."], ["AI can help doctors ___ diseases early.", "find", ["finding", "found"], "AI는 의사가 병을 일찍 찾도록 도울 수 있어."]],
+      d: [["Will AI take our jobs?", "AI가 우리 일자리를 빼앗을까?", "It may change jobs, but it will also create new ones.", "일자리를 바꿀 수는 있지만 새 일자리도 만들 거야.", ["AI is my job yesterday.", "Yes, AI takes a bus."]], ["How do you use AI for studying?", "공부할 때 AI를 어떻게 써?", "I ask it to explain difficult grammar.", "어려운 문법을 설명해 달라고 해.", ["I study AI in the morning.", "AI is studying grammar me."]], ["What is the risk of using smartphones too much?", "휴대폰을 너무 많이 쓰면 어떤 위험이 있어?", "We may lose focus and sleep less.", "집중력을 잃고 잠을 덜 잘 수 있어.", ["We may buy a smartphone.", "The risk is very smart."]]],
+      r: [{ p: "Calculators did not make people stop learning math. Instead, they allowed people to solve harder problems. In the same way, AI tools may not replace human thinking. If we use them wisely, they can ______.", k: "계산기는 사람들이 수학 공부를 멈추게 하지 않았어요. 오히려 더 어려운 문제를 풀 수 있게 해 주었죠. 마찬가지로 AI 도구도 사람의 생각을 대신하지 않을 수 있어요. 현명하게 쓴다면 AI는 (빈칸) 수 있어요.", q: "Which best fits the blank?", a: "help us think more deeply", o: ["make us forget how to think", "stop us from using calculators"] }] }
+  ] },
+  { id: 's8', name: '수능 대비', age: '고3·수험생', icon: '🎓', pick: 4, adult: true, free: true, school: true, desc: '글의 목적·요지·빈칸·어법을 새로 쓴 연습 지문으로 익혀요 (기출 문제 아님)', units: [
+    { id: "k_purpose", noPic: true, t: "글의 목적 찾기", e: "✉️", w: [["announce", "알리다"], ["participate in", "~에 참가하다"], ["register", "등록하다"], ["deadline", "마감일"], ["inquiry", "문의"], ["facility", "시설"]],
+      s: [["We are pleased to announce our annual book fair.", "연례 도서 박람회를 알리게 되어 기쁩니다."], ["Please register by Friday.", "금요일까지 등록해 주세요."], ["The deadline has been extended.", "마감일이 연장되었습니다."], ["For further inquiries, contact the main office.", "더 궁금한 점은 본관 사무실로 연락 주세요."]],
+      b: [["All students are encouraged to participate ___ the event.", "in", ["on", "at"], "모든 학생의 행사 참여를 권장합니다."], ["The gym will be closed ___ repairs.", "for", ["by", "with"], "체육관은 수리를 위해 문을 닫습니다."], ["We look forward to ___ you there.", "seeing", ["see", "saw"], "그곳에서 뵙기를 기대합니다."]],
+      d: [["Why did the school send this letter?", "학교는 왜 이 편지를 보냈어?", "To inform parents about the schedule change.", "학부모에게 일정 변경을 알리려고.", ["To change the letter of parents.", "Because the school is a letter."]], ["When is the registration deadline?", "등록 마감일이 언제야?", "It is next Monday at 5 p.m.", "다음 주 월요일 오후 5시야.", ["It is registered on Monday.", "The deadline is a line."]], ["Who should I contact for questions?", "질문이 있으면 누구에게 연락해야 해?", "You should contact Ms. Lee in the main office.", "본관 사무실의 이 선생님께 연락하면 돼.", ["You should question Ms. Lee.", "Contact is a main office."]]],
+      r: [{ p: "Dear residents, the community swimming pool will be closed from July 1 to July 14 for safety inspections and repairs. During this period, residents may use the pool at Green Park Sports Center free of charge by showing their resident card. We apologize for any inconvenience and appreciate your understanding.", k: "주민 여러분, 지역 수영장은 안전 점검과 수리를 위해 7월 1일부터 14일까지 문을 닫습니다. 이 기간 동안 주민 카드를 보여 주시면 그린 파크 스포츠 센터 수영장을 무료로 이용하실 수 있습니다. 불편을 드려 죄송하며 양해해 주셔서 감사합니다.", q: "What is the purpose of this notice?", a: "To announce a temporary pool closure and another place to swim", o: ["To advertise a new swimming class", "To ask residents to repair the pool"] }] },
+    { id: "k_claim", noPic: true, t: "필자의 주장·요지", e: "📣", w: [["argue", "주장하다"], ["essential", "필수적인"], ["consequence", "결과"], ["encourage", "격려하다"], ["rather than", "~보다는"], ["focus on", "~에 집중하다"]],
+      s: [["The author argues that failure is part of learning.", "글쓴이는 실패가 배움의 일부라고 주장해."], ["Sleep is essential for memory.", "잠은 기억에 꼭 필요해."], ["Parents should praise effort rather than talent.", "부모는 재능보다 노력을 칭찬해야 해."], ["Every choice has consequences.", "모든 선택에는 결과가 따라."]],
+      b: [["Teachers should encourage students ___ ask questions.", "to", ["for", "with"], "교사는 학생들이 질문하도록 격려해야 해."], ["It is essential ___ we protect our health.", "that", ["what", "which"], "우리가 건강을 지키는 것이 꼭 필요해."], ["Focus ___ the process, not only the result.", "on", ["at", "in"], "결과만이 아니라 과정에 집중해."]],
+      d: [["What is the main claim of the text?", "이 글의 주된 주장은 뭐야?", "Reading for fun improves students' writing skills.", "재미로 하는 독서가 학생들의 글쓰기 실력을 높인다는 거야.", ["Students write fun for reading.", "The text is very main."]], ["How can you find the main idea quickly?", "요지를 빨리 찾으려면 어떻게 해?", "Look at the first and last sentences carefully.", "첫 문장과 마지막 문장을 잘 봐.", ["Look at the main idea very fast.", "I find it in my bag."]], ["What does \"however\" usually signal?", "however는 보통 무엇을 알려 줘?", "It signals a change in the writer's point.", "글쓴이의 생각이 바뀐다는 신호야.", ["It signals the end of the test.", "It means the same as \"for example\"."]]],
+      r: [{ p: "Many students believe that talent decides success. However, research shows that people who practice regularly often perform better than those who simply have natural ability. Skills grow when we keep trying, even after making mistakes. So instead of worrying about whether you are talented, you should focus on steady practice.", k: "많은 학생들이 재능이 성공을 결정한다고 믿어요. 하지만 연구에 따르면 꾸준히 연습하는 사람이 타고난 능력만 있는 사람보다 더 잘하는 경우가 많아요. 실수한 뒤에도 계속 노력할 때 실력이 자라요. 그러니 재능이 있는지 걱정하기보다 꾸준한 연습에 집중해야 해요.", q: "What is the main point of the passage?", a: "Steady practice matters more than natural talent.", o: ["Talented people never make mistakes.", "Research is more important than practice."] }] },
+    { id: "k_blank", noPic: true, t: "빈칸 추론", e: "🧩", w: [["curiosity", "호기심"], ["assume", "가정하다"], ["perspective", "관점"], ["abandon", "버리다"], ["overcome", "극복하다"], ["in contrast", "대조적으로"]],
+      s: [["Curiosity leads to new discoveries.", "호기심은 새로운 발견으로 이어져."], ["Do not assume that others think like you.", "다른 사람도 너처럼 생각한다고 가정하지 마."], ["Travel can change your perspective.", "여행은 너의 관점을 바꿀 수 있어."], ["She overcame her fear of speaking in public.", "그녀는 사람들 앞에서 말하는 두려움을 극복했어."]],
+      b: [["Scientists never ___ asking questions.", "stop", ["stops", "stopping"], "과학자들은 질문하기를 멈추지 않아."], ["___ contrast, cats prefer to be alone.", "In", ["On", "At"], "대조적으로, 고양이는 혼자 있는 걸 더 좋아해."], ["The plan was ___ because it cost too much.", "abandoned", ["abandon", "abandoning"], "그 계획은 비용이 너무 많이 들어서 버려졌어."]],
+      d: [["How do you solve a blank question?", "빈칸 문제는 어떻게 풀어?", "Find the key idea that the passage repeats.", "글이 반복하는 핵심 생각을 찾아.", ["Fill the blank with any word.", "Read only the choices."]], ["Why are the wrong choices tempting?", "오답 보기가 왜 끌려?", "They use words from the passage but change the meaning.", "글의 단어를 쓰지만 뜻을 바꾸거든.", ["Because they are always longer.", "Because the answer is blank."]], ["What should you check after choosing an answer?", "답을 고른 뒤에 무엇을 확인해야 해?", "Put it in the blank and read the sentence again.", "빈칸에 넣고 문장을 다시 읽어 봐.", ["Check the next page quickly.", "Choose another answer again."]]],
+      r: [{ p: "When we meet people from another culture, we often judge them by our own standards. A gesture that is polite in one country may be rude in another. To communicate well, we need to ______. Only then can we understand the meaning behind other people's actions.", k: "다른 문화권 사람을 만나면 우리는 흔히 우리 기준으로 그들을 판단해요. 어떤 나라에서 예의 바른 몸짓이 다른 나라에서는 무례할 수 있어요. 잘 소통하려면 (빈칸) 해요. 그래야만 다른 사람 행동에 담긴 뜻을 이해할 수 있어요.", q: "Which best fits the blank?", a: "see things from their perspective", o: ["speak louder and faster", "avoid meeting new people"] }] },
+    { id: "k_grammar", noPic: true, t: "어법 판단", e: "✏️", w: [["subject-verb agreement", "주어와 동사의 수 일치"], ["present participle", "현재분사"], ["past participle", "과거분사"], ["relative pronoun", "관계대명사"], ["parallel structure", "병렬 구조"], ["to-infinitive", "to부정사"]],
+      s: [["The number of students is increasing.", "학생 수가 늘고 있어."], ["The students who live nearby walk to school.", "근처에 사는 학생들은 걸어서 학교에 가."], ["I saw a boy playing the piano.", "나는 피아노를 치고 있는 소년을 봤어."], ["She likes reading, swimming, and cooking.", "그녀는 독서, 수영, 요리를 좋아해."]],
+      b: [["One of my friends ___ in Canada.", "lives", ["live", "living"], "내 친구 중 한 명은 캐나다에 살아."], ["The book ___ on the desk is mine.", "lying", ["lain", "lies"], "책상 위에 놓인 책은 내 거야."], ["He decided ___ abroad next year.", "to study", ["studying", "study"], "그는 내년에 유학하기로 결정했어."]],
+      d: [["Why is \"is\" correct in \"The number of students is\"?", "The number of students is에서 왜 is가 맞아?", "Because the subject is \"the number,\" which is singular.", "주어가 단수인 the number이기 때문이야.", ["Because students are plural.", "Because \"is\" sounds better."]], ["When do we use a past participle like \"broken\"?", "broken 같은 과거분사는 언제 써?", "When the noun receives the action.", "명사가 동작을 받을 때 써.", ["When the noun does the action.", "When the sentence is in the future."]], ["What is parallel structure?", "병렬 구조가 뭐야?", "Using the same form for listed items.", "나열한 것들을 같은 형태로 쓰는 거야.", ["Using two verbs in one word.", "Writing sentences in two lines."]]],
+      r: [{ p: "Bees play an important role in nature. They carry pollen from flower to flower, which helps plants produce fruit. Without bees, many of the foods we enjoy would become rare. Sadly, the number of bees is decreasing because of pesticides and habitat loss.", k: "벌은 자연에서 중요한 역할을 해요. 꽃에서 꽃으로 꽃가루를 옮겨 식물이 열매를 맺게 돕죠. 벌이 없다면 우리가 즐기는 많은 음식이 귀해질 거예요. 안타깝게도 농약과 서식지 감소 때문에 벌의 수가 줄고 있어요.", q: "Why is the number of bees decreasing?", a: "Because of pesticides and habitat loss", o: ["Because bees carry too much pollen", "Because plants produce more fruit"] }] }
   ] }
 ];
 
@@ -9769,9 +9835,12 @@ const ENG_META = {
   transport: ['Transportation', '6~8세', '탈것 이름을 말해요'], home: ['Home', '6~8세', '집안 물건 이름을 말해요'], dir: ['Places', '6~8세', '방향과 위치를 나타내요'], toys: ['Toys', '6~8세', '장난감 이름을 말해요'], clothes: ['Clothes', '6~8세', '옷 이름을 말해요'], outdoor: ['Nature', '6~8세', '자연에 있는 것을 말해요'], places: ['Places', '6~8세', '동네의 장소를 말해요'], routine: ['Daily Routines', '6~8세', '하루 일과를 말해요'],
   me: ['Simple Sentences', '8~10세', '나를 소개하는 문장을 말해요'], like: ['Simple Sentences', '8~10세', '좋아하는 것을 말해요'], can: ['Simple Sentences', '8~10세', '할 수 있는 일을 말해요'], where: ['Places', '8~10세', '어디에 있는지 말해요'], time: ['Simple Sentences', '8~10세', '시간과 요일을 말해요'], job: ['Simple Sentences', '8~10세', '직업과 꿈을 말해요'],
   past: ['Simple Sentences', '10~12세', '어제 한 일을 말해요'], future: ['Simple Sentences', '10~12세', '앞으로 할 일을 말해요'], compare: ['Simple Sentences', '10~12세', '둘을 비교해서 말해요'], should: ['Simple Sentences', '10~12세', '충고와 규칙을 말해요'], travel: ['Places', '10~12세', '여행할 때 쓰는 말을 익혀요'], nature: ['Nature', '10~12세', '환경에 관한 글을 읽어요'],
-  c_hello: ['Greetings', '8세 이상', '처음 만난 사람과 인사해요'], c_me: ['Simple Sentences', '8세 이상', '나에 대해 말해요'], c_family: ['Family', '8세 이상', '가족을 소개해요'], c_school: ['School', '8세 이상', '학교에서 묻고 답해요'], c_likes: ['Simple Sentences', '8세 이상', '좋아하는 것을 묻고 답해요'], c_day: ['Daily Routines', '8세 이상', '하루 일과를 묻고 답해요'], c_time: ['Weather', '8세 이상', '날씨와 시간을 묻고 답해요'], c_play: ['Simple Sentences', '8세 이상', '친구와 약속을 잡아요'], c_food: ['Food', '8세 이상', '식당에서 주문해요'], c_shop: ['Places', '8세 이상', '가게에서 물건을 사요'], c_way: ['Places', '8세 이상', '길을 묻고 알려 줘요'], c_sick: ['Body', '8세 이상', '아픈 곳을 말해요'], c_help: ['Simple Sentences', '8세 이상', '못 알아들었을 때 다시 물어요'], c_past: ['Simple Sentences', '8세 이상', '지난 일을 이야기해요'], c_plan: ['Simple Sentences', '8세 이상', '계획을 이야기해요'], c_why: ['Simple Sentences', '8세 이상', '내 생각과 이유를 말해요'], c_feel: ['Feelings', '8세 이상', '기분을 나누고 위로해요'], c_online: ['Greetings', '8세 이상', '온라인에서 안전하게 말해요'], c_travel: ['Places', '8세 이상', '여행 상황에서 말해요'], c_keep: ['Simple Sentences', '8세 이상', '대화를 이어 가요'], c_exam: ['Simple Sentences', '8세 이상', '배운 대화를 확인해요']
+  c_hello: ['Greetings', '8세 이상', '처음 만난 사람과 인사해요'], c_me: ['Simple Sentences', '8세 이상', '나에 대해 말해요'], c_family: ['Family', '8세 이상', '가족을 소개해요'], c_school: ['School', '8세 이상', '학교에서 묻고 답해요'], c_likes: ['Simple Sentences', '8세 이상', '좋아하는 것을 묻고 답해요'], c_day: ['Daily Routines', '8세 이상', '하루 일과를 묻고 답해요'], c_time: ['Weather', '8세 이상', '날씨와 시간을 묻고 답해요'], c_play: ['Simple Sentences', '8세 이상', '친구와 약속을 잡아요'], c_food: ['Food', '8세 이상', '식당에서 주문해요'], c_shop: ['Places', '8세 이상', '가게에서 물건을 사요'], c_way: ['Places', '8세 이상', '길을 묻고 알려 줘요'], c_sick: ['Body', '8세 이상', '아픈 곳을 말해요'], c_help: ['Simple Sentences', '8세 이상', '못 알아들었을 때 다시 물어요'], c_past: ['Simple Sentences', '8세 이상', '지난 일을 이야기해요'], c_plan: ['Simple Sentences', '8세 이상', '계획을 이야기해요'], c_why: ['Simple Sentences', '8세 이상', '내 생각과 이유를 말해요'], c_feel: ['Feelings', '8세 이상', '기분을 나누고 위로해요'], c_online: ['Greetings', '8세 이상', '온라인에서 안전하게 말해요'], c_travel: ['Places', '8세 이상', '여행 상황에서 말해요'], c_keep: ['Simple Sentences', '8세 이상', '대화를 이어 가요'], c_exam: ['Simple Sentences', '8세 이상', '배운 대화를 확인해요'],
+  m_hobby: ["Daily Routines", "중1", "현재시제로 취미와 습관을 말해요"], m_compare: ["Simple Sentences", "중1~2", "비교급과 최상급으로 비교해요"], m_relative: ["Simple Sentences", "중2~3", "관계대명사로 사람과 물건을 자세히 설명해요"], m_passive: ["Simple Sentences", "중2~3", "수동태로 무엇이 만들어지고 열리는지 말해요"], h_opinion: ["Feelings", "고1", "내 의견과 근거, 반대 의견을 영어로 말해요"], h_if: ["Simple Sentences", "고1~2", "가정법으로 상상과 후회를 말해요"], h_env: ["Nature", "고1~2", "환경 글을 읽고 요지를 찾아요"], h_tech: ["Action Words", "고2", "기술 주제 글에서 빈칸에 알맞은 말을 골라요"], k_purpose: ["School", "고3·수험생", "안내문과 편지의 목적을 찾아요"], k_claim: ["Simple Sentences", "고3·수험생", "필자의 주장과 글의 요지를 찾아요"], k_blank: ["Simple Sentences", "고3·수험생", "글의 흐름으로 빈칸 내용을 추론해요"], k_grammar: ["Simple Sentences", "고3·수험생", "수 일치·분사·병렬 구조 어법을 판단해요"]
 };
 const engMeta = u => ENG_META[u.id] || ['Simple Sentences', '', ''];
+const ENG_ORDER = [0, 1, 2, 3, 6, 7, 8, 4, 5];   // 화면·진도 순서(학년 순). 배열 번호는 저장 진도 때문에 바꾸지 않는다
+const engOrdered = () => ENG_ORDER.filter(i => ENG[i]);
 const ENG_CAT_KO = { 'Alphabet & Phonics': '알파벳과 파닉스', Animals: '동물', Colors: '색깔', Numbers: '숫자', Food: '음식', Family: '가족', Body: '몸', School: '학교', Toys: '장난감', Clothes: '옷', Weather: '날씨', Nature: '자연', Transportation: '탈것', Home: '집', Feelings: '기분', 'Daily Routines': '하루 일과', Greetings: '인사', Places: '장소', 'Action Words': '움직임', 'Simple Sentences': '문장' };
 
 /* ---------- 단계별 해금: 영어 레슨을 끝낼수록 갈 수 있는 곳이 늘어난다. 이미 하던 저장은 닫지 않는다 ---------- */
@@ -9903,7 +9972,7 @@ const ENG_EXTRA = [['key', '열쇠', '🔑']];
 const engAllWords = (() => { const m = new Map(); ENG.forEach((st, si) => st.units.forEach(u => engWords(u).forEach(x => { if (!m.has(x.w)) m.set(x.w, Object.assign({ stage: si, noPic: u.noPic }, x)); }))); ENG_EXTRA.forEach(([w, k, e]) => { if (!m.has(w)) m.set(w, { stage: 0, w, k, e, extra: true }); }); return m; })();
 const engLearned = () => Object.values(engState().w).filter(v => v.b >= 1).length;
 const engDue = () => { const now = Date.now(); return Object.entries(engState().w).filter(([k, v]) => engAllWords.has(k) && (v.due || 0) <= now); };
-function engNext() { const e = engState(), si = e.stage ?? 0; for (let k = si; k < ENG.length; k++) { const i = ENG[k].units.findIndex(u => !engDone(u)); if (i >= 0) return { si: k, ui: i }; } return null; }
+function engNext() { const e = engState(), si = e.stage ?? 0, ord = engOrdered(), from = Math.max(0, ord.indexOf(si)); for (const k of ord.slice(from)) { const i = ENG[k].units.findIndex(u => !engDone(u)); if (i >= 0) return { si: k, ui: i }; } return null; }
 
 // 발음: 기기에 들어 있는 영어 목소리를 쓴다 (인터넷·녹음 없음)
 const voiceLang = v => String(v.lang || '').replace('_', '-').toLowerCase();
@@ -10055,7 +10124,7 @@ function engQuiz(stageIdx, unit, count = 8) {
   });
   for (const b of shuffle(unit.b || [])) out.push({ type: 'blank', say: b[0].replace('___', b[1]), q: b[0], a: b[1], o: b[2], k: b[3] });
   for (const t of shuffle(unit.talk || [])) out.push({ type: 'talk', say: t[0], q: t[0], a: t[1], o: t[2], k: t[3] });
-  for (const r of shuffle(unit.r || [])) out.push({ type: 'read', say: r.p, p: r.p, pk: r.k, q: r.q, a: r.a, o: r.o });
+  for (const r of shuffle(unit.r || [])) out.push({ type: 'read', say: r.p.replace(/_{3,}/g, 'blank'), p: r.p, pk: r.k, q: r.q, a: r.a, o: r.o });
   // 단어를 먼저 앞쪽에, 문장은 뒤쪽에: 쉬운 것에서 어려운 것으로
   const take = stageIdx === 0 ? Math.min(count, out.length) : Math.min(count + 2, out.length);
   const wordsPart = out.filter(q => q.x), rest = shuffle(out.filter(q => !q.x));
@@ -10082,7 +10151,7 @@ function engAdultQuiz(unit) {
   for (const b of shuffle(unit.b || [])) out.push({ type: 'blank', say: b[0].replace('___', b[1]), q: b[0], a: b[1], o: b[2], k: b[3] });
   const ds = shuffle(unit.d || []);
   out.push(...ds.slice(0, 2).map(x => engDlgQ(x, 'hear')), ...ds.slice(2, 3).map(x => engDlgQ(x, 'type')));
-  for (const r of unit.r || []) out.push({ type: 'read', say: r.p, p: r.p, pk: r.k, q: r.q, a: r.a, o: r.o });
+  for (const r of unit.r || []) out.push({ type: 'read', say: r.p.replace(/_{3,}/g, 'blank'), p: r.p, pk: r.k, q: r.q, a: r.a, o: r.o });
   return [...out.slice(0, 4), ...shuffle(out.slice(4))];
 }
 function engDlgQ(x, kind) {
@@ -10923,9 +10992,125 @@ function openEngGames(group) {
     }));
 }
 
+/* ---------- 마지막 단계: 말랑이와 영어 수다 ----------
+   인터넷·AI 서버 없이 기기 안에서 돈다(채팅 서버 꺼짐 원칙 유지). 말랑이가 주제별로 묻고, 아이가 영어로 직접 쓰면
+   ① 자주 하는 실수를 고친 문장을 보여 주고 ② 말한 낱말에 맞춰 반응하고 ③ 다음 질문으로 대화를 잇는다.
+   실제 AI 대화(자유 주제)는 보호자 동의·비용 결정 뒤에 붙일 자리: dogChatReply() 하나만 바꾸면 된다. */
+const DOG_CHAT_LOCK = '회화 마스터 졸업 시험을 통과하거나, 중학교 이상 단계를 고르거나, 영어 Lv.12가 되면 열려요';
+const dogChatOpen = () => { const e = engState(); return !!e.grad || [5, 6, 7, 8].includes(e.stage) || e.level >= 12; };
+const DOG_TOPICS = [
+  { id: 'school', e: '🏫', t: '학교 생활', q: ['What is your favorite subject?', 'Who do you sit next to in class?', 'What do you do at lunchtime?', 'Is there anything difficult at school these days?'],
+    h: ['How would you describe your school to a new student?', 'If you could change one school rule, what would it be?', 'What subject do you think is the most useful in real life?', 'How do you prepare for exams?'],
+    kw: { math: 'Math is like a puzzle. Numbers can be fun!', english: 'English is my favorite too, because we can talk like this!', science: 'Science is cool. I love experiments!', music: 'Music makes me want to dance!', friend: 'Friends make school more fun.', test: 'Tests can be stressful. Remember to take breaks!', exam: 'Exams can be stressful. Steady practice helps a lot.', lunch: 'Lunch is the best time of the day, right?' },
+    m: ['My favorite subject is science because I like experiments.', 'I sit next to my friend Minji.', 'I play with my friends after lunch.', 'Math is a little difficult, but I am practicing.'] },
+  { id: 'food', e: '🍜', t: '음식', q: ['What did you eat for breakfast today?', 'What is your favorite food?', 'Can you cook anything?', 'What food do you want to try someday?'],
+    h: ['What Korean food would you recommend to a foreign friend, and why?', 'Do you prefer eating at home or eating out?', 'What is a healthy meal for you?', 'Describe how to make your favorite snack.'],
+    kw: { kimchi: 'Kimchi is spicy and healthy!', pizza: 'Pizza! I want a slice too!', ramen: 'Ramen is perfect on a cold day.', rice: 'Rice gives us energy for the day.', bread: 'Bread smells so good in the morning.', chicken: 'Fried chicken is everyone\'s favorite!', apple: 'Apples are crunchy and sweet.', spicy: 'Spicy food makes my tongue dance!' },
+    m: ['I ate rice and soup for breakfast.', 'My favorite food is tteokbokki.', 'I can make fried eggs.', 'I want to try Mexican tacos someday.'] },
+  { id: 'weekend', e: '🎈', t: '주말·방학', q: ['What did you do last weekend?', 'Where do you want to go this weekend?', 'What do you usually do on Sunday?', 'What is the best vacation you remember?'],
+    h: ['Tell me about a weekend that you will never forget.', 'If you had a free week, how would you spend it?', 'Do you prefer relaxing or doing activities on weekends? Why?', 'What did you learn during your last vacation?'],
+    kw: { park: 'The park is a great place to run around!', movie: 'Movies are fun. What was it about?', beach: 'The beach! I love digging in the sand.', game: 'Games are fun, but do not play too long!', sleep: 'Sleeping in on weekends feels great.', grandma: 'Visiting grandma sounds lovely.', trip: 'A trip! Where did you go?' },
+    m: ['I went to the park with my family.', 'I want to go to the library this weekend.', 'I usually sleep late and watch movies.', 'My best vacation was a trip to Jeju Island.'] },
+  { id: 'hobby', e: '🎨', t: '취미', q: ['What do you like to do in your free time?', 'Do you play any sports?', 'Do you like drawing or singing?', 'What new hobby do you want to start?'],
+    h: ['How did you start your favorite hobby?', 'What skill would you like to master, and why?', 'Do you think hobbies are important for students?', 'What hobby would you recommend to a stressed friend?'],
+    kw: { soccer: 'Soccer! Can you kick the ball far?', basketball: 'Basketball is exciting!', draw: 'Drawing is wonderful. Will you draw me?', sing: 'Singing makes everyone happy.', read: 'Reading takes us to new worlds.', piano: 'Piano music is beautiful.', dance: 'Let\'s dance together!', game: 'Games are fun when we play together.' },
+    m: ['I like reading comic books in my free time.', 'I play badminton with my dad.', 'I like drawing animals.', 'I want to learn the guitar.'] },
+  { id: 'family', e: '👨‍👩‍👧', t: '가족·친구', q: ['How many people are in your family?', 'Who is your best friend?', 'What do you like to do with your family?', 'Do you have a pet?'],
+    h: ['Who has influenced you the most, and how?', 'What makes a good friend?', 'How do you solve arguments with friends?', 'What family tradition do you like?'],
+    kw: { mom: 'Moms are amazing!', dad: 'Dads are fun to play with!', sister: 'Sisters can be best friends too.', brother: 'Brothers can be best friends too.', dog: 'A dog! We could be friends!', cat: 'Cats are cute, but I am a little scared of them.', friend: 'Good friends are a treasure.' },
+    m: ['There are four people in my family.', 'My best friend is Jiho. He is very funny.', 'We often go camping together.', 'Yes, I have a cat named Nabi.'] },
+  { id: 'feelings', e: '💗', t: '기분과 마음', q: ['How are you feeling today?', 'What makes you happy?', 'What do you do when you feel sad?', 'When do you feel proud of yourself?'],
+    h: ['How do you deal with stress?', 'Tell me about a time you felt nervous.', 'What helps you calm down when you are angry?', 'How can we cheer up a friend who is sad?'],
+    kw: { happy: 'Yay! Your happiness makes my tail wag!', sad: 'I am sorry you feel sad. I am here with you.', tired: 'Let\'s take a short rest together.', angry: 'Take a deep breath with me. In and out.', nervous: 'It is okay to be nervous. You are braver than you think.', excited: 'Exciting! Tell me why!', bored: 'Bored? Let\'s find something fun!' },
+    m: ['I feel happy because it is Friday.', 'Playing with my dog makes me happy.', 'I listen to music when I feel sad.', 'I felt proud when I finished a long book.'] },
+  { id: 'travel', e: '✈️', t: '여행', q: ['Have you ever been to another country?', 'Where do you want to travel?', 'What do you pack for a trip?', 'Do you like trains or airplanes?'],
+    h: ['What would you need to prepare before studying abroad?', 'How would you ask for directions in a foreign city?', 'What is the best way to learn about another culture?', 'Describe your dream trip in detail.'],
+    kw: { japan: 'Japan! Sushi and trains!', usa: 'America is so big!', america: 'America is so big!', france: 'Paris has the Eiffel Tower!', jeju: 'Jeju Island has beautiful beaches.', airplane: 'Airplanes fly so high!', train: 'Trains are fun. Choo choo!', beach: 'Let\'s swim together!' },
+    m: ['Yes, I have been to Japan.', 'I want to travel to England.', 'I pack clothes, a toothbrush, and a book.', 'I like airplanes because they are fast.'] },
+  { id: 'weather', e: '🌦️', t: '날씨와 계절', q: ['How is the weather today?', 'What is your favorite season?', 'What do you do on rainy days?', 'Do you like snow?'],
+    h: ['How is climate change affecting the seasons in Korea?', 'Which season is best for studying, and why?', 'What would you do if it snowed for a whole week?', 'Describe a perfect day weather-wise.'],
+    kw: { sunny: 'Sunny days are perfect for walks!', rain: 'Rainy days are nice for reading.', snow: 'Snow! Let\'s make a snowman!', hot: 'Let\'s eat ice cream when it is hot!', cold: 'Wear a warm jacket!', spring: 'Spring has pretty flowers.', summer: 'Summer means swimming!', fall: 'Fall leaves are so colorful.', autumn: 'Autumn leaves are so colorful.', winter: 'Winter is cozy with hot chocolate.' },
+    m: ['It is sunny and warm today.', 'My favorite season is fall.', 'I read books at home on rainy days.', 'Yes, I love making snowmen.'] },
+  { id: 'dream', e: '🌟', t: '꿈과 미래', q: ['What do you want to be in the future?', 'Why do you want that job?', 'What are you good at?', 'What do you want to learn this year?'],
+    h: ['What steps will you take to reach your dream?', 'How might AI change your future job?', 'Which university major interests you, and why?', 'Where do you see yourself in ten years?'],
+    kw: { doctor: 'A doctor helps sick people. Wonderful!', teacher: 'A teacher! You could teach me too!', scientist: 'A scientist can discover new things!', youtuber: 'A YouTuber! I will be your first subscriber!', vet: 'A vet takes care of animals like me. Thank you!', programmer: 'Programmers build apps like this game!', singer: 'A singer! Sing me a song someday!', idol: 'An idol! I will cheer for you!' },
+    m: ['I want to be a vet in the future.', 'Because I love animals.', 'I am good at taking care of animals.', 'I want to learn how to swim this year.'] },
+  { id: 'korea', e: '🇰🇷', t: '한국 소개하기', q: ['What is a famous place in Korea?', 'What Korean holiday do you like?', 'What do people eat on Chuseok?', 'Can you teach me a Korean word?'],
+    h: ['How would you introduce Korea to a foreign friend?', 'Why do you think K-pop is popular around the world?', 'What Korean tradition should be kept, and why?', 'Explain Hangeul to someone who has never seen it.'],
+    kw: { seoul: 'Seoul is a big and exciting city!', busan: 'Busan has the sea and fish markets!', chuseok: 'Chuseok is a time for family and songpyeon.', songpyeon: 'Songpyeon looks like a half moon!', hangeul: 'Hangeul is easy to learn and very smart.', kpop: 'K-pop makes the whole world dance!', kimchi: 'Kimchi is famous all around the world.' },
+    m: ['Gyeongbokgung Palace is a famous place in Seoul.', 'I like Chuseok because my family gets together.', 'People eat songpyeon on Chuseok.', '"Annyeong" means hello in Korean.'] }
+];
+// 아이들이 자주 하는 실수를 고친 문장을 돌려준다(못 고치면 null)
+function dogChatFix(t) {
+  let x = t.trim().replace(/\s+/g, ' ');
+  if (!x) return null;
+  x = x.replace(/\bi\b/g, 'I').replace(/\bI is\b/g, 'I am').replace(/\bI are\b/g, 'I am').replace(/\b(he|she|it|He|She|It) don't\b/g, '$1 doesn\'t')
+    .replace(/\b(he|she|He|She|[Mm]y \w*[a-rt-z]) (like|want|play|go|eat|live|read|watch)\b(?!s)/g   , (m, a, v) => `${a} ${v === 'go' ? 'goes' : v === 'watch' ? 'watches' : v + 's'}`)
+    .replace(/\b(he|she|He|She) have\b/g, '$1 has').replace(/\bgoed\b/g, 'went').replace(/\beated\b/g, 'ate').replace(/\bmore better\b/g, 'better')
+    .replace(/\bI am agree\b/g, 'I agree').replace(/\bvery like\b/g, 'really like').replace(/\bI very\b/g, 'I really').replace(/\bdid went\b/g, 'did go');
+  x = x[0].toUpperCase() + x.slice(1);
+  if (!/[.!?]$/.test(x)) x += '.';
+  return x;
+}
+// 말랑이의 대답: 낱말 반응 → 없으면 칭찬 + 더 말해 보기. (실제 AI를 붙일 때는 이 함수만 바꾼다)
+function dogChatReply(topic, text) {
+  const low = text.toLowerCase();
+  for (const [k, v] of Object.entries(topic.kw)) if (new RegExp('\\b' + k).test(low)) return v;
+  const words = low.split(/\s+/).filter(Boolean).length;
+  return words >= 8 ? pick(['Wow, that is a great answer!', 'You explained that really well!', 'I love how much you said!']) : words >= 4 ? pick(['Nice! Can you tell me more?', 'Good sentence! Why do you think so?', 'Oh, really? That sounds fun.']) : pick(['Okay! Try a full sentence next time.', 'Good start! Can you say it in a sentence?']);
+}
+function openDogChat(topicId) {
+  if (!topicId) {
+    return openSheet('🐶 말랑이와 영어 수다', `<p class="msub">말랑이가 영어로 물어보면 영어로 직접 써서 대답해요. 틀려도 괜찮아요. 더 자연스러운 문장을 보여 주고, 대화를 계속 이어 가요. 인터넷 없이 기기 안에서만 돌아요.</p><div class="dex">${DOG_TOPICS.map(x => `<button class="dex-card" data-topic="${x.id}"><span class="emo day">${x.e}</span><span class="txt"><span class="t1">${x.t}</span><br><span class="t2">${escapeHTML(x.q[0])}</span></span><span class="go">대화 ▶</span></button>`).join('')}</div><button class="candy" id="dcBack" style="width:100%;margin-top:10px">‹ 영어 지도로</button>`,
+      body => body.addEventListener('click', ev => { const b = ev.target.closest('[data-topic]'); if (b) return openDogChat(b.dataset.topic); if (ev.target.closest('#dcBack')) openEnglish(); }));
+  }
+  const topic = DOG_TOPICS.find(x => x.id === topicId), e = engState(), hard = [5, 6, 7, 8].includes(e.stage);
+  const qs = (hard ? topic.h : topic.q).slice(0, 4), log = [];
+  let qi = 0, good = 0;
+  const bubble = (who, en, ko) => `<div style="margin:6px 0;text-align:${who === 'me' ? 'right' : 'left'}"><span style="display:inline-block;max-width:86%;padding:8px 12px;border-radius:14px;background:${who === 'me' ? '#FFE3EC' : who === 'fix' ? '#E7F7EC' : '#FFF6D8'}">${who === 'dog' ? '🐶 ' : who === 'fix' ? '✨ ' : ''}${escapeHTML(en)}${ko ? `<br><small style="opacity:.7">${escapeHTML(ko)}</small>` : ''}</span></div>`;
+  const draw = body => {
+    const done = qi >= qs.length;
+    body.querySelector('#dcLog').innerHTML = log.join('');
+    body.querySelector('#dcForm').style.display = done ? 'none' : '';
+    body.querySelector('#dcEnd').style.display = done ? '' : 'none';
+    const lg = body.querySelector('#dcLog'); lg.scrollTop = lg.scrollHeight;
+  };
+  const ask = body => { const q = qs[qi]; log.push(bubble('dog', q)); try { engSay(q); } catch (err) {} draw(body); };
+  openSheet(`${topic.e} ${topic.t} · 말랑이와 수다`, `<div id="dcLog" style="max-height:46vh;overflow:auto;padding:4px"></div>
+    <form id="dcForm" style="display:flex;gap:6px;margin-top:8px"><input id="dcIn" autocomplete="off" maxlength="160" placeholder="영어로 대답해요 (예: I like pizza.)" style="flex:1;min-width:0;padding:10px;border-radius:12px;border:2px solid #E8D9C8;font-size:16px"><button class="candy" type="submit">보내기</button></form>
+    <div class="e-actions small" style="margin-top:6px"><button class="candy" id="dcHint" type="button">💡 예시 답</button><button class="candy" id="dcSay" type="button">🔊 다시 듣기</button><button class="candy" id="dcTopics" type="button">다른 주제</button></div>
+    <div id="dcEnd" style="display:none;margin-top:8px"><button class="candy" id="dcAgain" style="width:100%">🔁 다른 주제로 또 이야기하기</button></div>`,
+    body => {
+      ask(body);
+      body.querySelector('#dcForm').addEventListener('submit', ev => {
+        ev.preventDefault();
+        const inp = body.querySelector('#dcIn'), text = inp.value.trim(); if (!text || qi >= qs.length) return;
+        inp.value = ''; log.push(bubble('me', text));
+        if (!/[a-zA-Z]{2,}/.test(text)) { log.push(bubble('dog', 'Can you try it in English?', `영어로 한 번 말해 볼까? 이렇게 시작해 봐: ${topic.m[Math.min(qi, topic.m.length - 1)]}`)); draw(body); return; }
+        const fixed = dogChatFix(text), plain = s => s.replace(/[.!?]$/, '').toLowerCase();
+        if (fixed && plain(fixed) !== plain(text)) log.push(bubble('fix', fixed, '이렇게 쓰면 더 자연스러워요'));
+        if (text.split(/\s+/).length >= 3) good++;
+        const r = dogChatReply(topic, text); log.push(bubble('dog', r)); try { engSay(r); } catch (err) {}
+        qi++;
+        if (qi < qs.length) setTimeout(() => ask(body), 900);
+        else {
+          const c = engState().chat = engState().chat || { n: 0 }; c.n++; c.last = topic.id;
+          const coin = 5 + good * 3; S.coins += coin; if (P() && P().hatched) addXP(10 + good * 2);
+          log.push(bubble('dog', 'That was a fun talk! See you next time!', `대화 끝! 문장으로 대답한 것 ${good}번 · +${coin}코인`)); persist(); draw(body); sfx('tap');
+        }
+        draw(body);
+      });
+      body.addEventListener('click', ev => {
+        if (ev.target.closest('#dcHint')) { const m = hard ? 'In my opinion, ... because ... For example, ...' : topic.m[Math.min(qi, topic.m.length - 1)]; body.querySelector('#dcIn').value = ''; body.querySelector('#dcIn').placeholder = m; toast('💡 ' + m); }
+        if (ev.target.closest('#dcSay') && qs[qi]) { try { engSay(qs[qi]); } catch (err) {} }
+        if (ev.target.closest('#dcTopics') || ev.target.closest('#dcAgain')) openDogChat();
+      });
+    });
+}
+
 /* 영어 지도 */
 function openEngAge() {
-  openSheet('📚 누가 배우나요?', `<p class="msub">나이에 맞는 곳에서 시작해요. 나중에 언제든 바꿀 수 있고, 어느 단계든 들어가 볼 수 있어요.</p><div class="dex">${ENG.map((st, i) => `<button class="dex-card" data-age="${i}"><span class="emo day">${st.icon}</span><span class="txt"><span class="t1">${st.name}</span> <small>${st.age}</small><br><span class="t2">${st.desc}</span></span><span class="go">시작 ▶</span></button>`).join('')}</div>`,
+  openSheet('📚 누가 배우나요?', `<p class="msub">학년에 맞는 곳에서 시작해요. 유아 → 초등 → 중학교 → 고등학교 → 수능까지 이어지고, 마지막은 말랑이와 자유롭게 영어로 수다 떨기예요. 나중에 언제든 바꿀 수 있어요.</p><div class="dex">${engOrdered().map(i => [ENG[i], i]).map(([st, i]) => `<button class="dex-card" data-age="${i}"><span class="emo day">${st.icon}</span><span class="txt"><span class="t1">${st.name}</span> <small>${st.age}</small><br><span class="t2">${st.desc}</span></span><span class="go">시작 ▶</span></button>`).join('')}</div>`,
     body => body.addEventListener('click', ev => { const b = ev.target.closest('[data-age]'); if (!b) return; const si = +b.dataset.age; engState().stage = si; persist(); if (S.tut && S.tut.step === 'lesson' && !engLessonsDone()) return engLesson(si, ENG[si].units[0]); openEnglish(); }));
 }
 function openEnglish(tab) {
@@ -10940,7 +11125,7 @@ function openEnglish(tab) {
     return `<button class="dex-card" data-unit="${i}"${open ? '' : ' disabled style="opacity:.55"'}><span class="emo day">${open ? u.e : '🔒'}</span><span class="txt"><span class="t1">${i + 1}. ${escapeHTML(u.t)}</span><br><span class="t2">${open ? (stars ? '⭐'.repeat(stars) + '☆'.repeat(3 - stars) : '🎯 ' + engMeta(u)[2]) : '앞 레슨을 끝내면 열려요'}</span></span><span class="go">${stars ? '다시' : open ? '시작 ▶' : '잠김'}</span></button>`;
   }).join('');
   openSheet('📚 말랑 영어', `<div class="mission" style="margin-bottom:10px"><span class="mi">${rk.cur[1]}</span><span class="mt"><b>영어 Lv.${e.level} ${rk.cur[2]} · 배운 단어 ${learned}개</b><span class="mbar"><i style="width:${e.xp / need * 100}%"></i></span><small>${e.xp} / ${need}${nextGift ? ` · Lv.${nextGift}에 특별 선물 🎁` : ''}${rk.nx ? ` · Lv.${rk.nx[0]} ${rk.nx[1]} ${rk.nx[2]}` : ''}<br>전체 여정 ${Math.round(lessons / lessonAll * 100)}% (레슨 ${lessons}/${lessonAll})</small></span></div>
-    <div class="tabs" role="tablist">${ENG.map((g, i) => `<button role="tab" aria-selected="${i === si}" data-st="${i}">${g.icon} ${g.name}</button>`).join('')}</div>
+    <div class="tabs" role="tablist">${engOrdered().map(i => { const g = ENG[i]; return `<button role="tab" aria-selected="${i === si}" data-st="${i}">${g.icon} ${g.name}</button>`; }).join('')}</div>
     <div class="e-hub">
       <button class="hub-card big" id="hubToday"><span class="hi" aria-hidden="true">🧭</span><span class="ht"><b>오늘의 영어 모험</b><small>${nxU ? `다음 레슨: ${escapeHTML(nxU.t)}` : '모든 레슨을 끝냈어요! 복습으로 실력을 지켜요'}</small></span><span class="go">출발 ▶</span></button>
       <button class="hub-card c-sky" id="eAlbum"><span class="hi" aria-hidden="true">📒</span><b>단어 도감</b><small>배운 단어 ${learned}개</small></button>
@@ -10953,6 +11138,7 @@ function openEnglish(tab) {
     <div class="e-actions small"><button class="candy" id="eVoice">🔊 목소리</button><button class="candy" id="eChat">💌 친구 쪽지</button><button class="candy" id="eAge">나이 바꾸기</button></div>
     ${engCanSpeak() && !noEngVoice() ? '' : '<p class="warn">이 기기에서는 영어 소리가 나오지 않아요. 🔊 목소리를 눌러 방법을 확인해 주세요.</p>'}
     <button class="saga-card" id="eSaga"><span class="row" aria-hidden="true">${['bear', 'bunny', 'dragon', 'fox'].map(sp => petPic(sp, { mood: 'happy', stage: 'kid' })).join('')}</span><span class="tx"><b>📖 이야기 모험</b><small>${sagaState().done >= SAGA.length ? '말 나무를 살렸어요! 다시 보기' : `${sagaState().done + 1}장. ${escapeHTML(SAGA[sagaState().done].t)}`}</small></span><span class="go">▶</span></button>
+    <button class="saga-card" id="eDogChat"><span class="tx"><b>🐶 마지막 단계 · 말랑이와 영어 수다</b><small>${dogChatOpen() ? `주제 ${DOG_TOPICS.length}개로 자유롭게 대화해요 · 지금까지 ${(engState().chat || {}).n || 0}번` : '🔒 ' + DOG_CHAT_LOCK}</small></span><span class="go">▶</span></button>
     ${studyHTML()}${dayEngHTML()}<p class="msub">${st.desc}</p><div class="dex">${rows}</div>`,
     body => body.addEventListener('click', ev => {
       const t = ev.target.closest('[data-st]'); if (t) { persist(); return openEnglish(+t.dataset.st); }
@@ -10964,6 +11150,7 @@ function openEnglish(tab) {
       if (ev.target.closest('#hubSentence')) return openEngGames('sentence');
       if (ev.target.closest('#hubGrowth')) return openEngGrowth();
       if (ev.target.closest('#eSaga')) return openSaga();
+      if (ev.target.closest('#eDogChat')) return dogChatOpen() ? openDogChat() : toast('🔒 ' + DOG_CHAT_LOCK);
       if (ev.target.closest('#eGames')) return openEngGames();
       if (ev.target.closest('#eDayWords')) { const q = dayWordsQuiz(); return engLesson(0, ENG[0].units[0], q); }
       if (ev.target.closest('#eVoice')) return openEngVoice();

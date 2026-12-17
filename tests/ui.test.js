@@ -705,3 +705,12 @@ test('AI 3D 캐릭터: 받은 강아지는 그림(텍스처) 그대로, 주인�
   for (const f of ['fit_dog.py', 'fit_hero.py', 'import_all.js']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'tools', 'ai3d', f)), f);
   for (const n of ['dog_bichon', 'dog_poodle', 'dog_pomeranian', 'dog_golden', 'dog_corgi', 'kid_female-b', 'kid_female-c', 'kid_male-a', 'kid_male-e']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'tools', 'ai3d', 'refs', n + '.png')), '기준 그림 ' + n);
 });
+
+test('마지막 단계 말랑이와 영어 수다: 인터넷 없이 돌고, 주제 10개·실수 고치기·잠금 조건이 있다', () => {
+  const i = html.indexOf('function openDogChat('), seg = html.slice(html.indexOf('const DOG_TOPICS = ['), i + 6000);
+  assert.ok(i > 0 && seg.includes('function dogChatFix(') && seg.includes('function dogChatReply('));
+  assert.ok(!/fetch\(|XMLHttpRequest|WebSocket/.test(seg), '대화가 서버로 나가지 않는다(채팅 서버 꺼짐 원칙)');
+  assert.equal((seg.match(/\{ id: '[a-z]+', e: '[^']+', t: '[^']+', q: \[/g) || []).length, 10, '주제 10개');
+  assert.ok(html.includes("const dogChatOpen = () => { const e = engState(); return !!e.grad || [5, 6, 7, 8].includes(e.stage) || e.level >= 12; };"), '졸업·중학교 이상·Lv.12에서 열림');
+  assert.ok(html.includes('id="eDogChat"') && html.includes("const ENG_ORDER = [0, 1, 2, 3, 6, 7, 8, 4, 5];"), '영어 지도 카드와 학년 순서');
+});
