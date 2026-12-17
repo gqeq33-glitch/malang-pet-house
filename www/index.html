@@ -1030,8 +1030,10 @@ const PUPPY_ON = (() => { try { return new URLSearchParams(location.search).get(
 // 2D 종이인형 (2026-12-14): 3D 세상 속 펫·마을 친구·주인공을 고르는 화면과 같은 2D 그림으로 세운다(항상 카메라를 본다).
 // 도형을 이어 붙인 3D 인형이 2D 그림과 달라 보이는 문제를 없앤다. 비교용으로 주소 끝에 ?paper=0을 붙이면 예전 3D 인형으로 볼 수 있다
 // 2D 종이인형은 기본으로 끈다(사용자: 3D 세상 속 2D가 이상하다, 12-14). 주소 끝에 ?paper=1을 붙이면 비교용으로 켜진다
+const HERO_ON = (() => { try { return new URLSearchParams(location.search).get('hero') === '1'; } catch (e) { return false; } })();   // 2026-12-17 사용자 결정: 사람 주인공을 없애고 펫이 주인공. ?hero=1일 때만 예전 사람 주인공
 const PAPER_ON = (() => { try { return new URLSearchParams(location.search).get('paper') === '1'; } catch (e) { return false; } })();
 const DOG_OF = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua', puppy: 'corgi', otter: 'dachshund', hamster: 'shiba', penguin: 'collie', squirrel: 'yorkie', turtle: 'golden', sheep: 'samoyed', trex: 'pugRex', tri: 'frenchTri', stego: 'beagleStego', anky: 'schnauzerAnky' };   // 펫 16종 → 강아지 품종 (공룡 4종은 공룡 옷 입은 강아지)
+const DOG_START = ['bichon', 'poodle', 'pomeranian', 'golden', 'corgi'];   // 시작 화면 5마리(바로 받기)
 const DOG_GLB = { bichon: 'models/dogs/bichon.glb', poodle: 'models/dogs/poodle.glb', pomeranian: 'models/dogs/pomeranian.glb', golden: 'models/dogs/golden.glb', corgi: 'models/dogs/corgi.glb' };   // Blender로 만든 강아지 모델(GLB): 시작 화면 5마리. 있으면 이 모델, 못 불러오면 코드로 만든 강아지 (tools/blender_dogs/make_dogs.py)
 
 function eyesSVG(mood, y, big) {
@@ -2778,11 +2780,18 @@ const World = (() => {
     villageG.add(g); dropY = 2.12;
     advSetup(root);
   }
+  // 강아지 모델은 시작 화면 5마리만 바로 받고, 나머지 품종(펫·마을 친구)은 처음 보일 때 받는다(첫 로딩을 가볍게). 마을 친구는 다음에 마을에 올 때 새 모델로 보인다
+  const dogLoading = {};
+  function wantDog(breed, L) {
+    if (glbDogs[breed] || dogLoading[breed] || !DOG_GLB[breed] || !T.GLTFLoader || S.gfxOld) return;
+    dogLoading[breed] = true;
+    (L || new T.GLTFLoader()).load(DOG_GLB[breed], g => { glbDogs[breed] = g; petKey = ''; }, undefined, e => console.warn(breed + ' 모델을 불러오지 못해 코드로 만든 강아지를 써요', e && e.message));
+  }
   function loadGlb() {
     if (!T.GLTFLoader || S.gfxOld) return;
     const L = new T.GLTFLoader();
     L.load('models/malang_bear.glb', g => { glbBear = g; petKey = ''; }, undefined, e => console.warn('말랑 베어 모델을 불러오지 못해 예전 모습을 써요', e && e.message));
-    for (const [breed, file] of Object.entries(DOG_GLB)) L.load(file, g => { glbDogs[breed] = g; petKey = ''; }, undefined, e => console.warn(breed + ' 모델을 불러오지 못해 코드로 만든 강아지를 써요', e && e.message));
+    for (const breed of DOG_START) wantDog(breed, L);
     // AI로 만든 주인공 모델(tools/ai3d/fit_hero.py): 목록(list.json)에 있는 것만 불러온다 (없는 파일 요청을 만들지 않는다)
     try { fetch('models/heroes/list.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
       for (const f of (j && Array.isArray(j.files) ? j.files : [])) { const look = String(f).replace(/\.glb$/, ''); if (!HUMAN[look]) continue;
@@ -2993,6 +3002,7 @@ const World = (() => {
   function buildPet(spId, hatId, form, tint, back, neck, top, npc) {
     if (PAPER_ON) return buildPaperPet(spId, hatId, form);   // 2D 종이인형 (?paper=0이면 아래 예전 3D 인형)
     const dogKey = PUPPY_ON && (npc ? (typeof npc === 'string' && DOG3[npc] ? npc : '') : DOG_OF[spId]);   // 펫은 강아지로(곰도 GLB 대신 비숑), 마을 친구는 자기 품종(npc = FRIENDS[id].breed)
+    if (dogKey && DOG_GLB[dogKey] && !glbDogs[dogKey]) wantDog(dogKey);
     const gDog = dogKey && DOG_GLB[dogKey] && glbDogs[dogKey] && !S.gfxOld ? dogKey : '';   // Blender 강아지 모델(GLB)이 있으면 그 모델로
     const nb = (spId === 'bear' && !!glbBear && !S.gfxOld && !dogKey) || !!gDog;   // 새 말랑 베어 또는 Blender 강아지(GLB)
     const dog = dogKey && !gDog ? DOG3[dogKey] : null;
@@ -7014,7 +7024,7 @@ function onEnterVillage() {
   if (fs('banjjak').q === 'active' && !starsStarted) startStars();
   if (fs('neurit').q === 'active' && !shellsStarted) startShells();
   hide = null; following = null;
-  if (S.hero === undefined && World.canHero()) setTimeout(openHeroPick, 900);   // 처음 한 번: 주인공 고르기
+  if (HERO_ON && S.hero === undefined && World.canHero()) setTimeout(openHeroPick, 900);   // 처음 한 번: 주인공 고르기
   say(pick(['와! 마을이다! 친구들한테 인사하자!', '바람 냄새 좋다~ 누구부터 만날까?']), 4000);
 }
 /* =========================================================
@@ -7310,7 +7320,7 @@ function openSettings() {
     <button class="set-row" id="setSoundTest"><span>🎵 소리 들어 보기</span><b>열기 ›</b></button>
     <button class="set-row" id="setHaptic"><span>📳 진동</span><b>${S.haptic !== false ? '켜짐' : '꺼짐'}</b></button>
     <button class="set-row" id="setGfx"><span>✨ 새 그래픽 (털 재질·광장)</span><b>${S.gfxOld ? '꺼짐' : '켜짐'}</b></button>
-    <button class="set-row" id="setHero"><span>🧒 주인공(나)</span><b>${S.hero && S.hero !== 'none' ? HEROES[S.hero] : '펫만'}</b></button>
+    <button class="set-row" id="setHero"${HERO_ON ? '' : ' hidden'}><span>🧒 주인공(나)</span><b>${S.hero && S.hero !== 'none' ? HEROES[S.hero] : '펫만'}</b></button>
     <button class="set-row" id="setAlbum"><span>📷 사진 앨범</span><b>${loadPhotos().length} / ${PHOTO_MAX}장 ›</b></button>
     <div class="set-row"><span>⏱️ 오늘 논 시간</span><b>${Math.floor(playSec() / 60)}분</b></div>
     <button class="set-row" id="setParent"><span>🔒 보호자 메뉴</span><b>열기 ›</b></button>
@@ -11851,7 +11861,7 @@ $('#startBtn').addEventListener('click', () => {
   S.tut = { step: 'egg', t0: Date.now() };
   persist(); sfx('hatch'); showHome();
   const firstChapter = () => setTimeout(() => chapterBanner(CHAPTERS[1], CH_SUB[1]), 400);
-  if (World.canHero()) setTimeout(() => openHeroPick(firstChapter), 500);   // 처음 시작: 펫 → 이름 → 나(주인공) 고르기
+  if (HERO_ON && World.canHero()) setTimeout(() => openHeroPick(firstChapter), 500);   // 처음 시작: 펫 → 이름 → 나(주인공) 고르기 (?hero=1일 때만)
   else setTimeout(() => chapterBanner(CHAPTERS[1], CH_SUB[1]), 700);
   say(idleLine(), 9000);
 });
@@ -11898,6 +11908,7 @@ function bootFail(err) {
 function start(hotData) {
   try {
     S = (hotData && hotData.v === 1 && Array.isArray(hotData.pets)) ? hotData : (load() || freshSave());
+    if (!HERO_ON) S.hero = 'none';   // 펫이 주인공: 예전에 고른 사람 주인공도 숨긴다(?hero=1이면 저장값 그대로)
     S.best = S.best || {};
     S.story = S.story || { i: 0, prog: 0 };
     S.parent = Object.assign({ limit: 60, breakEvery: 30, bedtime: true }, S.parent);

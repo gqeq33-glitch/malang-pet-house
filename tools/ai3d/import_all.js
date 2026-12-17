@@ -9,7 +9,7 @@
 const fs = require('node:fs'), path = require('node:path'), { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..'), INBOX = path.join(__dirname, 'inbox');
 const BLENDER = process.env.BLENDER || 'C:/Users/gqeq3/Tools/blender-4.5.10-windows-x64/blender.exe';
-const BREEDS = ['bichon', 'poodle', 'pomeranian', 'golden', 'corgi'], HEROES = ['female-b', 'female-c', 'male-a', 'male-e'];
+const BREEDS = ['bichon', 'poodle', 'pomeranian', 'golden', 'corgi', 'maltese', 'shiba', 'chihuahua', 'dachshund', 'samoyed', 'yorkie', 'collie', 'pug', 'shihtzu', 'schnauzer', 'cocker', 'basset', 'jackrussell', 'sheepdog'], HEROES = ['female-b', 'female-c', 'male-a', 'male-e'];
 if (!fs.existsSync(INBOX)) { fs.mkdirSync(INBOX, { recursive: true }); console.log('inbox 폴더를 만들었어요. 받은 파일을 여기에 넣어 주세요:', INBOX); process.exit(0); }
 const jobs = [];
 for (const f of fs.readdirSync(INBOX)) {

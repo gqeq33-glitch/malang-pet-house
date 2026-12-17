@@ -353,8 +353,8 @@ test('주인공: 모델·라이선스·캐시 목록이 있고, 쓰는 동작이
   // 쓰다듬기 = 하이파이브, 대화하면 펫이 손을 흔든다
   assert.match(h, /const five = World\.highFive\(\);/);
   assert.match(h, /World\.setTalking\(id, true\); World\.trick\('wave'\);/);
-  // 처음 시작 순서: 펫·이름 → 주인공 → 첫 장 안내 (주인공을 못 쓰는 기기는 예전 순서)
-  assert.match(h, /if \(World\.canHero\(\)\) setTimeout\(\(\) => openHeroPick\(firstChapter\), 500\);/);
+  // 처음 시작 순서: 펫·이름 → 첫 장 안내. 사람 주인공 고르기는 ?hero=1일 때만 (2026-12-17 펫이 주인공)
+  assert.match(h, /if \(HERO_ON && World\.canHero\(\)\) setTimeout\(\(\) => openHeroPick\(firstChapter\), 500\);/);
 });
 
 test('캐릭터 다듬기: 얼굴을 가리는 장식이 없고, 말풍선·주인공이 펫을 덮지 않는다', () => {
@@ -713,4 +713,16 @@ test('마지막 단계 말랑이와 영어 수다: 인터넷 없이 돌고, 주�
   assert.equal((seg.match(/\{ id: '[a-z]+', e: '[^']+', t: '[^']+', q: \[/g) || []).length, 10, '주제 10개');
   assert.ok(html.includes("const dogChatOpen = () => { const e = engState(); return !!e.grad || [5, 6, 7, 8].includes(e.stage) || e.level >= 12; };"), '졸업·중학교 이상·Lv.12에서 열림');
   assert.ok(html.includes('id="eDogChat"') && html.includes("const ENG_ORDER = [0, 1, 2, 3, 6, 7, 8, 4, 5];"), '영어 지도 카드와 학년 순서');
+});
+
+test('펫이 주인공: 사람 주인공은 ?hero=1일 때만, 새 강아지 품종은 목록에 있는 파일만 불러온다', () => {
+  assert.ok(html.includes("if (!HERO_ON) S.hero = 'none';") && html.includes("if (HERO_ON && World.canHero()) setTimeout(() => openHeroPick(firstChapter), 500);"), '처음 시작할 때 사람 주인공을 고르지 않는다');
+  assert.ok(html.includes('id="setHero"${HERO_ON ? \'\' : \' hidden\'}>'), '설정의 주인공 줄 숨김');
+  const m = html.match(/const DOG_GLB = \{([^}]*)\}/), sw = fs.readFileSync(path.join(__dirname, '..', 'www', 'sw.js'), 'utf8');
+  for (const [, b, f] of m[1].matchAll(/(\w+): '([^']+)'/g)) {
+    assert.equal(f, 'models/dogs/' + b + '.glb', b);
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'www', f)), '파일 없음 ' + f);
+    assert.ok(sw.includes(`'${f}'`), '오프라인 캐시 ' + f);
+  }
+  assert.ok(html.includes('if (dogKey && DOG_GLB[dogKey] && !glbDogs[dogKey]) wantDog(dogKey);'), '시작 5마리 밖 품종은 보일 때 불러옴');
 });
