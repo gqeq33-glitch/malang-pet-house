@@ -769,6 +769,7 @@ test('실제 개 비율 강아지 19종: 관절 뼈대·동작 8개·그림, 모
   const credit = html.slice(html.indexOf('id="aiCredit"')).split('</p>')[0];
   for (const w of ['leijiaoshou', 'quander', 'kenchoo', 'FainoDS', 'PAndras', 'vicente betoret ferrero', 'GerardoA400', 'Stephengury', 'iRahulRajput', 'Juan Fernando Leoro', 'CC BY 4.0']) assert.ok(credit.includes(w), '출처 ' + w);
   assert.ok(html.includes('if (pt.mixer && pt.playClip) {') && html.includes('function refreshNpcs(breed) {'), '마을 친구·달리기에서도 뼈대 동작');
+  assert.ok(html.includes('if (o.isSkinnedMesh) o.material.skinning = true;'), '눈동자·안경이 머리를 따라 움직인다');
   assert.ok(fs.readFileSync(path.join(__dirname, '..', 'tools', 'ai3d', 'import_all.js'), 'utf8').includes('REAL.includes(id)'), '인형풍 모델이 덮어쓰지 않는다');
 });
 

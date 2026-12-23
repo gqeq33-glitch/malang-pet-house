@@ -2275,7 +2275,7 @@ const World = (() => {
         const m = new T.MeshStandardMaterial({ map: o.material.map, emissiveMap: o.material.map, emissive: tint || '#FFFFFF', emissiveIntensity: tint ? .38 : .28, roughness: .78, metalness: 0, color: tint ? new T.Color(tint).lerp(new T.Color('#FFFFFF'), .2) : '#FFFFFF' });   // 염색하면 털 그림에 그 색이 확실히 보이게   // 그림자 쪽도 털 색이 살아 있게 그림을 약하게 스스로 빛내기
         m.map.encoding = T.LinearEncoding; m.map.needsUpdate = true; m.skinning = !!o.isSkinnedMesh; own.push(m); o.material = m;
       }
-      else o.material = glbMat(o.material, null);
+      else { o.material = glbMat(o.material, null); if (o.isSkinnedMesh) o.material.skinning = true; }   // 덧붙인 눈동자·안경도 머리 뼈대를 따라 움직인다
       o.castShadow = true; o.receiveShadow = false;
     });
     const n = k => g.getObjectByName(k), eyes = ['MB_eyeL', 'MB_eyeR', 'MB_eyeShineL', 'MB_eyeShineR', 'MB_eyeShine2L', 'MB_eyeShine2R'].map(n).filter(Boolean);
