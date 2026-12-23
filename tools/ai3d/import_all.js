@@ -11,10 +11,12 @@ const ROOT = path.join(__dirname, '..', '..'), INBOX = path.join(__dirname, 'inb
 const BLENDER = process.env.BLENDER || 'C:/Users/gqeq3/Tools/blender-4.5.10-windows-x64/blender.exe';
 const BREEDS = ['bichon', 'poodle', 'pomeranian', 'golden', 'corgi', 'maltese', 'shiba', 'chihuahua', 'dachshund', 'samoyed', 'yorkie', 'collie', 'pug', 'shihtzu', 'schnauzer', 'cocker', 'basset', 'jackrussell', 'sheepdog'], HEROES = ['female-b', 'female-c', 'male-a', 'male-e'];
 if (!fs.existsSync(INBOX)) { fs.mkdirSync(INBOX, { recursive: true }); console.log('inbox 폴더를 만들었어요. 받은 파일을 여기에 넣어 주세요:', INBOX); process.exit(0); }
+const REAL = ['corgi', 'shiba', 'golden', 'jackrussell', 'collie', 'dachshund'];   // 실제 개 비율 모델(fit_real.py)로 바꾼 품종: 인형풍 모델로 덮어쓰지 않는다
 const jobs = [];
 for (const f of fs.readdirSync(INBOX)) {
   const m = f.match(/^(dog|kid)_([a-z-]+?)(?:_turn(\d+))?(\.glb|\.gltf|\.fbx)?$/i); if (!m) { console.log('건너뜀(이름 규칙과 다름):', f); continue; }
   const [, kind, id, turn, ext] = m, full = path.join(INBOX, f), dir = fs.statSync(full).isDirectory();
+  if (kind === 'dog' && REAL.includes(id)) { console.log('건너뜀(실사 모델 사용 중):', f); continue; }
   if (kind === 'dog' && BREEDS.includes(id) && ext && !dir) jobs.push({ name: f, args: ['tools/ai3d/fit_dog.py', '--', full, id].concat(turn ? ['--turn', turn] : []) });
   else if (kind === 'kid' && HEROES.includes(id) && (dir || ext)) jobs.push({ name: f, args: ['tools/ai3d/fit_hero.py', '--', id, full].concat(turn ? ['--turn', turn] : []) });
   else console.log('건너뜀(품종·주인공 이름을 모름):', f);

@@ -1,6 +1,6 @@
 // 말랑 펫하우스 오프라인 캐시.
 // 게임 파일을 바꿔 다시 올릴 때는 VERSION 숫자를 올려야 기존 설치본도 새 파일을 받는다.
-const VERSION = 'malang-v86';
+const VERSION = 'malang-v87';
 // 꼭 있어야 하는 파일: 하나라도 없으면 새 버전 설치를 멈추고 예전 버전을 계속 쓴다
 const CORE = [
   './',
@@ -38,7 +38,7 @@ const OPTIONAL = [
   'models/dogs/poodle.glb',
   'models/dogs/pomeranian.glb',
   'models/dogs/golden.glb',
-  'models/dogs/corgi.glb',
+  'models/dogs/corgi.glb', 'models/dogs/shiba.glb', 'models/dogs/dachshund.glb', 'models/dogs/collie.glb', 'models/dogs/jackrussell.glb',
   'models/people/Textures/colormap.png',
   'models/people/character-female-b.glb',
   'models/people/character-female-c.glb',

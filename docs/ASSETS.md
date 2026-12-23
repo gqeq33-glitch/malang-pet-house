@@ -38,7 +38,6 @@
 
 | 파일 | 품종 | 만든 방법 |
 |---|---|---|
-| `www/models/dogs/corgi.glb` | 웰시코기 | Meshy 그림 생성 → Meshy 6 Lite 3D·텍스처 |
 | `www/models/dogs/bichon.glb` | 비숑 | 같은 방법 |
 | `www/models/dogs/poodle.glb` | 말티푸(꼬미) | 같은 방법 |
 | `www/models/dogs/pomeranian.glb` | 포메라니안(노을이) | 같은 방법 (2026-12-23, 짧은 다리 설정) |
@@ -46,7 +45,23 @@
 - 라이선스: Meshy 무료 요금제 결과물이라 **CC BY 4.0**(출처 표시하면 상업 사용 가능). 게임 보호자 메뉴(개인정보처리방침 버튼 아래)와 이 문서에 "Meshy AI로 만듦"을 적었습니다. 스토어 설명에도 같은 문구를 넣어야 합니다.
 - 전신 기준 그림: `tools/ai3d/refs_full/` (Meshy 그림 생성, 같은 라이선스).
 - 받은 GLB는 `tools/ai3d/fit_dog.py`가 16,000 삼각형으로 줄이고 뼈대·동작 8개를 붙여 내보냅니다(`node tools/ai3d/import_all.js`).
-- 골든은 아직 예전 Blender 모델입니다. Meshy 무료 크레딧(매일 체크인)으로 이어서 만들 예정입니다.
+- 웰시코기는 2026-12-23에 아래 실사 모델로 바꿨습니다.
+
+## 실제 개 비율 강아지 모델 (2026-12-23, v87)
+
+Sketchfab에서 받은 **CC BY 4.0** 모델을 `tools/ai3d/fit_real.py`로 고쳐 썼습니다(삼각형 약 1.3만 개로 줄임, 그림 1024, 관절 뼈대와 동작 8개를 새로 만듦). 원본은 `tools/ai3d/inbox/real/`(Git 제외)에 있습니다. 출처는 게임 보호자 메뉴(`aiCredit`)에도 적었고, 스토어 설명에도 넣어야 합니다.
+
+| 파일 | 게임 안 | 원본 · 만든 사람 |
+|---|---|---|
+| `corgi.glb` | 웰시코기(멍실이) | [corgi dog](https://sketchfab.com/3d-models/corgi-dog-7afb2c8ef92c40819abc690584e6772a) · leijiaoshou |
+| `shiba.glb` | 시바, 마을 친구 루루 | [Animated Dog, Shiba Inu](https://sketchfab.com/3d-models/animated-dog-shiba-inu-9abfce885a834399b2c3ccaed51cd474) · quander |
+| `golden.glb` | 래브라도 리트리버(느긋이) | [Labrador Dog](https://sketchfab.com/3d-models/labrador-dog-1f56cfbab07e4fe49b5d9e521c82073a) · kenchoo (원작 "Dog" · all of life) |
+| `jackrussell.glb` | 마을 친구 반짝 | [Jack Russell](https://sketchfab.com/3d-models/jack-russell-45f1bbf15b67488fba6bea6822d8a7c3) · FainoDS |
+| `collie.glb` | 보더콜리(방울이) | 위 Jack Russell 모양에 검정·흰색 무늬를 새로 칠함 |
+| `dachshund.glb` | 닥스훈트 | [Dog Dachshund - Tacskó](https://sketchfab.com/3d-models/dog-dachshund-tacsko-046f4d21810e4bf68feabe393a6b83cf) · PAndras (눈동자를 덧붙임) |
+
+- 받은 "border collie dog(mesh hair)"(imdjs)는 털을 빼면 만든 사람의 워터마크가 드러나고, 털까지 넣으면 휴대폰에 무거워 쓰지 않았습니다.
+- 이 6마리는 `import_all.js`가 덮어쓰지 않습니다.
 
 ## 마을·집 안 새 그래픽 (2026-12-23, v84)
 

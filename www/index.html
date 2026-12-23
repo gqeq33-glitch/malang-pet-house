@@ -920,9 +920,9 @@ Object.assign(SPECIES, {
     }
   },
   turtle: {
-    name: '느긋이', kind: '골든 리트리버', color: '#9BD77E', bg: '#EEF9E6', fav: 'carrot',
+    name: '느긋이', kind: '래브라도 리트리버', color: '#9BD77E', bg: '#EEF9E6', fav: 'carrot',
     hatTop: 70, eye: 126, mouth: 143, shine: [12, 26],
-    desc: '느긋하고 다정한 골든 리트리버예요. 느려 보여도 끝까지 해내요.',
+    desc: '느긋하고 다정한 래브라도 리트리버예요. 느려 보여도 끝까지 해내요.',
     draw() { return dogArt({ f: '#E8B862', l: '#F6D9A0', e: '#D9A04E', ears: 'flap', earL: 32, mw: 24, mh: 17, chest: '#F6D9A0', paw: '#F2CC85', eye: 126, mouth: 143 }); }
   },
   sheep: {
@@ -1036,7 +1036,9 @@ const HERO_ON = (() => { try { return new URLSearchParams(location.search).get('
 const PAPER_ON = (() => { try { return new URLSearchParams(location.search).get('paper') === '1'; } catch (e) { return false; } })();
 const DOG_OF = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua', puppy: 'corgi', otter: 'dachshund', hamster: 'shiba', penguin: 'collie', squirrel: 'yorkie', turtle: 'golden', sheep: 'samoyed', trex: 'pugRex', tri: 'frenchTri', stego: 'beagleStego', anky: 'schnauzerAnky' };   // 펫 16종 → 강아지 품종 (공룡 4종은 공룡 옷 입은 강아지)
 const DOG_START = ['bichon', 'poodle', 'pomeranian', 'golden', 'corgi'];   // 시작 화면 5마리(바로 받기)
-const DOG_GLB = { bichon: 'models/dogs/bichon.glb', poodle: 'models/dogs/poodle.glb', pomeranian: 'models/dogs/pomeranian.glb', golden: 'models/dogs/golden.glb', corgi: 'models/dogs/corgi.glb' };   // Blender로 만든 강아지 모델(GLB): 시작 화면 5마리. 있으면 이 모델, 못 불러오면 코드로 만든 강아지 (tools/blender_dogs/make_dogs.py)
+const DOG_GLB = { bichon: 'models/dogs/bichon.glb', poodle: 'models/dogs/poodle.glb', pomeranian: 'models/dogs/pomeranian.glb', golden: 'models/dogs/golden.glb', corgi: 'models/dogs/corgi.glb', shiba: 'models/dogs/shiba.glb', dachshund: 'models/dogs/dachshund.glb', collie: 'models/dogs/collie.glb', jackrussell: 'models/dogs/jackrussell.glb' };   // Blender로 만든 강아지 모델(GLB): 시작 화면 5마리. 있으면 이 모델, 못 불러오면 코드로 만든 강아지 (tools/blender_dogs/make_dogs.py)
+// 실제 개 비율 모델(tools/ai3d/fit_real.py): 머리 뼈에서 잰 [머리 꼭대기 높이, 눈 앞쪽 거리, 눈 높이], 가슴 뼈에서 잰 등 높이, 목 굵기 → 모자·안경·등·목 장식 자리
+const DOG_REAL = { corgi: [.23, .2, .095, .28, .24], shiba: [.16, .17, .015, .2, .22], golden: [.16, .23, .015, .19, .21], jackrussell: [.17, .2, .04, .21, .17], collie: [.185, .21, .043, .23, .185], dachshund: [.2, .22, .07, .18, .18] };
 
 function eyesSVG(mood, y, big) {
   const xs = [78, 122];
@@ -2891,7 +2893,16 @@ const World = (() => {
   function wantDog(breed, L) {
     if (glbDogs[breed] || dogLoading[breed] || !DOG_GLB[breed] || !T.GLTFLoader || S.gfxOld) return;
     dogLoading[breed] = true;
-    (L || new T.GLTFLoader()).load(DOG_GLB[breed], g => { glbDogs[breed] = g; petKey = ''; clearTimeout(wantDog.t); wantDog.t = setTimeout(() => { try { picsArrived(); } catch (e) {} }, 300); }, undefined, e => console.warn(breed + ' 모델을 불러오지 못해 코드로 만든 강아지를 써요', e && e.message));
+    (L || new T.GLTFLoader()).load(DOG_GLB[breed], g => { glbDogs[breed] = g; petKey = ''; try { refreshNpcs(breed); } catch (e) { console.warn(e && e.message); } clearTimeout(wantDog.t); wantDog.t = setTimeout(() => { try { picsArrived(); } catch (e) {} }, 300); }, undefined, e => console.warn(breed + ' 모델을 불러오지 못해 코드로 만든 강아지를 써요', e && e.message));
+  }
+  function refreshNpcs(breed) {   // 마을 친구의 모델이 늦게 도착하면 그 자리에서 새 모습으로 바꾼다
+    for (const [id, n] of Object.entries(npcs)) {
+      const f = FRIENDS[id]; if (!f || f.breed !== breed || n.parts.dogGlb) continue;
+      const old = n.parts, parts = buildPet(f.sp, f.hat, 2, null, null, null, null, breed);
+      parts.root.traverse(o => { o.userData.pet = false; o.userData.npc = id; }); parts.dirt.visible = false; parts.setFace('happy');
+      parts.root.position.copy(old.root.position); parts.root.rotation.copy(old.root.rotation); parts.root.visible = old.root.visible;
+      villageG.remove(old.root); villageG.add(parts.root); const at = pickV.indexOf(old.root); if (at >= 0) pickV[at] = parts.root; n.parts = parts; delete portraits[id];
+    }
   }
   // 집 안 가구: Quaternius Ultimate House Interior Pack(CC0, 스톰 아일랜드 가게 실내와 같은 묶음). 만화 재질로 바꿔 빈 곳에 놓는다
   const INTERIOR = [['Houseplant_1', -.75, 6.9, 0, 1.4], ['Houseplant_4', -.8, -7.2, 0, 1.2], ['NightStand_1', -4.3, -7.35, 0, .8], ['Kitchen_2Drawers', 5.1, .62, 0, 1.05], ['Drawer_1', -4.5, .6, 0, 1]];
@@ -3080,6 +3091,9 @@ const World = (() => {
   /* 블록 인형처럼 몸·팔·다리가 따로 움직인다. 목표 자세를 정하고 부드럽게 따라간다
      o: walk 걷는 중, run 달리는 중, cyc 걸음 위상, air 공중, act 동작 이름, k 동작 시간, t 시간, ride 탈것 */
   function poseLimbs(pt, dt, o = {}) {
+    if (pt.mixer && pt.playClip) {   // 뼈대 동작이 있는 모델(GLB): 마을 친구·둘이 놀기·말랑 달리기에서도 진짜로 걷고 뛴다
+      pt.playClip(o.air ? 'jump' : o.walk ? (o.run ? 'run' : 'walk') : o.act === 'talk' ? 'happy' : pt.acts[o.act] ? o.act : 'idle'); pt.mixer.update(dt); return;
+    }
     if (!pt.legL) return;
     const t = o.t || 0, k = o.k || 0, s = Math.sin(o.cyc || 0);
     // 쉴 때: 팔을 살짝 벌린 채 가만히. 흔들지 않는다
@@ -3562,7 +3576,14 @@ const World = (() => {
       else if (hatId === 'witch') { add('#4E3780', 0, 0, 0, .4, .03, .4, h, o, CYL); const cn = add('#6B4FA0', 0, .3, 0, .24, .58, .24, h, o, CONE); cn.rotation.z = .2; add('#FF9A3D', 0, .07, 0, .25, .06, .25, h, 0, CYL); }
       else if (hatId === 'wizard') { add('#6570CF', 0, 0, 0, .36, .03, .36, h, o, CYL); const cn = add('#7C86E0', 0, .27, 0, .24, .52, .24, h, o, CONE); cn.rotation.z = -.15; add('#FFE27A', .02, .3, .18, .06, .06, .06, h, 0, STAR); }
       else if (hatId === 'glasses') { h.position.set(0, 0, 0); for (const s of [-1, 1]) mesh(new T.TorusGeometry(.085, .018, 8, 20), '#FF7FA6', s * ex, ey, zAt(ex, ey) + .05, 1, 1, 1, h, { cast: false }); mesh(CYL, '#FF7FA6', 0, ey + .02, zAt(0, ey) + .05, .015, .1, .015, h, { cast: false }).rotation.z = Math.PI / 2; }
-      if (gDog && pt.glbHead && hatId === 'glasses') { body.updateMatrixWorld(true); pt.glbHead.attach(h); }   // 안경은 얼굴 자리 그대로, 머리만 따라가게
+      const real = gDog && pt.glbHead && DOG_REAL[gDog];
+      if (real) {   // 실제 개 비율: 머리가 작아 모자도 작게, 귀·꼬리 말고 머리 꼭대기에
+        body.updateMatrixWorld(true); const hp = body.worldToLocal(pt.glbHead.getWorldPosition(new T.Vector3()));
+        if (hatId === 'glasses') { const k = .1 / ex; h.scale.setScalar(k); h.position.set(hp.x, hp.y + real[2] * 1.05 - ey * k, hp.z + real[1] * 1.05 + .03 - (zAt(ex, ey) + .05) * k); }
+        else { const small = ['ribbon', 'flower'].includes(hatId); h.scale.setScalar(small ? .62 : .55); h.position.set(hp.x + h.position.x * .3, hp.y + real[0] * 1.05 - (small ? 0 : .02), hp.z + .02); }
+        pt.glbHead.attach(h);
+      }
+      else if (gDog && pt.glbHead && hatId === 'glasses') { body.updateMatrixWorld(true); pt.glbHead.attach(h); }   // 안경은 얼굴 자리 그대로, 머리만 따라가게
       else if (gDog && pt.glbHead) {   // AI·Blender 강아지: 모델 머리 꼭대기에 놓고 머리 뼈대에 붙여, 걷거나 고개를 돌려도 떨어지지 않게
         body.updateMatrixWorld(true); const box = new T.Box3().setFromObject(pt.glbRoot), hw = pt.glbHead.getWorldPosition(new T.Vector3());
         const top = body.worldToLocal(new T.Vector3(hw.x, box.max.y, hw.z));
@@ -3570,6 +3591,7 @@ const World = (() => {
       }
     }
     // 등 장식 (날개는 걸을 때 퍼덕이도록 날개 자리 wingL/wingR에 붙인다)
+    const wear0 = body.children.length;
     if (back) {
       const bz = -R * .92;
       if (back === 'angel' || back === 'bat' || back === 'fairy') {
@@ -3599,6 +3621,13 @@ const World = (() => {
         add('#FFFFFF', -.08, 1.45, .2, .05, .07, .02, pt.balloon, 0);
       }
     }
+    const realFit = gDog && DOG_REAL[gDog], realWear = (from, bone, tx, ty, tz, rot, k, ox, oy, oz) => {   // 실제 개 비율: 방금 만든 장식을 한 묶음으로 뼈대에 붙인다 (장식의 [ox,oy,oz] 점이 뼈대 기준 [tx,ty,tz]에 오게)
+      const b = pt.glbRoot.getObjectByName(bone), list = body.children.slice(from); if (!b || !list.length) return;
+      body.updateMatrixWorld(true); const bp = body.worldToLocal(b.getWorldPosition(new T.Vector3())), g = group(bp.x + tx, bp.y + ty, bp.z + tz, body), inn = group(-ox, -oy, -oz, g);
+      list.forEach(o => inn.add(o)); g.rotation.x = rot; g.scale.setScalar(k); body.updateMatrixWorld(true); b.attach(g);
+    };
+    if (realFit && back) { const up = /angel|bat|fairy|balloon/.test(back); realWear(wear0, 'chest', 0, realFit[3] * 1.05, .22, up ? 0 : Math.PI / 2, up ? .8 : .7, 0, up ? .68 : .5, back === 'balloon' ? 0 : -R * .92 + .2); }
+    const wear1 = body.children.length;
     // 목 장식 (있으면 변신 목도리 대신 이걸 둔다)
     if (neck) {
       const ny = c.twoBody ? cy - R * .82 : cy - R * .62, nz = zAt(0, ny), nr = c.twoBody ? R * .55 : R * .78;
@@ -3608,6 +3637,7 @@ const World = (() => {
       else if (neck === 'medal') { ring('#4E7BD9'); add('#FFD54F', 0, ny - .13, nz + .01, .1, .1, .03, body, 1.1, CYL).rotation.x = Math.PI / 2; add('#FFF3A8', 0, ny - .13, nz + .04, .05, .05, .02, body, 0, STAR); }
       else if (neck === 'star') { ring('#FFD54F'); add('#FFD54F', 0, ny - .13, nz + .03, .12, .12, .05, body, 1.1, STAR); }
       else if (neck === 'bell') { ring('#E8476A'); add('#FFD54F', 0, ny - .08, nz + .02, .08, .08, .08, body, 1.1); }
+      if (realFit) realWear(wear1, 'neck', 0, .06, .05, .55, realFit[4] / nr, 0, ny, 0);
     }
     root.scale.setScalar(FORM_SCALE[form]);
     root.traverse(o => { if (o.isMesh) o.userData.pet = true; });
@@ -7686,7 +7716,7 @@ function openParent() {
     <p class="msub" style="margin:0">기록은 이 기기에만 있어요. 앱을 지우거나 폰을 바꾸기 전에 백업 코드를 만들어 메모장·메일 등에 보관해 주세요.</p>
     <div class="backup"><div class="row"><button class="candy" id="bkOut">💾 백업 코드 만들기</button><button class="candy" id="bkIn">📥 백업 코드로 되살리기</button></div></div>
     <h4>개인정보처리방침</h4>
-    <div class="pin-row"><button class="candy" id="privOpen">📄 개인정보처리방침 보기</button></div><p id="aiCredit" style="margin:6px 2px 0;font-size:12px;opacity:.75">강아지 3D 모델(웰시코기·비숑·말티푸·포메라니안): Meshy AI로 만듦, CC BY 4.0 (meshy.ai)</p>
+    <div class="pin-row"><button class="candy" id="privOpen">📄 개인정보처리방침 보기</button></div><p id="aiCredit" style="margin:6px 2px 0;font-size:12px;opacity:.75">강아지 3D 모델 — 비숑·말티푸·포메라니안: Meshy AI로 만듦 (meshy.ai) / Sketchfab 원본을 고쳐 씀: 웰시코기 “corgi dog” leijiaoshou, 시바 “Animated Dog, Shiba Inu” quander, 래브라도 “Labrador Dog” kenchoo(원작 all of life), 잭러셀·보더콜리 “Jack Russell” FainoDS, 닥스훈트 “Dog Dachshund - Tacskó” PAndras. 모두 CC BY 4.0</p>
     <p class="fine" style="margin-top:14px;text-align:left">광고, 결제, 온라인 채팅은 없어요. 놀이 기록은 이 기기에만 저장돼요.<br>이 메뉴를 열 때 푸는 곱셈 문제는 아이가 실수로 설정을 바꾸지 않게 돕는 장치일 뿐, 보안 인증이 아니에요. 아이가 답을 알면 열 수 있어요. 확실한 시간 관리는 기기의 보호자 기능(안드로이드 패밀리 링크, 아이폰 스크린 타임)을 함께 사용해 주세요.</p>
   </div>`, body => body.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
