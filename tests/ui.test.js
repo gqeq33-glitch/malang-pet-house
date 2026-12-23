@@ -746,3 +746,12 @@ test('입체 마을과 집 안: 질감·가구 파일이 있고 오프라인 캐
   const on = (html.match(/bakeOn = true/g) || []).length; assert.ok(on >= 5);
   for (const dyn of ["ball = { m:", "nightBox = mesh(", "const tent = mesh(", "portalCore = mesh("]) assert.ok(new RegExp('bakeOn = false;[^\\n]*\\n? *' + dyn.replace(/[()[\]{}.]/g, '\\$&')).test(html), '움직이거나 바뀌는 물체는 합치지 않는다: ' + dyn);
 });
+
+test('남은 곳 입체화: 점프 발판은 판정 크기 그대로, 차고·마을회관·달리기·꾸미기 소품이 새 모양을 쓴다', () => {
+  const bc = html.slice(html.indexOf('  function buildCourse(i) {'), html.indexOf('  function useCourse(i) {'));
+  assert.equal((bc.match(/rgeo\(pl\.w(?: \+ \.02)?, \.4?5, pl\.d, /g) || []).length, 4, '발판 4종 모두 원래 크기(w·d)로 만든다');
+  assert.ok(!/mesh\(BOX/.test(bc), '네모 상자 발판이 남지 않는다');
+  assert.ok(html.includes("tag(gs, 'garage');") && html.includes("tag(hh, 'hall');"), '차고·마을회관을 누를 수 있다');
+  assert.ok(html.includes('World.runGeo(w, h, d, r)') && html.includes('const shade = !World.lowGfx;'), '달리기: 둥근 모양, 저사양 기기는 그림자 없음');
+  assert.ok(html.includes('function gamePet(p, mood) {') && html.includes('return petSrc(p.sp, { mood, stage: '), '3D가 안 되면 예전 그림');
+});

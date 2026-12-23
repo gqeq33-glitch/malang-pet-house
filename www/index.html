@@ -2058,6 +2058,8 @@ const World = (() => {
       c.set(...[0, 1, 2].map(j => sg[j] * H[j])); 
       p.setXYZ(i, c.x + v.x * r, c.y + v.y * r, c.z + v.z * r); n.setXYZ(i, v.x, v.y, v.z);
     }
+    const uv = g.attributes.uv, per = p.count / 6;
+    for (let i = 0; i < p.count; i++) { const f = Math.floor(i / per), X = p.getX(i) / w + .5, Y = p.getY(i) / h + .5, Z = p.getZ(i) / d + .5; uv.setXY(i, ...(f < 2 ? [Z, Y] : f < 4 ? [X, Z] : [X, Y])); }
     return RBG[k] = g;
   }
   const rb = (color, x, y, z, w, h, d, r = .12, parent, o = {}) => mesh(rgeo(w, h, d, r), color, x, y, z, 1, 1, 1, parent, o);
@@ -3751,7 +3753,7 @@ const World = (() => {
       const x = c.getContext('2d'); x.clearRect(0, 0, 320, 96);
       x.fillStyle = '#FFFFFF'; x.strokeStyle = INK; x.lineWidth = 8;
       x.beginPath(); x.moveTo(24, 6); x.arcTo(314, 6, 314, 90, 18); x.arcTo(314, 90, 6, 90, 18); x.arcTo(6, 90, 6, 6, 18); x.arcTo(6, 6, 314, 6, 18); x.fill(); x.stroke();
-      x.fillStyle = INK; x.font = '48px Jua, "Gowun Dodum", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 160, 52);
+      x.fillStyle = INK; x.font = '48px Jua, "Gowun Dodum", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; const tw = x.measureText(text).width; if (tw > 284) x.font = `${Math.floor(48 * 284 / tw)}px Jua, "Gowun Dodum", sans-serif`; x.fillText(text, 160, 52);
       tex.needsUpdate = true;
     };
     draw(); document.fonts && document.fonts.load('48px Jua').then(draw).catch(() => {});
@@ -3830,7 +3832,7 @@ const World = (() => {
       mesh(BOX, '', 0, -base + .1, .42, 1.7, .2, .55, dg, { receive: true, mat: texToon('sand', '#D6CBBE', .6, .3) });
       mesh(BOX, '', 0, -base + .2, .2, 1.5, .2, .32, dg, { receive: true, mat: texToon('sand', '#DDD3C6', .5, .2), cast: false });
       for (const s2 of [-1, 1]) { mesh(CYL, '#35435A', s2 * .92, 1.85, .14, .025, .25, .025, dg, { cast: false }); mesh(SPH, '', s2 * .92, 1.68, .16, .1, .13, .1, dg, { mat: basic('#FFE9A8'), cast: false }); }
-      if (!o.awn) { const cn = mesh(BOX, '', 0, 2.4, .42, 1.8, .08, .9, dg, { outline: 1.03, mat: texToon(o.roofTex || 'roof', o.roof, 1.2, .6) }); cn.rotation.x = .32; }
+      if (!o.awn && !o.porch) { const cn = mesh(BOX, '', 0, 2.4, .42, 1.8, .08, .9, dg, { outline: 1.03, mat: texToon(o.roofTex || 'roof', o.roof, 1.2, .6) }); cn.rotation.x = .32; }
     }
     // 가게 차양(줄무늬 천)
     if (o.awn) {
@@ -3960,7 +3962,7 @@ const World = (() => {
     for (const [x, z] of [[-14.6, -13.4], [-8.6, -14], [-1.4, -14], [8.8, -14], [20.5, -13.6], [25, -13.8], [27.5, -18.5], [-14.5, -19.5]]) tree(VX + x, z, .85);
     for (let z = -27; z <= 21; z += 3) { if (z < -2 || z > 2) tree(VX - 16.5, z, 1); tree(VX + 30.6, z + 1, 1.05); }
     for (let x = -14; x <= -1; x += 3.4) tree(VX + x, 22.2, .95);
-    for (let x = 16.5; x <= 29; x += 3.4) tree(VX + x, 22, 1);
+    for (let x = 17; x <= 29; x += 2) { mesh(SPH, '#7FCB7A', VX + x, .35, 22, .8, .6, .6, null, { outline: 1.03 }); mesh(SPH, '#8FD694', VX + x + .7, .3, 22.2, .6, .48, .5); for (let k = 0; k < 3; k++) mesh(SPH, ['#FFB7C9', '#FFE27A', '#FFFFFF'][k], VX + x - .4 + k * .45, .78 - (k % 2) * .1, 22.35, .09, .09, .09, null, { cast: false }); }   // 텃밭 앞은 낮은 꽃덤불(큰 나무는 화면을 가린다)
     for (let i = 0; i < 40; i++) { const x = (i * 7.3) % 28 - 14, z = 8.6 + (i % 3) * .5; if (!inObs(x, z, .3)) mesh(SPH, ['#FFB7C9', '#FFE27A', '#FFFFFF', '#CDBBFF'][i % 4], VX + x, .1, z, .13, .13, .13, null, { cast: false }); }
 
     // 집으로 가는 문
@@ -4155,18 +4157,19 @@ const World = (() => {
   }
   // ---------- 집 꾸미기 가구 ----------
   let decorG = null, decorAnim = [];
+  let POT = null, RING = null;
   const DECOR3D = {
-    cushion(g) { const s = mesh(STAR, '#FFE27A', 0, .2, 0, .42, .42, .42, g, { outline: 1.06 }); s.rotation.x = -Math.PI / 2; },
+    cushion(g) { const s = mesh(STAR, '#FFE27A', 0, .2, 0, .44, .44, .62, g, { outline: 1.04 }); s.rotation.x = -Math.PI / 2; mesh(SPH, '#FFF0B0', 0, .3, 0, .27, .13, .27, g, { cast: false }); mesh(SPH, '#FFB35C', 0, .43, 0, .05, .03, .05, g, { cast: false }); },
     plant(g) {
-      mesh(CYL, '#E9A066', 0, .3, 0, .32, .6, .32, g, { outline: 1.05 });
-      mesh(SPH, '#7FCB7A', 0, .95, 0, .5, .55, .5, g, { outline: 1.04 }); mesh(SPH, '#8FD694', .26, 1.28, .1, .3, .3, .3, g, { outline: 1.05 }); mesh(SPH, '#6FBE6A', -.24, 1.2, -.05, .26, .26, .26, g, { outline: 1.05 });
+      mesh(POT || (POT = new T.CylinderGeometry(1, .72, 1, 24)), '#F0A56E', 0, .28, 0, .34, .56, .34, g, { outline: 1.04 }); mesh(CYL, '#F7BE90', 0, .55, 0, .38, .12, .38, g, { outline: 1.04 }); mesh(CYL, '#7A4E33', 0, .615, 0, .31, .01, .31, g, { cast: false });
+      for (let i = 0; i < 9; i++) { const a = i * 2.4, up = i / 9, lf = group(0, .6, 0, g); lf.rotation.y = a; const m = mesh(SPH, ['#7FCB7A', '#6FBE6A', '#8FD694'][i % 3], .2 + (1 - up) * .16, .22 + up * .5, 0, .34, .035, .15, lf); m.rotation.z = .5 + up * .75; }
     },
     lamp(g) {
-      mesh(CYL, '#FFFFFF', 0, .05, 0, .3, .1, .3, g, { outline: 1.05 }); mesh(CYL, '#B9C6D0', 0, .75, 0, .04, 1.4, .04, g);
+      mesh(CYL, '#D9A06E', 0, .05, 0, .32, .1, .32, g, { outline: 1.04 }); mesh(HALF, '#EBC08C', 0, .1, 0, .24, .1, .24, g); mesh(CYL, '#D9A06E', 0, .75, 0, .04, 1.3, .04, g); mesh(SPH, '#FFF3E6', 0, 1.3, 0, .1, .07, .1, g);
       decorAnim.push({ type: 'spin', m: mesh(STAR, '', 0, 1.55, 0, .26, .26, .26, g, { mat: basic('#FFE27A'), outline: 1.08 }) });
     },
     balloon(g) {
-      mesh(BOX, '#C98A5A', 0, .06, 0, .22, .12, .22, g);
+      rb('#A9DDF7', 0, .15, 0, .34, .3, .34, .06, g, { outline: 1.03 }); rb('#FF8FA3', 0, .15, 0, .08, .31, .35, .02, g, { cast: false }); for (const s of [-1, 1]) mesh(SPH, '#FF8FA3', s * .08, .34, 0, .09, .05, .06, g, { cast: false });
       for (const [x, z, c, h, ph] of [[0, 0, '#FF8FA3', 1.9, 0], [.32, .1, '#A9DDF7', 1.7, 1], [-.28, .14, '#FFE27A', 1.6, 2]]) {
         const str = mesh(CYL, '#FFFFFF', x / 2, h / 2 + .1, z / 2, .008, h, .008, g, { cast: false }); str.rotation.z = -x * .35;
         decorAnim.push({ type: 'bob', m: mesh(SPH, c, x, h + .28, z, .26, .32, .26, g, { outline: 1.05 }), y: h + .28, ph });
@@ -4184,7 +4187,8 @@ const World = (() => {
     },
     rug(g) { ['#FF9DB5', '#FFB86B', '#FFE27A', '#9BD77E', '#A9DDF7', '#CDBBFF'].forEach((c, i) => mesh(CYL, c, 0, .015 + i * .004, 0, 1.6 - i * .22, .02, 1.1 - i * .15, g, { cast: false, receive: true })); },
     fishbowl(g) {
-      mesh(CYL, '#C98A5A', 0, .3, 0, .38, .6, .38, g, { outline: 1.04 });
+      mesh(CYL, '', 0, .57, 0, .46, .08, .46, g, { outline: 1.03, mat: texToon('planks', '#EBC08C', .6, .6) }); for (let i = 0; i < 3; i++) mesh(CYL, '#C98A5A', Math.cos(i * 2.1 + .5) * .28, .27, Math.sin(i * 2.1 + .5) * .28, .045, .54, .045, g);
+      mesh(SPH, '#F2D9A8', 0, .78, 0, .3, .08, .3, g, { cast: false }); for (const s of [-1, 1]) mesh(SPH, '#6FBE6A', s * .14, .92, -.1, .035, .16, .06, g, { cast: false });
       mesh(SPH, '', 0, 1.02, 0, .36, .33, .36, g, { mat: new T.MeshToonMaterial({ color: '#7FD3F0', gradientMap: grad, transparent: true, opacity: .5 }), cast: false });
       mesh(SPH, '', 0, 1.05, 0, .44, .42, .44, g, { mat: new T.MeshToonMaterial({ color: '#E9F7FF', gradientMap: grad, transparent: true, opacity: .3 }), cast: false });
       for (let i = 0; i < 2; i++) {
@@ -4194,29 +4198,34 @@ const World = (() => {
       }
     },
     piano(g) {
-      mesh(BOX, '#FF8FA3', 0, .45, 0, 1.2, .9, .55, g, { outline: 1.03 }); mesh(BOX, '#FFFFFF', 0, .93, .1, 1.1, .06, .32, g);
-      for (const x of [-.36, -.2, .04, .2, .36]) mesh(BOX, '', x, .97, 0, .07, .04, .16, g, { mat: toon(INK), cast: false });
-      mesh(BOX, '#FF8FA3', 0, 1.2, -.22, 1.2, .5, .1, g, { outline: 1.03 }); mesh(STAR, '#FFE27A', .35, 1.3, -.16, .08, .08, .08, g);
+      rb('#FF8FA3', 0, .5, -.04, 1.3, .9, .52, .1, g, { outline: 1.02 }); rb('#FF8FA3', 0, 1.14, -.2, 1.3, .62, .22, .09, g, { outline: 1.02 }); rb('#FFB7C9', 0, .8, .26, 1.24, .12, .34, .05, g, { outline: 1.02 });
+      for (let i = 0; i < 9; i++) rb('#FFFFFF', -.5 + i * .125, .88, .29, .115, .05, .28, .02, g, { cast: false });
+      for (const i of [0, 1, 3, 4, 5, 7]) mesh(BOX, '', -.4375 + i * .125, .93, .23, .06, .05, .16, g, { mat: toon(INK), cast: false });
+      rb('#FFFFFF', 0, 1.18, -.05, .44, .34, .03, .015, g, { cast: false }).rotation.x = -.15; mesh(STAR, '#FFE27A', .48, 1.2, -.07, .08, .08, .08, g, { cast: false }); for (const s of [-1, 1]) mesh(CYL, '#E8778C', s * .52, .4, .32, .05, .72, .05, g);
+      mesh(CYL, '#E8778C', 0, .2, .82, .06, .4, .06, g); mesh(CYL, '#FFE27A', 0, .43, .82, .26, .1, .26, g, { outline: 1.04 });
     },
     jack(g) { jackMesh(g, 1.5); },
     shelf(g) {
-      mesh(BOX, '#B98A62', 0, .75, 0, 1, 1.5, .35, g, { outline: 1.04 });
-      for (const y of [.4, 1.05]) for (const [x, c] of [[-.32, '#FF8FA3'], [-.12, '#7EC8F2'], [.08, '#FFE27A'], [.28, '#8FD694']]) mesh(BOX, c, x, y, .1, .15, .45, .22, g);
+      const wd = texToon('planks', '#D9A06E', .5, 1); rb('', 0, .8, -.15, 1.1, 1.56, .06, .02, g, { mat: wd });
+      for (const s of [-1, 1]) rb('', s * .53, .8, .02, .08, 1.6, .4, .03, g, { mat: wd, outline: 1.02 }); for (const y of [.08, .56, 1.04, 1.56]) rb('', 0, y, .02, 1.12, .08, .4, .03, g, { mat: wd });
+      for (const [y, xs] of [[.29, 5], [.77, 6]]) for (let i = 0; i < xs; i++) { const h = .3 + (i * 7 % 3) * .04, b = rb(['#FF8FA3', '#7EC8F2', '#FFE27A', '#8FD694', '#CDBBFF'][(i + (y > .5 ? 2 : 0)) % 5], -.4 + i * .125, y - .15 + h / 2 - .01, .05, .1, h, .26, .02, g, { cast: false }); if (i === xs - 1) b.rotation.z = -.2; }
+      mesh(SPH, '#FFC98F', -.25, 1.19, .06, .12, .12, .11, g); mesh(SPH, '#FFC98F', -.25, 1.36, .06, .1, .1, .1, g); for (const s of [-1, 1]) mesh(SPH, '#FFC98F', -.25 + s * .08, 1.44, .06, .035, .035, .03, g); mesh(CYL, '#7ED9C3', .2, 1.16, .06, .1, .16, .1, g); mesh(SPH, '#7FCB7A', .2, 1.31, .06, .14, .11, .13, g);
     },
     globe(g) {
-      mesh(CYL, '#8A5530', 0, .08, 0, .3, .12, .3, g, { outline: 1.05 }); mesh(CYL, '#8A5530', 0, .25, 0, .05, .3, .05, g);
+      mesh(CYL, '#C98A5A', 0, .06, 0, .32, .12, .32, g, { outline: 1.04 }); mesh(HALF, '#D9A06E', 0, .11, 0, .22, .1, .22, g); mesh(CYL, '#C98A5A', 0, .22, 0, .045, .2, .045, g); { const ring = mesh(RING || (RING = new T.TorusGeometry(.47, .028, 8, 36)), '#FFD36E', 0, .68, 0, 1, 1, 1, g); ring.rotation.z = .4; }
       mesh(SPH, '#6FB8E8', 0, .68, 0, .4, .4, .4, g, { outline: 1.04 }); for (const [x, y, z, r] of [[.2, .78, .24, .14], [-.2, .6, .26, .16], [.05, .95, -.2, .12]]) mesh(SPH, '#7FCB7A', x, y, z, r, r * .7, r, g);
     },
     blocks(g) {
-      for (const [x, y, z, c] of [[-.28, .19, 0, '#FF8FA3'], [.16, .19, .08, '#7EC8F2'], [-.05, .57, .03, '#FFE27A']]) mesh(BOX, c, x, y, z, .38, .38, .38, g, { outline: 1.05 });
+      for (const [x, y, z, c] of [[-.28, .19, 0, '#FF8FA3'], [.16, .19, .08, '#7EC8F2'], [-.05, .57, .03, '#FFE27A']]) { rb(c, x, y, z, .4, .38, .4, .06, g, { outline: 1.03 }); const st2 = mesh(STAR, '#FFFFFF', x, y, z + .2, .1, .1, .04, g, { cast: false }); st2.rotation.z = x; }
     },
     beanbag(g) {
-      mesh(SPH, '#C9A7FF', 0, .42, 0, .72, .42, .72, g, { outline: 1.04 }); mesh(SPH, '#D8C2FF', 0, .8, -.18, .42, .34, .34, g, { outline: 1.05 });
+      mesh(SPH, '#C9A7FF', 0, .42, 0, .72, .42, .72, g, { outline: 1.04 }); mesh(SPH, '#D2BAFF', 0, .72, -.24, .5, .42, .36, g, { outline: 1.04 }); mesh(SPH, '#DCCBFF', 0, .7, .14, .42, .12, .4, g, { cast: false }); mesh(SPH, '#B08EF0', 0, 1.13, -.26, .07, .05, .07, g);
     },
     tree(g) {
-      mesh(CYL, '#8A5530', 0, .2, 0, .12, .4, .12, g);
-      for (const [y, r] of [[.75, .7], [1.25, .55], [1.7, .38]]) mesh(CONE, '#5FB86A', 0, y, 0, r, .7, r, g, { outline: 1.04 });
-      for (const [x, y, z, c] of [[.35, .7, .3, '#FF6B7A'], [-.3, .9, .3, '#FFE27A'], [.1, 1.25, .42, '#A9DDF7'], [-.2, 1.5, .2, '#FF8FA3'], [.28, 1.1, -.3, '#CDBBFF']]) mesh(SPH, c, x, y, z, .08, .08, .08, g);
+      mesh(CYL, '#FF8FA3', 0, .14, 0, .26, .28, .26, g, { outline: 1.04 }); mesh(CYL, '#FFFFFF', 0, .25, 0, .28, .07, .28, g); mesh(CYL, '#8A5530', 0, .36, 0, .1, .3, .1, g);
+      for (const [y, r, c] of [[.8, .74, '#56AD62'], [1.26, .58, '#63BC6E'], [1.7, .42, '#74CB7C']]) { mesh(CONE, c, 0, y, 0, r, .74, r, g, { outline: 1.03 }); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + y; mesh(SPH, c, Math.cos(a) * r * .84, y - .33, Math.sin(a) * r * .84, .15 * r + .06, .07, .15 * r + .06, g, { cast: false }); } }
+      for (let i = 0; i < 10; i++) { const a = i * 2.4, k = i / 10, r = .6 - k * .42; mesh(SPH, ['#FF6B7A', '#FFE27A', '#A9DDF7', '#FF8FA3', '#CDBBFF'][i % 5], Math.cos(a) * r, .68 + k * 1.05, Math.sin(a) * r, .075, .075, .075, g, { cast: false }); }
+      rb('#A9DDF7', .5, .13, .36, .28, .26, .28, .04, g); rb('#FFFFFF', .5, .13, .36, .06, .27, .29, .02, g, { cast: false }); rb('#FFE27A', -.48, .1, .42, .24, .2, .24, .04, g);
       decorAnim.push({ type: 'spin', m: mesh(STAR, '', 0, 2.15, 0, .16, .16, .16, g, { mat: basic('#FFE27A'), outline: 1.1 }) });
     }
   };
@@ -4238,22 +4247,27 @@ const World = (() => {
   const plotObjs = [];
   let portalCore = null;
   function buildGarden() {
-    for (const z of [13, 18.6]) mesh(BOX, '#E9C79A', VX + 26.3, .45, z, 4.3, .08, .06);
-    for (const x of [24.2, 28.4]) mesh(BOX, '#E9C79A', VX + x, .45, 15.8, .06, .08, 5.6);
-    for (const [x, z] of [[24.2, 13], [28.4, 13], [24.2, 18.6], [28.4, 18.6], [26.3, 18.6]]) mesh(CYL, '#E9C79A', VX + x, .35, z, .06, .7, .06);
+    const pk = (x, z, ry) => { const g = group(VX + x, 0, z, villageG); g.rotation.y = ry; rb('#FFFFFF', 0, .36, 0, .15, .72, .06, .025, g); const t = mesh(CONE, '#FFFFFF', 0, .77, 0, .075, .13, .03, g, { cast: false }); t.rotation.y = .4; };
+    for (let i = 0; i <= 10; i++) { pk(24.2 + i * .42, 13, 0); pk(24.2 + i * .42, 18.6, 0); if (i) { pk(24.2, 13 + i * .51, Math.PI / 2); pk(28.4, 13 + i * .51, Math.PI / 2); } }
+    for (const y of [.26, .54]) { for (const z of [13, 18.6]) rb('#F6EBDD', VX + 26.3, y, z - .04, 4.3, .07, .05, .02); for (const x of [24.2, 28.4]) rb('#F6EBDD', VX + x, y, 15.8, .05, .07, 5.6, .02); }
+    // 허수아비와 물뿌리개
+    { const h = group(VX + 28.05, 0, 13.45, villageG); mesh(CYL, '#B07A4F', 0, .6, 0, .05, 1.2, .05, h); mesh(CYL, '#B07A4F', 0, .85, 0, .035, 1, .035, h).rotation.z = Math.PI / 2; rb('#7FB8E6', 0, .78, 0, .42, .46, .26, .1, h, { outline: 1.03 }); mesh(SPH, '#FFE3B8', 0, 1.2, 0, .2, .19, .19, h, { outline: 1.04 }); mesh(CYL, '#E9C98A', 0, 1.33, 0, .32, .04, .32, h); mesh(HALF, '#E9C98A', 0, 1.34, 0, .18, .2, .18, h); mesh(CYL, '#FF8FA3', 0, 1.37, 0, .185, .05, .185, h); for (const s of [-1, 1]) { mesh(SPH, '#35435A', s * .07, 1.22, .18, .025, .03, .015, h); mesh(SPH, '#FFB7C9', s * .12, 1.16, .16, .04, .025, .02, h); mesh(SPH, '#FFE27A', s * .5, .85, 0, .1, .06, .08, h); } }
+    { const c = group(VX + 24.6, 0, 12.6, villageG); mesh(CYL, '#7ED9C3', 0, .2, 0, .19, .34, .19, c, { outline: 1.04 }); const n = mesh(CYL, '#7ED9C3', .28, .26, 0, .035, .36, .035, c); n.rotation.z = -.9; mesh(CYL, '#A4E8D8', .43, .38, 0, .08, .05, .08, c).rotation.z = -.9; const hd = mesh(new T.TorusGeometry(.14, .028, 6, 16), '#5BBFA8', -.17, .26, 0, 1, 1, 1, c); hd.rotation.x = 0; }
     sign('우리 텃밭', VX + 26.3, 1.15, 12.94, 2);
     // 채소 가게 (판매대)
     const stand = group(VX + 22.4, 0, 14.6, villageG);
-    mesh(BOX, '#C98A5A', 0, .45, 0, 1.6, .9, .8, stand, { outline: 1.03 });
-    for (let k = 0; k < 4; k++) mesh(SPH, ['#FF8A3D', '#FF4D6D', '#FFD54F', '#FF9A3D'][k], -.55 + k * .37, 1, 0, .14, .12, .14, stand);
-    for (const sx of [-.75, .75]) mesh(CYL, '#FFFFFF', sx, 1.1, -.3, .04, 2.2, .04, stand);
-    mesh(BOX, '#FF8FA3', 0, 2.25, -.15, 1.8, .1, 1, stand, { outline: 1.04 });
-    sign('채소 가게', 0, 1.75, .12, 1.6, stand);
+    rb('', 0, .42, 0, 1.9, .84, .8, .05, stand, { outline: 1.015, mat: texToon('planks', '#D9A06E', 1, .5) }); rb('', 0, .87, .03, 2.04, .08, .94, .03, stand, { mat: texToon('planks', '#EBC08C', 1, .5) });
+    ['#FF8A3D', '#FF4D6D', '#FFD54F', '#8FD694'].forEach((c, k) => { const b = group(-.72 + k * .48, .93, .08, stand); b.rotation.x = .18; rb('#C98A5A', 0, .05, 0, .42, .14, .56, .03, b); for (let i = 0; i < 6; i++) mesh(SPH, c, -.12 + (i % 3) * .12, .15, -.13 + Math.floor(i / 3) * .24, .085, .08, .1, b, { cast: false }); });
+    for (const sx of [-.92, .92]) for (const z of [-.36, .42]) mesh(CYL, '#FFFFFF', sx, z < 0 ? 1.2 : 1.1, z, .045, z < 0 ? 2.4 : 2.2, .045, stand);
+    { const aw = new T.MeshToonMaterial({ gradientMap: grad, map: canvasTex(64, (c, n) => { for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#FFFFFF' : '#7FCB7A'; c.fillRect(i * n / 4, 0, n / 4, n); } }, 1) }); aw.map.repeat.set(2, 1); const a2 = mesh(BOX, '', 0, 2.32, .06, 2.2, .06, 1.3, stand, { mat: aw, outline: 1.02 }); a2.rotation.x = .2; for (let i = 0; i < 8; i++) mesh(SPH, i % 2 ? '#FFFFFF' : '#7FCB7A', -.96 + i * .275, 2.17, .7, .138, .12, .03, stand, { cast: false }); }
+    for (const [x, z, c] of [[-1.3, .2, '#FF9A3D'], [1.3, .1, '#8FD694']]) { mesh(CYL, '', x, .18, z, .26, .36, .26, stand, { outline: 1.03, mat: texToon('planks', '#B98256', 1, .3) }); for (let i = 0; i < 4; i++) mesh(SPH, c, x + Math.cos(i * 1.6) * .1, .4, z + Math.sin(i * 1.6) * .1, .12, .11, .12, stand, { cast: false }); }
+    sign('채소 가게', 0, 1.8, .5, 1.6, stand);
     tag(stand, 'stand');
     GARDEN.forEach(([x, z], i) => {
       const g = group(VX + x, 0, z, villageG);
-      mesh(BOX, '#8A5A3C', 0, .1, 0, 1.4, .2, 1.4, g, { outline: 1.03, receive: true });
-      for (let k = 0; k < 3; k++) mesh(BOX, '#7A4E33', 0, .21, -.45 + k * .45, 1.2, .03, .12, g, { cast: false });
+      for (const s of [-1, 1]) { rb('', 0, .13, s * .68, 1.46, .26, .1, .03, g, { mat: texToon('planks', '#C98A5A', .8, .2) }); rb('', s * .68, .13, 0, .1, .26, 1.3, .03, g, { mat: texToon('planks', '#C98A5A', .2, .8) }); }
+      mesh(BOX, '', 0, .09, 0, 1.3, .18, 1.3, g, { receive: true, mat: texToon('sand', '#9A6847', .7, .7) });
+      for (let k = 0; k < 3; k++) { const m = mesh(CYL, '', 0, .17, -.4 + k * .4, .12, 1.2, .06, g, { receive: true, cast: false, mat: texToon('sand', '#8A5A3C', .3, .7) }); m.rotation.set(0, 0, Math.PI / 2); m.scale.set(.06, 1.2, .13); }
       const crop = group(0, .2, 0, g);
       const wet = emojiSprite('💧', .55); wet.position.set(0, 1.3, 0); wet.visible = false; g.add(wet);
       const ripe = emojiSprite('✨', .6); ripe.position.set(0, 1.5, 0); ripe.visible = false; g.add(ripe);
@@ -4264,7 +4278,7 @@ const World = (() => {
     const pg = group(VX + 12.4, 0, 10, villageG);
     ['#FF9DB5', '#FFE27A', '#7ED9C3', '#A9DDF7', '#CDBBFF'].forEach((c, i) => mesh(new T.TorusGeometry(1.3 - i * .14, .07, 8, 40), c, 0, 1.5, 0, 1, 1, 1, pg, { cast: false }));
     bakeOn = false; portalCore = mesh(new T.CircleGeometry(1, 32), '', 0, 1.5, 0, 1, 1, 1, pg, { mat: new T.MeshBasicMaterial({ color: '#E9F7FF', transparent: true, opacity: .55, side: T.DoubleSide }), cast: false });
-    mesh(CYL, '#C9C2B8', 0, .1, 0, 1.2, .2, .5, pg, { outline: 1.03 });
+    bakeOn = true; mesh(CYL, '', 0, .1, 0, 1.35, .2, .62, pg, { outline: 1.02, mat: texToon('sand', '#D6CBBE', 1, .5) }); mesh(CYL, '', 0, .24, 0, 1.05, .12, .42, pg, { mat: texToon('sand', '#E6DDD3', 1, .5) }); for (const s of [-1, 1]) for (const [x, y, r] of [[1.35, .2, .3], [1.62, .14, .22], [1.2, .16, .2]]) mesh(SPH, '#FFFFFF', s * x, y, .1, r, r * .75, r, pg, { cast: false }); for (let i = 0; i < 5; i++) { const a = .5 + i * .535; mesh(STAR, '#FFF3A8', Math.cos(a) * 1.5, 1.5 + Math.sin(a) * 1.5, .06, .11, .11, .08, pg, { cast: false }); } bakeOn = false;
     sign('점프 코스', 0, 3.25, .05, 2.2, pg);
     tag(pg, 'portal');
     OBS.push({ x0: 11, x1: 13.8, z0: 9.6, z1: 10.4 });
@@ -4272,12 +4286,12 @@ const World = (() => {
   function cropMesh(g, c, stage) {
     if (stage === 0) { mesh(SPH, '#6B4430', 0, .03, 0, .12, .06, .12, g, { cast: false }); return; }
     if (stage === 1) { for (const s of [-1, 1]) { const l = mesh(SPH, '#8FD694', s * .07, .12, 0, .08, .03, .05, g, { outline: 1.1 }); l.rotation.z = s * .5; } mesh(CYL, '#7FCB7A', 0, .06, 0, .015, .12, .015, g); return; }
-    if (stage === 2) { mesh(SPH, '#7FCB7A', 0, .25, 0, .3, .25, .3, g, { outline: 1.05 }); return; }
+    if (stage === 2) { for (let i = 0; i < 7; i++) { const a = i * .9, l = group(0, .05, 0, g); l.rotation.y = a; const m = mesh(SPH, i % 2 ? '#7FCB7A' : '#8FD694', .15, .17 + (i % 2) * .08, 0, .2, .04, .09, l); m.rotation.z = .8; } mesh(CYL, '#6FBE6A', 0, .18, 0, .03, .36, .03, g); return; }
     if (c === 'carrot') for (const [x, z] of [[-.3, -.25], [.3, 0], [-.1, .3]]) { mesh(CONE, '#FF8A3D', x, .1, z, .1, .22, .1, g, { outline: 1.08 }).rotation.x = Math.PI; for (const k of [-1, 0, 1]) mesh(SPH, '#7FCB7A', x + k * .05, .32, z, .04, .16, .04, g).rotation.z = k * .4; }
     else if (c === 'strawberry') { mesh(SPH, '#7FCB7A', 0, .22, 0, .38, .22, .38, g, { outline: 1.05 }); for (const [x, z] of [[-.25, .25], [.28, .18], [0, -.3], [.3, -.2]]) mesh(CONE, '#FF4D6D', x, .3, z, .09, .13, .09, g, { outline: 1.1 }).rotation.x = Math.PI; }
     else if (c === 'tomato') { mesh(CYL, '#C98A5A', .25, .45, -.25, .025, .9, .025, g); mesh(SPH, '#6FBE6A', 0, .45, 0, .32, .35, .32, g, { outline: 1.05 }); for (const [x, y, z] of [[-.2, .4, .25], [.22, .55, .2], [.05, .3, .3], [-.25, .6, -.1]]) mesh(SPH, '#FF5A4E', x, y, z, .1, .1, .1, g, { outline: 1.1 }); }
     else if (c === 'corn') for (const x of [-.25, .25]) { mesh(CYL, '#7FCB7A', x, .45, 0, .04, .9, .04, g); mesh(CYL, '#FFD54F', x + .08, .55, .05, .07, .3, .07, g, { outline: 1.08 }); mesh(SPH, '#8FD694', x - .1, .7, 0, .04, .25, .08, g).rotation.z = .6; }
-    else if (c === 'pumpkin') { mesh(SPH, '#FF9A3D', 0, .22, 0, .45, .3, .42, g, { outline: 1.04 }); mesh(CYL, '#7FCB7A', 0, .55, 0, .05, .14, .05, g); mesh(SPH, '#7FCB7A', .3, .3, .3, .2, .05, .16, g); }
+    else if (c === 'pumpkin') { mesh(SPH, '#FF8A2E', 0, .24, 0, .34, .28, .34, g, { outline: 1.04 }); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; mesh(SPH, i % 2 ? '#FF9A3D' : '#FFA850', Math.cos(a) * .22, .24, Math.sin(a) * .22, .2, .28, .2, g); } mesh(CYL, '#7FCB7A', 0, .55, 0, .05, .14, .05, g); mesh(SPH, '#7FCB7A', .3, .3, .3, .2, .05, .16, g); }
   }
   function setGarden(plots) {
     if (!ok) return;
@@ -4339,15 +4353,25 @@ const World = (() => {
   const VANISH_T = 3, VANISH_ON = 1.8;
   let course = 0, PLATS = COURSES[0].plats, CPS = COURSES[0].cps, FIN = COURSES[0].fin;
   const obIn = { x: 0, z: 0, jump: false };
-  let obbyG = null, ob = null, flags = [], trophy = null;
+  let COIL = null, obbyG = null, ob = null, flags = [], trophy = null;
+  let ROOF5 = null;
   function buildObby() {
     obbyG = new T.Group(); obbyG.visible = false; scene.add(obbyG);
     curParent = obbyG; curPick = [];
+    bakeOn = true;
     for (let i = 0; i < 30; i++) {
       const x = OX + (i * 7.3) % 24 - 12, z = 6 - (i * 4.1) % 76, y = -4 - (i % 3);
-      mesh(SPH, '#FFFFFF', x, y, z, 2.2, 1, 1.6, null, { cast: false }); mesh(SPH, '#FFFFFF', x + 1.4, y + .3, z, 1.5, .9, 1.2, null, { cast: false });
+      for (const [dx, dy, dz, r] of [[0, 0, 0, 1.7], [1.5, .1, .2, 1.3], [-1.5, 0, .1, 1.2], [.6, .7, 0, 1.2], [-.6, .5, -.2, 1.05]]) mesh(SPH, '#FFFFFF', x + dx, y + dy, z + dz, r, r * .72, r, null, { cast: false });
     }
-    mesh(CYL, '#C98A5A', OX - 3.2, .5, -.6, .07, 2, .07); sign('점프 코스', OX - 3.2, 1.6, -.55, 2.2);
+    // 멀리 떠 있는 작은 섬들과 무지개
+    for (let i = 0; i < 9; i++) { const sd = i % 2 ? 1 : -1, g = group(OX + sd * (8.5 + (i * 3.7) % 5), -1 + (i * 2.3) % 6, -2 - i * 7.6);
+      mesh(CYL, '', 0, 0, 0, 1.9, .5, 1.7, g, { mat: texToon('grass', '#A8E39A', 1.2, 1.2), outline: 1.02 }); mesh(CONE, '', 0, -1.35, 0, 1.75, 2.4, 1.55, g, { mat: texToon('sand', '#C79A6E', 2, 1) }).rotation.x = Math.PI;
+      if (i % 3 === 0) { mesh(BOX, '', 0, .75, 0, 1.1, 1, 1, g, { mat: texToon('stucco', '#FFF1DC', .5, .5) }); mesh(ROOF5 || (ROOF5 = new T.ConeGeometry(1, 1, 4)), '', 0, 1.65, 0, 1.05, .85, 1, g, { mat: texToon('roof', '#FF9EB0', 1, .5), outline: 1.02 }).rotation.y = Math.PI / 4; rb('#C98A5A', 0, .55, .52, .32, .6, .05, .02, g); }
+      else { mesh(CYL, '', 0, .7, 0, .14, 1, .14, g, { mat: texToon('planks', '#A8754B', .3, .6) }); mesh(SPH, '#7FCB7A', 0, 1.6, 0, .8, .7, .8, g, { outline: 1.03 }); mesh(SPH, '#8FD694', .4, 1.9, .2, .5, .45, .5, g); }
+      for (let k = 0; k < 5; k++) mesh(SPH, ['#FFB7C9', '#FFE27A', '#FFFFFF'][k % 3], Math.cos(k * 1.3) * 1.35, .3, Math.sin(k * 1.3) * 1.2, .1, .1, .1, g, { cast: false }); }
+    ['#FF9DB5', '#FFB86B', '#FFE27A', '#9BD77E', '#A9DDF7', '#CDBBFF'].forEach((c, i) => mesh(new T.TorusGeometry(15 - i * .7, .36, 8, 48, Math.PI), '', OX, -4, -74, 1, 1, 1, null, { mat: new T.MeshBasicMaterial({ color: c, fog: false }), cast: false }));
+    mesh(CYL, '#C98A5A', OX - 3.2, .4, -.7, .07, 2, .07); sign('점프 코스', OX - 3.2, 1.6, -.55, 2.2);
+    bakeOn = false; bake(obbyG, 24);
     curParent = houseG; curPick = pickH;
   }
   // 코스마다 처음 들어갈 때 한 번만 짓고, 다른 코스는 숨긴다
@@ -4356,30 +4380,36 @@ const World = (() => {
     C.g = new T.Group(); obbyG.add(C.g); curParent = C.g;
     const cols = ['#FF9DB5', '#FFE27A', '#7ED9C3', '#A9DDF7', '#CDBBFF', '#FFB86B'];
     C.plats.forEach((pl, k) => {
-      if (pl.jelly) pl.mesh = mesh(BOX, '', OX + pl.x, pl.y - .2, pl.z, pl.w + .02, .45, pl.d, null, { mat: new T.MeshToonMaterial({ color: '#FF5C9A', emissive: '#FF2E7E', emissiveIntensity: .35, gradientMap: grad, transparent: true, opacity: .92 }) });
-      else if (pl.vanish) pl.mesh = mesh(BOX, '', OX + pl.x, pl.y - .25, pl.z, pl.w, .5, pl.d, null, { mat: new T.MeshToonMaterial({ color: '#B9E6FF', gradientMap: grad, transparent: true, opacity: 1 }) });
+      if (pl.jelly) pl.mesh = mesh(rgeo(pl.w + .02, .45, pl.d, .16), '', OX + pl.x, pl.y - .2, pl.z, 1, 1, 1, null, { mat: new T.MeshToonMaterial({ color: '#FF5C9A', emissive: '#FF2E7E', emissiveIntensity: .35, gradientMap: grad, transparent: true, opacity: .92 }) });
+      else if (pl.vanish) pl.mesh = mesh(rgeo(pl.w, .5, pl.d, .2), '', OX + pl.x, pl.y - .25, pl.z, 1, 1, 1, null, { mat: new T.MeshToonMaterial({ color: '#B9E6FF', gradientMap: grad, transparent: true, opacity: 1 }) });
       else if (pl.pad) {
-        pl.mesh = mesh(BOX, '#FFD54F', OX + pl.x, pl.y - .25, pl.z, pl.w, .5, pl.d, null, { outline: 1.02, receive: true });
+        pl.mesh = mesh(rgeo(pl.w, .5, pl.d, .16), '#FFD54F', OX + pl.x, pl.y - .25, pl.z, 1, 1, 1, null, { outline: 1.02, receive: true }); mesh(CYL, '#FFF3A8', 0, .25, 0, pl.w * .36, .02, pl.w * .36, pl.mesh, { cast: false }); for (let i = 0; i < 3; i++) { const t = mesh(COIL || (COIL = new T.TorusGeometry(.42, .07, 8, 24)), '#B9C6D0', 0, -.36 - i * .16, 0, 1, 1, 1, pl.mesh); t.rotation.x = Math.PI / 2; }
         const ar = mesh(CONE, '#FF8A3D', OX + pl.x, pl.y + .35, pl.z, .35, .5, .35, null, { outline: 1.08 }); pl.arrow = ar;
-      } else pl.mesh = mesh(BOX, pl.c || cols[k % cols.length], OX + pl.x, pl.y - .25, pl.z, pl.w, .5, pl.d, null, { outline: 1.02, receive: true });
+      } else {
+        // 둥근 발판 + 아래로 매달린 흙·돌, 큰 발판은 잔디 섬. 윗면 높이와 크기(판정)는 그대로다
+        const col = pl.c || cols[k % cols.length], big = pl.w >= 3 && pl.d >= 3;
+        pl.mesh = mesh(rgeo(pl.w, .5, pl.d, .16), '', OX + pl.x, pl.y - .25, pl.z, 1, 1, 1, null, { outline: 1.015, receive: true, mat: big && !pl.spin ? texToon('grass', '#A8E39A', 1.5, 1.5) : texToon('plaster', col, 1, 1) });
+        const u = pl.mesh, ud = mesh(CONE, '', 0, -.25 - pl.w * .2, 0, pl.w * .44, pl.w * .42, pl.d * .44, u, { mat: texToon('sand', big ? '#C79A6E' : darker(col, .82), 1, 1), cast: false }); ud.rotation.x = Math.PI;
+        if (big && !pl.spin) { rb(col, 0, .2, 0, pl.w * .62, .11, pl.d * .62, .05, u, { receive: true, cast: false }); for (const [sx, sz, c] of [[-1, -1, '#FFB7C9'], [1, -1, '#FFE27A'], [1, 1, '#CDBBFF'], [-1, 1, '#FFFFFF']]) { mesh(SPH, '#7FCB7A', sx * (pl.w / 2 - .22), .3, sz * (pl.d / 2 - .22), .15, .12, .15, u, { cast: false }); mesh(SPH, c, sx * (pl.w / 2 - .22), .43, sz * (pl.d / 2 - .22), .07, .06, .07, u, { cast: false }); } }
+      }
       if (pl.spin) {
         const g = group(OX + pl.x, pl.y, pl.z, C.g);
         mesh(CYL, '#FFFFFF', 0, .3, 0, .28, .6, .28, g, { outline: 1.06 });
-        mesh(BOX, '#FF5C5C', 0, .45, 0, pl.spin.len * 2, .26, .26, g, { outline: 1.08 });
+        mesh(HALF, '#FFE27A', 0, .6, 0, .3, .2, .3, g); const br = mesh(CYL, '#FF5C5C', 0, .45, 0, .13, pl.spin.len * 2, .13, g, { outline: 1.05 }); br.rotation.z = Math.PI / 2; for (let i = -3; i <= 3; i++) if (i) { const w = mesh(CYL, '#FFFFFF', i * pl.spin.len * .29, .45, 0, .135, .22, .135, g, { cast: false }); w.rotation.z = Math.PI / 2; } for (const s of [-1, 1]) mesh(SPH, '#FF5C5C', s * pl.spin.len, .45, 0, .17, .17, .17, g);
         pl.spinG = g;
       }
     });
     C.flags = [];
     C.cps.slice(1).forEach(c => {
       const g = group(OX + c.x + 1.5, c.y, c.z, C.g);
-      mesh(CYL, '#FFFFFF', 0, .8, 0, .05, 1.6, .05, g);
+      mesh(CYL, '#FFFFFF', 0, .8, 0, .05, 1.6, .05, g); mesh(SPH, '#FFD54F', 0, 1.63, 0, .09, .09, .09, g); mesh(CYL, '#D6CBBE', 0, .06, 0, .2, .12, .2, g);
       const cloth = mesh(CONE, '#B9C6D0', .3, 1.35, 0, .2, .55, .05, g, { outline: 1.08 }); cloth.rotation.z = -Math.PI / 2; C.flags.push(cloth);
     });
     const F = C.fin; C.trophy = group(OX + F.x, F.y, F.z, C.g);
-    mesh(CYL, '#FFD54F', 0, .2, 0, .4, .4, .4, C.trophy, { outline: 1.05 }); mesh(CYL, '#FFD54F', 0, .6, 0, .08, .5, .08, C.trophy);
+    rb('', 0, .12, 0, 1.1, .24, 1.1, .06, C.trophy, { mat: texToon('sand', '#E6DDD3', .6, .6), outline: 1.03 }); rb('#C98A5A', 0, .3, 0, .7, .22, .7, .06, C.trophy, { outline: 1.03 }); for (const s of [-1, 1]) { mesh(CYL, '#FFFFFF', s * 1.55, 1.1, -.9, .08, 2.2, .08, C.trophy); mesh(SPH, '#FF8FA3', s * 1.55, 2.25, -.9, .16, .16, .16, C.trophy); const h = mesh(COIL || (COIL = new T.TorusGeometry(.42, .07, 8, 24)), '#FFD54F', s * .46, 1.08, 0, .42, .42, .6, C.trophy); h.rotation.y = 0; } for (let i = 0; i < 9; i++) { const k = (i - 4) / 4; const f = mesh(CONE, ['#FF9DB5', '#FFE27A', '#7ED9C3', '#A9DDF7'][i % 4], k * 1.4, 2.02 - (1 - k * k) * .28, -.9, .12, .24, .03, C.trophy, { cast: false }); f.rotation.x = Math.PI; } mesh(CYL, '#FFD54F', 0, .6, 0, .08, .5, .08, C.trophy);
     mesh(new T.CylinderGeometry(1, .5, 1, 16), '#FFD54F', 0, 1.05, 0, .45, .55, .45, C.trophy, { outline: 1.05 }); mesh(STAR, '#FFFFFF', 0, 1.6, 0, .18, .18, .18, C.trophy);
     sign(`${i + 1}단계 · ${C.name}`, OX + 3.4, 1.6, -.55, 3.4);
-    mesh(CYL, '#C98A5A', OX + 3.4, .5, -.6, .07, 2, .07);
+    mesh(CYL, '#C98A5A', OX + 3.4, .4, -.7, .07, 2, .07);
     curParent = houseG; curPick = pickH;
   }
   function useCourse(i) {
@@ -4499,7 +4529,8 @@ const World = (() => {
     if (pos) { guideM.position.set(pos[0], pos[1] + Math.abs(Math.sin(st.t * 3)) * .35, pos[2]); guideM.rotation.y = st.t * 2; }
   }
   function jackMesh(g, k = 1) {
-    mesh(SPH, '#FF9A3D', 0, .32 * k, 0, .38 * k, .32 * k, .36 * k, g, { outline: 1.05 });
+    mesh(SPH, '#FF9A3D', 0, .32 * k, 0, .37 * k, .32 * k, .35 * k, g, { outline: 1.05 });
+    for (const a of [.75, 1.4, 2.1, 2.9, 3.6, 4.3, 5]) mesh(SPH, '#FFA850', Math.sin(a + .1) * .2 * k, .32 * k, Math.cos(a + .1) * .19 * k, .2 * k, .31 * k, .19 * k, g, { cast: false });
     mesh(CYL, '#7FCB7A', 0, .68 * k, 0, .05 * k, .14 * k, .05 * k, g);
     const face = basic('#4A2A10');
     for (const sx of [-1, 1]) mesh(CONE, '', sx * .13 * k, .4 * k, .33 * k, .07 * k, .1 * k, .03 * k, g, { mat: face, cast: false });
@@ -4669,21 +4700,24 @@ const World = (() => {
   // 땅에 놓는 물건 6종 (코드로 만든 간단한 모델, 외부 파일 없음)
   function landItemMesh(kind, r, parent) {
     const g = new T.Group(); (parent || landG).add(g);
-    if (kind === 'tile') mesh(BOX, '#F0D6AA', 0, .04, 0, .98, .08, .98, g, { cast: false, receive: true });
-    else if (kind === 'path') mesh(BOX, '#DCD4E6', 0, .03, 0, .96, .06, .96, g, { cast: false, receive: true });
-    else if (kind === 'fence') { for (const x of [-.42, .42]) mesh(CYL, '#E3BE8E', x, .4, 0, .07, .8, .07, g); for (const y of [.3, .58]) mesh(BOX, '#F2D7AE', 0, y, 0, 1, .08, .07, g); }
+    if (kind === 'tile') rb('', 0, .04, 0, .98, .1, .98, .04, g, { cast: false, receive: true, mat: texToon('planks', '#F0D2A2', .5, .5) });
+    else if (kind === 'path') for (const [x, z, w, d] of [[-.24, -.25, .46, .44], [.25, -.22, .44, .5], [-.22, .23, .5, .46], [.27, .27, .4, .42]]) rb('', x, .03, z, w, .08, d, .035, g, { cast: false, receive: true, mat: texToon('sand', '#DCD4E6', .4, .4) });
+    else if (kind === 'fence') { for (const x of [-.375, -.125, .125, .375]) { rb('#FFFDF8', x, .36, 0, .16, .72, .07, .03, g); mesh(CONE, '#FFFDF8', x, .77, 0, .08, .13, .035, g, { cast: false }); } for (const y of [.24, .54]) rb('#F2E3CE', 0, y, -.05, 1, .08, .05, .02, g, { cast: false }); }
     else if (kind === 'tree') { mesh(CYL, '', 0, .45, 0, .11, .9, .11, g, { mat: texToon('planks', '#A8754B', .25, .5) }); mesh(SPH, '#7FCB7A', 0, 1.25, 0, .54, .48, .54, g, { outline: 1.03 }); for (let i = 0; i < 4; i++) mesh(SPH, ['#8FD694', '#6FBE6A'][i % 2], Math.cos(i * 1.57 + .4) * .32, 1.2 + (i % 2) * .22, Math.sin(i * 1.57 + .4) * .32, .33, .29, .33, g); mesh(SPH, '#9ADB86', .05, 1.62, .05, .32, .26, .32, g); }
     else if (kind === 'flower') { const c = ['#FF8FB1', '#FFE27A', '#B99CFF', '#FFFFFF'][r & 3]; mesh(CYL, '#6CC46C', 0, .18, 0, .03, .36, .03, g, { cast: false }); mesh(SPH, c, 0, .4, 0, .14, .11, .14, g); mesh(SPH, '#FFD84D', 0, .43, .06, .05, .05, .05, g, { cast: false }); }
-    else if (kind === 'lamp') { mesh(CYL, '#5A4E72', 0, .8, 0, .05, 1.6, .05, g); const h = new T.Mesh(SPH, landLampMat()); h.position.set(0, 1.66, 0); h.scale.setScalar(.17); g.add(h); }
-    else if (kind === 'brick') { mesh(BOX, '#E9A07A', 0, .04, 0, .96, .08, .96, g, { cast: false, receive: true }); for (const z of [-.24, .24]) mesh(BOX, '#F6C7A8', 0, .085, z, .9, .01, .03, g, { cast: false }); }
-    else if (kind === 'bush') { mesh(SPH, '#6CC46C', -.15, .3, 0, .36, .3, .34, g); mesh(SPH, '#86D67E', .2, .34, .05, .3, .28, .3, g); mesh(SPH, '#FF9DB5', .1, .55, .2, .06, .06, .06, g, { cast: false }); }
+    else if (kind === 'lamp') { mesh(CYL, '#5A4E72', 0, .06, 0, .15, .12, .15, g); mesh(CYL, '#5A4E72', 0, .8, 0, .045, 1.5, .045, g); mesh(CYL, '#5A4E72', 0, 1.5, 0, .13, .04, .13, g); mesh(CONE, '#5A4E72', 0, 1.87, 0, .2, .14, .2, g); const h = new T.Mesh(SPH, landLampMat()); h.position.set(0, 1.66, 0); h.scale.setScalar(.17); g.add(h); }
+    else if (kind === 'brick') { mesh(BOX, '#F6D9C2', 0, .025, 0, .98, .05, .98, g, { cast: false, receive: true }); for (const [x, z, w] of [[-.25, -.33, .46], [.25, -.33, .46], [-.37, 0, .22], [0, 0, .46], [.37, 0, .22], [-.25, .33, .46], [.25, .33, .46]]) rb(x > 0 ? '#E9A07A' : '#E3957E', x, .05, z, w, .08, .29, .03, g, { cast: false, receive: true }); }
+    else if (kind === 'bush') { mesh(SPH, '#6CC46C', -.15, .28, 0, .34, .29, .32, g, { outline: 1.03 }); mesh(SPH, '#86D67E', .2, .3, .05, .28, .27, .28, g, { outline: 1.03 }); mesh(SPH, '#7ACD76', .02, .44, -.04, .27, .22, .26, g); for (const [x, y, z] of [[.1, .55, .17], [-.25, .45, .24], [.32, .42, .24], [-.02, .3, .32]]) mesh(SPH, '#FF9DB5', x, y, z, .055, .055, .055, g, { cast: false }); }
     else if (kind === 'tent') {   // 캠핑 텐트 (캠핑장 퀘스트 선물)
       const tn = new T.Mesh(ROOF4 || CONE, toon('#FF9EB0')); tn.position.set(0, .45, 0); tn.scale.set(.62, .9, .62); tn.rotation.y = Math.PI / 4; tn.castShadow = true; g.add(tn);
-      mesh(BOX, '#B5596E', 0, .25, .3, .28, .45, .03, g, { cast: false });
+      { const f = mesh(BOX, '#B5596E', 0, .24, .36, .24, .46, .03, g, { cast: false }); f.rotation.x = -.42; } for (const s of [-1, 1]) { const f = mesh(BOX, '#FFF3E6', s * .15, .24, .37, .07, .5, .03, g, { cast: false }); f.rotation.set(-.42, 0, s * .2); }
+      mesh(CYL, '#E9C79A', 0, .95, 0, .015, .2, .015, g, { cast: false }); mesh(BOX, '#FFE27A', .07, 1, 0, .13, .08, .01, g, { cast: false });
     }
     else if (kind === 'hut') {   // 펫 놀이집: 문이 앞(돌린 방향)을 본다
-      mesh(BOX, '#FFE7C8', 0, .35, 0, .8, .7, .8, g, { outline: 1.04 }); const rf = new T.Mesh(ROOF4 || CONE, toon('#FF8FA3')); rf.position.set(0, .92, 0); rf.scale.set(.66, .45, .66); rf.rotation.y = Math.PI / 4; rf.castShadow = true; g.add(rf);
-      mesh(CYL, '#8A5A3A', 0, .26, .405, .16, .02, .16, g, { cast: false }).rotation.x = Math.PI / 2;
+      mesh(BOX, '', 0, .05, 0, .92, .1, .92, g, { mat: texToon('sand', '#D6CBBE', .5, .3) }); mesh(BOX, '', 0, .4, 0, .78, .62, .78, g, { outline: 1.02, mat: texToon('stucco', '#FFE7C8', .4, .4) });
+      for (const s of [-1, 1]) { const rf = mesh(BOX, '', s * .24, .88, 0, .64, .07, 1, g, { outline: 1.02, mat: texToon('roof', '#FF8FA3', .5, .5) }); rf.rotation.z = -s * .72; }
+      const gb = mesh(CYL, '#FFE7C8', 0, .72, 0, .28, .76, .28, g, { cast: false }); gb.rotation.set(Math.PI / 2, 0, 0);
+      mesh(CYL, '#FFFFFF', 0, .32, .39, .2, .03, .2, g, { cast: false }).rotation.x = Math.PI / 2; mesh(CYL, '#8A5A3A', 0, .32, .4, .16, .03, .16, g, { cast: false }).rotation.x = Math.PI / 2; mesh(STAR, '#FFE27A', 0, .7, .42, .08, .08, .06, g, { cast: false });
     }
     g.rotation.y = (r & 3) * Math.PI / 2;
     return g;
@@ -4695,14 +4729,32 @@ const World = (() => {
     if (landIsland === 'home') {
       const rooms = L.house.rooms, cab = site('cabin', 4, 4);
       const cg3 = group(0, 0, 0, cab); bakeOn = true; house3D(cg3, { w: 3.8, d: 3.6, h: 2.6, fl: rooms.includes('floor2') ? 2 : 1, wall: '#FFF1DC', roof: '#F0A56E', door: '#B5764A', shut: '#8FC9A8' }); bakeOn = false; bake(cg3); tag(cg3, 'cabin');
-      if (rooms.includes('room')) { const rm = tag(mesh(BOX, '#FFE7C8', 3.45, .9, 0, 2.9, 1.8, 3.3, cab, { outline: 1.03 }), 'cabin'); mesh(BOX, '#E9A066', 3.45, 1.9, 0, 3.1, .25, 3.5, cab); mesh(BOX, '#CFEFFF', 3.45, 1.05, 1.66, .6, .5, .06, cab, { cast: false }); }
-      if (rooms.includes('yard')) { mesh(BOX, '#C6EDA6', 0, .02, 3.4, 7, .04, 2.6, cab, { cast: false, receive: true }); mesh(CYL, '#E3BE8E', 2.6, .45, 3.6, .05, .9, .05, cab); mesh(BOX, '#FF8FA3', 2.6, .95, 3.6, .35, .26, .26, cab); }
-      if (landHas(L, 'garage')) { const gr = site('garage', 6.5, 38); mesh(BOX, '#C9C2DA', 0, .03, 0, 7, .06, 6, gr, { cast: false, receive: true }); for (const x of [-2.5, 0, 2.5]) mesh(BOX, '#FFFFFF', x, .07, 0, .12, .02, 4.6, gr, { cast: false }); mesh(BOX, '#5A4E72', -3.2, 1, -2.7, .12, 2, .12, gr); tag(mesh(BOX, '#FFD36E', -3.2, 1.9, -2.7, 1.3, .55, .1, gr), 'garage'); }
-      if (landHas(L, 'hall')) { const h = site('hall', 23.5, 36.5); tag(mesh(BOX, '#FFF6D8', 0, 1.6, 0, 6.6, 3.2, 5.4, h, { outline: 1.02 }), 'hall'); mesh(BOX, '#B99CFF', 0, 3.45, 0, 7.2, .5, 6, h); mesh(CYL, '#FFFFFF', 0, 4.1, 0, 1.4, .8, 1.4, h); for (const x of [-2.4, -.8, .8, 2.4]) mesh(CYL, '#FFFFFF', x, 1.4, 2.85, .18, 2.8, .18, h); tag(mesh(BOX, '#B57E48', 0, .9, 2.72, 1.2, 1.8, .08, h), 'hall');
+      if (rooms.includes('room')) { const rm = group(3.45, 0, 0, cab); bakeOn = true; house3D(rm, { w: 2.9, d: 3.2, h: 1.9, wall: '#FFE7C8', roof: '#F0A56E', door: false, chim: false, trim: '#FFFFFF' }); bakeOn = false; bake(rm); tag(rm, 'cabin'); }
+      if (rooms.includes('yard')) { const yd = group(0, 0, 0, cab); bakeOn = true; for (let i = 0; i < 4; i++) rb('', Math.sin(i * 2) * .12, .03, 2.7 + i * .62, .8, .08, .5, .035, yd, { cast: false, receive: true, mat: texToon('sand', '#E6DDD3', .4, .3) });
+        for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const x = s * (1.2 + i * .42); rb('#FFFFFF', x, .32, 4.75, .15, .64, .06, .025, yd); mesh(CONE, '#FFFFFF', x, .69, 4.75, .075, .12, .03, yd, { cast: false }); } for (const s of [-1, 1]) rb('#F6EBDD', s * 2.25, .4, 4.7, 2.4, .07, .05, .02, yd);
+        for (let i = 0; i < 12; i++) { const x = (i % 2 ? 1 : -1) * (1 + (i * .53) % 2.3), z = 2.7 + (i * .37) % 1.6; mesh(CYL, '#6CC46C', x, .12, z, .02, .24, .02, yd, { cast: false }); mesh(SPH, ['#FF8FB1', '#FFE27A', '#B99CFF', '#FFFFFF'][i % 4], x, .27, z, .1, .08, .1, yd, { cast: false }); }
+        mesh(CYL, '#C98A5A', 1.9, .5, 5.1, .05, 1, .05, yd); rb('#FF6B7A', 1.9, 1.05, 5.1, .3, .28, .42, .1, yd, { outline: 1.04 }); rb('#FFE27A', 2.08, 1.15, 5.1, .03, .18, .06, .015, yd); bakeOn = false; bake(yd); }
+      if (landHas(L, 'garage')) { const gr = site('garage', 6.5, 38); const gs = group(0, 0, 0, gr); bakeOn = true; mesh(BOX, '', 0, .03, 0, 7, .06, 6, gs, { cast: false, receive: true, mat: texToon('sand', '#CFC9DC', 3, 2.6) }); for (const x of [-2.5, 0, 2.5]) mesh(BOX, '#FFFFFF', x, .07, .6, .12, .02, 3.6, gs, { cast: false });
+        // 지붕 있는 차고: 뒷벽·기둥·기와지붕·공구 선반·타이어
+        mesh(BOX, '', .6, 1.3, -2.8, 5.6, 2.6, .2, gs, { mat: texToon('stucco', '#F3EAF8', 2.4, 1.2), outline: 1.01 }); for (const x of [-2.1, 3.3]) { mesh(BOX, '', x, 1.3, -1.9, .2, 2.6, 1.9, gs, { mat: texToon('stucco', '#F3EAF8', .8, 1.2), outline: 1.02 }); rb('#FFFFFF', x, 1.3, -.9, .28, 2.6, .28, .05, gs); }
+        const rf = mesh(BOX, '', .6, 2.86, -1.8, 6.2, .16, 2.7, gs, { mat: texToon('roof2', '#A996E0', 4, 1.8), outline: 1.01 }); rf.rotation.x = .16; rb('#FFFFFF', .6, 2.58, -.56, 6, .2, .12, .04, gs);
+        rb('', 1.6, .5, -2.4, 2.4, .1, .6, .03, gs, { mat: texToon('planks', '#EBC08C', 1.2, .3) }); for (const x of [.5, 2.7]) mesh(BOX, '#C98A5A', x, .24, -2.4, .1, .48, .5, gs); rb('#FF6B7A', 1, .68, -2.4, .5, .26, .3, .05, gs); rb('#7EC8F2', 2.1, .66, -2.4, .3, .22, .3, .05, gs);
+        for (const [x, c] of [[.8, '#FF8FA3'], [1.2, '#7ED9C3'], [1.6, '#FFE27A'], [2, '#7EC8F2']]) { rb(c, x, 1.75, -2.66, .08, .34, .05, .02, gs, { cast: false }); mesh(CYL, '#B9C6D0', x, 1.5, -2.66, .03, .26, .03, gs, { cast: false }); }
+        for (let i = 0; i < 3; i++) { const t = mesh(new T.TorusGeometry(.26, .11, 8, 20), '#35435A', -1.5, .12 + i * .22, -2.3, 1, 1, 1, gs); t.rotation.x = Math.PI / 2; } bakeOn = false; bake(gs);
+        tag(gs, 'garage'); const sgg = group(-2.9, 0, 2.5, gr); mesh(CYL, '#C98A5A', 0, .6, 0, .06, 1.2, .06, sgg); sign('차고', 0, 1.35, .05, 1.4, sgg); tag(sgg, 'garage'); }
+      if (landHas(L, 'hall')) { const h = site('hall', 23.5, 36.5); const hh = group(0, 0, 0, h); bakeOn = true; house3D(hh, { w: 6.6, d: 5, h: 3.2, wall: '#FFF6D8', roof: '#B99CFF', roofTex: 'roof2', door: '#B5764A', chim: false, porch: true });
+        mesh(BOX, '', 0, .16, 3.1, 5.6, .32, 1.3, hh, { receive: true, mat: texToon('sand', '#E6DDD3', 2.4, .6) }); mesh(BOX, '', 0, .08, 3.95, 3.4, .16, .5, hh, { receive: true, mat: texToon('sand', '#DDD3C6', 1.5, .3) });
+        for (const x of [-2.4, -.95, .95, 2.4]) { mesh(CYL, '#FFFFFF', x, 1.72, 3.42, .17, 2.7, .17, hh); rb('#FFFFFF', x, .42, 3.42, .48, .2, .48, .05, hh); rb('#FFFFFF', x, 3.1, 3.42, .48, .18, .48, .05, hh); }
+        rb('#FFFFFF', 0, 3.3, 3.1, 5.7, .26, 1.3, .06, hh, { outline: 1.01 }); rb('#FFF6D8', 0, 3.68, 3.5, 3.2, .7, .24, .1, hh, { outline: 1.02 });
+        mesh(BOX, '', 0, 5.9, 0, 1.7, 2.2, 1.7, hh, { mat: texToon('stucco', '#FFF6D8', .8, 1), outline: 1.015 }); rb('#FFFFFF', 0, 6.95, 0, 1.95, .18, 1.95, .06, hh); mesh(ROOF4, '', 0, 7.7, 0, 1.5, 1.4, 1.5, hh, { mat: texToon('roof2', '#B99CFF', 2, 1), outline: 1.02 }).rotation.y = Math.PI / 4; mesh(SPH, '#FFD84D', 0, 8.45, 0, .14, .14, .14, hh);
+        mesh(CYL, '#FFFFFF', 0, 6.15, .87, .56, .06, .56, hh, { cast: false }).rotation.x = Math.PI / 2; mesh(BOX, '#35435A', 0, 6.3, .92, .06, .32, .02, hh, { cast: false }); mesh(BOX, '#35435A', .11, 6.15, .92, .24, .05, .02, hh, { cast: false }); for (let i = 0; i < 12; i++) mesh(SPH, '#B99CFF', Math.sin(i * .5236) * .46, 6.15 + Math.cos(i * .5236) * .46, .91, .035, .035, .02, hh, { cast: false });
+        for (const s of [-1, 1]) { mesh(SPH, '#7FCB7A', s * 3.2, .45, 3.2, .5, .45, .45, hh, { outline: 1.03 }); for (let i = 0; i < 3; i++) mesh(SPH, '#FFB7C9', s * 3.2 - .2 + i * .2, .75, 3.5, .08, .08, .08, hh, { cast: false }); }
+        bakeOn = false; bake(hh); tag(hh, 'hall');
         const nm = NATION_NAMES[(L.nation || {}).name || 0], cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c2 = cv.getContext('2d'); c2.fillStyle = '#FFF6D8'; c2.fillRect(0, 0, 256, 64); c2.fillStyle = '#35435A'; c2.font = 'bold 30px sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(L.nation ? nm : '마을회관', 128, 33);
-        const sg = new T.Mesh(new T.PlaneGeometry(2.6, .65), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv) })); sg.position.set(0, 2.85, 2.74); sg.userData.dispose = true; h.add(sg); }
+        const sg = new T.Mesh(new T.PlaneGeometry(2.6, .65), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv) })); sg.position.set(0, 3.68, 3.64); sg.userData.dispose = true; h.add(sg); }
       if (landHas(L, 'flag')) {
-        const pz = site('plaza', 40, 40); mesh(CYL, '#E9E3F5', 0, .03, 0, 4.2, .06, 4.2, pz, { cast: false, receive: true }); mesh(CYL, '#C9C2DA', 0, .05, 0, 3.4, .06, 3.4, pz, { cast: false, receive: true });
+        const pz = site('plaza', 40, 40); const pg = group(0, 0, 0, pz); bakeOn = true; mesh(CYL, '', 0, .03, 0, 4.2, .06, 4.2, pg, { cast: false, receive: true, mat: texToon('sand', '#D9CFEA', 4, 4) }); mesh(CYL, '', 0, .05, 0, 3.5, .06, 3.5, pg, { cast: false, receive: true, mat: texToon('sand', '#F0EAF8', 4, 4) }); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; mesh(SPH, i % 2 ? '#FFB7C9' : '#CDBBFF', Math.cos(a) * 2.9, .08, Math.sin(a) * 2.9, .16, .03, .16, pg, { cast: false }); }
+        mesh(CYL, '', 0, .16, 0, .9, .26, .9, pg, { mat: texToon('sand', '#D6CBBE', 2, .4), outline: 1.02 }); mesh(CYL, '', 0, .36, 0, .56, .18, .56, pg, { mat: texToon('sand', '#E6DDD3', 2, .3) }); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; mesh(SPH, ['#FF8FA3', '#FFE27A', '#FFFFFF'][i % 3], Math.cos(a) * .72, .34, Math.sin(a) * .72, .1, .09, .1, pg, { cast: false }); } bakeOn = false; bake(pg);
         mesh(CYL, '#7A6A92', 0, 2.2, 0, .07, 4.4, .07, pz); mesh(SPH, '#FFD84D', 0, 4.45, 0, .12, .12, .12, pz);
         const N = L.nation || {}, fc = FLAG_COLORS[(N.flag || {}).c || 0], em = FLAG_EMBLEMS[(N.flag || {}).e || 0];
         const cv = document.createElement('canvas'); cv.width = 192; cv.height = 128; const g2 = cv.getContext('2d'); g2.fillStyle = fc[0]; g2.fillRect(0, 0, 192, 128); g2.fillStyle = fc[1]; g2.fillRect(0, 84, 192, 44); g2.font = '64px sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(em, 96, 54);
@@ -4728,7 +4780,7 @@ const World = (() => {
       ground.rotation.x = -Math.PI / 2; ground.position.set(g.userData.cx, terrainSet.has(k) ? 0 : .012, g.userData.cz); ground.receiveShadow = true;
       if (!terrainSet.has(k)) { const gr = mesh(LANDP || (LANDP = new T.PlaneGeometry(LCH, LCH)), '', g.userData.cx, 0, g.userData.cz, 1, 1, 1, g, { receive: true, cast: false, mat: texToon('grass', '#A8E39A', LCH / 3.2, LCH / 3.2) }); gr.rotation.x = -Math.PI / 2; } ground.userData.floor = true; ground.userData.dispose = true; g.add(ground); pickL.push(ground);
       mesh(BOX, terrainSet.has(k) ? '#B9C6D6' : '#C9A77A', g.userData.cx, -.53, g.userData.cz, LCH, 1, LCH, g, { cast: false });   // 섬 가장자리 흙 (윗면을 바닥보다 살짝 낮춰 깜빡임 방지)
-      if (terrainSet.has(k)) for (let n = 0; n < 3; n++) mesh(CONE, '#F2F7FC', g.userData.cx - 5 + n * 5, .8, g.userData.cz - 6 + (n % 2) * 3, 1.6, 1.6, 1.6, g);   // 새 지형: 눈 덮인 작은 언덕
+      if (terrainSet.has(k)) for (let n = 0; n < 3; n++) { const x = g.userData.cx - 5 + n * 5, z = g.userData.cz - 6 + (n % 2) * 3; mesh(CONE, '', x, .9, z, 1.7, 1.8, 1.7, g, { mat: texToon('sand', '#A9B6C6', 2, 1), outline: 1.02 }); mesh(CONE, '#FFFFFF', x, 1.36, z, .92, .96, .92, g); for (let i = 0; i < 4; i++) mesh(SPH, '#FFFFFF', x + Math.cos(i * 1.6) * 1.5, .1, z + Math.sin(i * 1.6) * 1.5, .5, .22, .45, g, { cast: false }); }   // 새 지형: 눈 덮인 작은 언덕
     }
     const w = landBounds.x1 - landBounds.x0 + 60, h = landBounds.z1 - landBounds.z0 + 60;
     landWater = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshToonMaterial({ color: '#8FD3F5', gradientMap: grad })); landWater.rotation.x = -Math.PI / 2;
@@ -4812,7 +4864,7 @@ const World = (() => {
     const g = new T.Group(); rideWheels = [];
     const wheel = (z, r) => { const w = mesh(new T.TorusGeometry(r, r * .32, 8, 18), INK, 0, r, z, 1, 1, 1, g); w.rotation.y = Math.PI / 2; mesh(CYL, '#FFFFFF', 0, r, z, r * .35, .06, r * .35, g, { cast: false }).rotation.z = Math.PI / 2; rideWheels.push({ m: w, r }); };
     if (kind === 'scooter') {
-      mesh(BOX, '#7ED9C3', 0, .14, 0, .42, .07, 1.25, g, { outline: 1.06 });
+      rb('#7ED9C3', 0, .16, 0, .42, .1, 1.3, .05, g, { outline: 1.04 }); rb('#5BBFA8', 0, .215, -.08, .3, .02, .8, .01, g, { cast: false }); for (const z of [.52, -.52]) mesh(HALF, '#FF8FA3', 0, .14, z, .09, .16, .19, g);
       wheel(.52, .11); wheel(-.52, .11);
       const pole = mesh(CYL, '#FF8FA3', 0, .62, .55, .045, 1, .045, g, { outline: 1.1 }); pole.rotation.x = -.18;
       mesh(CYL, '#FF8FA3', 0, 1.1, .64, .04, .62, .04, g, { outline: 1.1 }).rotation.z = Math.PI / 2;
@@ -4822,18 +4874,18 @@ const World = (() => {
       const fr = mesh(CYL, '#E8476A', 0, .4, 0, .05, 1, .05, g, { outline: 1.1 }); fr.rotation.x = Math.PI / 2;
       mesh(CYL, '#E8476A', 0, .45, .48, .04, .42, .04, g, { outline: 1.1 });
       mesh(CYL, '#E8476A', 0, .66, .48, .035, .55, .035, g, { outline: 1.1 }).rotation.z = Math.PI / 2;
-      mesh(BOX, '#35435A', 0, .44, -.12, .26, .06, .34, g, { outline: 1.06 });
-      mesh(BOX, '#FFE27A', 0, .55, .62, .22, .16, .2, g, { outline: 1.06 });
+      mesh(SPH, '#35435A', 0, .45, -.14, .15, .06, .2, g, { outline: 1.06 });
+      rb('', 0, .56, .64, .28, .2, .24, .05, g, { outline: 1.04, mat: texToon('planks', '#EBC08C', .4, .3) }); for (const [x, c] of [[-.07, '#FF8FA3'], [.07, '#FFE27A'], [0, '#FFFFFF']]) mesh(SPH, c, x, .68, .64 + (x ? 0 : .06), .06, .05, .06, g, { cast: false });
     } else if (kind === 'rainbow') {
       for (const [x, z, r, col] of [[0, .46, .4, '#FF9DB5'], [0, .1, .46, '#FFE27A'], [0, -.28, .44, '#7ED9C3'], [0, -.6, .34, '#A9DDF7']]) mesh(SPH, col, x, .18, z, r, r * .42, r, g, { outline: 1.05 });
       for (const [x, z] of [[-.55, .1], [.55, -.1], [0, .85]]) mesh(STAR, '', x, .34, z, .08, .08, .08, g, { mat: basic('#FFFFFF'), cast: false });
     } else if (kind === 'car') {
       // 차고에서 조립한 내 자동차 (코드로 만든 간단한 모델). 저사양·예전 그래픽은 테두리 없는 가벼운 모습
       const lo = LOW_GFX || S.gfxOld, ol = lo ? {} : { outline: 1.04 };
-      mesh(BOX, carColor, 0, .3, 0, .9, .28, 1.5, g, ol);
-      mesh(BOX, carColor, 0, .5, -.32, .82, .16, .62, g, ol);
-      mesh(BOX, '#FFF6E6', 0, .47, .2, .5, .05, .34, g, { cast: false });
-      mesh(BOX, '#CFEFFF', 0, .6, .5, .74, .22, .05, g, { cast: false });
+      rb(carColor, 0, .32, 0, .94, .32, 1.6, .15, g, ol);
+      rb(carColor, 0, .5, -.42, .84, .22, .56, .1, g, ol); rb('#FFFFFF', 0, .22, .78, .84, .1, .1, .05, g, { cast: false }); rb('#FFFFFF', 0, .22, -.78, .84, .1, .1, .05, g, { cast: false }); for (const x of [-.47, .47]) for (const z of [-.5, .5]) mesh(HALF, carColor, x * .94, .22, z, .1, .24, .28, g);
+      rb('#FFF6E6', 0, .49, .1, .56, .06, .4, .03, g, { cast: false });
+      rb('#CFEFFF', 0, .6, .46, .74, .24, .06, .03, g, { cast: false }).rotation.x = -.25;
       for (const [x, z] of [[-.47, .5], [.47, .5], [-.47, -.5], [.47, -.5]]) { const w = mesh(new T.TorusGeometry(.16, .07, 8, 16), INK, x, .19, z, 1, 1, 1, g); w.rotation.y = Math.PI / 2; rideWheels.push({ m: w, r: .16 }); }
       if (!lo) for (const x of [-.28, .28]) mesh(SPH, '#FFF3B0', x, .34, .76, .07, .07, .04, g, { cast: false });
     } else if (kind === 'cloud') {
@@ -5075,7 +5127,7 @@ const World = (() => {
       if (rainG.visible) { rainG.position.set(st.camX, 0, st.camZ); for (const d of rainG.children) { d.position.y -= dt * 12; if (d.position.y < 0) d.position.y += 9; } }
     }
     hemi.intensity = (raining && st.area === 'village' ? .36 : .5) - .28 * st.night; sun.intensity = .55 - .47 * st.night; lamp.intensity = 1.3 * st.night;
-    if (skyMat) { skyMat.uniforms.night.value = Math.max(st.night, raining && st.area === 'village' ? .25 : 0); skyDome.position.copy(camera.position); }
+    if (skyMat) { skyMat.uniforms.bot.value.set(st.area === 'obby' ? '#8FCDF2' : '#FFF3DF'); skyMat.uniforms.night.value = Math.max(st.night, raining && st.area === 'village' ? .25 : 0); skyDome.position.copy(camera.position); }
     sun.color.setRGB(1, .95 - .13 * st.night, .86 + .14 * st.night);   // 낮: 따뜻한 햇빛, 밤: 기존 밤 설정과 이어지는 푸른 달빛
     scene.background.setRGB(.75 - .55 * st.night, .91 - .66 * st.night, 1 - .45 * st.night); scene.fog.color.copy(scene.background);
     glassMat.color.set(st.night > .5 ? '#3A3F8F' : '#CFEFFF');
@@ -5554,9 +5606,10 @@ const World = (() => {
     snapshot() { if (!ok || !renderer) return null; placeBubble(); renderer.render(scene, camera); return renderer.domElement; },
     raceCancel() { if (race) { race.n.racing = false; st.run = false; race = null; } },
     // 내 펫을 표정·자세와 함께 사진으로 찍는다 (레슨 화면용, 같은 모습은 다시 찍지 않는다)
-    petPic(q, mood, act) {
+    runKit(name, rx, ry) { return texOf(name, rx, ry); }, runGeo(w, h, d, r) { return rgeo(w, h, d, r); }, get lowGfx() { return LOW_GFX || S.gfxOld; },
+    petPic(q, mood, act, near = 2.2) {
       if (!ok || !q || !q.hatched) return '';
-      const form = formOf(q.level), tint = dyeColor(q), dk = PUPPY_ON && DOG_OF[q.sp], key = [q.sp, q.hat, form, tint, q.back, q.neck, q.top, mood, act, dk && glbDogs[dk] ? 'g' : 'c'].join('|');
+      const form = formOf(q.level), tint = dyeColor(q), dk = PUPPY_ON && DOG_OF[q.sp], key = [q.sp, q.hat, form, tint, q.back, q.neck, q.top, mood, act, near, dk && glbDogs[dk] ? 'g' : 'c'].join('|');
       if (portraits['pet:' + key]) return portraits['pet:' + key];
       if (!pr) this.portrait(Object.keys(FRIENDS)[0]);
       if (!pr) return '';
@@ -5564,7 +5617,7 @@ const World = (() => {
       parts.dirt.visible = false; parts.setFace(mood);
       if (act) poseLimbs(parts, 1, { act, k: .3, t: 0 });
       prScene.add(parts.root);
-      const h = 1.85 * parts.root.scale.y; prCam.position.set(0, h * .62, h * 2.2); prCam.lookAt(0, h * .5, 0);
+      const h = 1.85 * parts.root.scale.y; prCam.position.set(0, h * .62, h * near); prCam.lookAt(0, h * .5, 0);
       pr.render(prScene, prCam); const url = pr.domElement.toDataURL('image/png');
       prScene.remove(parts.root); if (parts.dispose) parts.dispose();
       if (Object.keys(portraits).length > 60) for (const k of Object.keys(portraits)) if (k.startsWith('pet:')) delete portraits[k];
@@ -9214,9 +9267,9 @@ function openGame() {
   pushBack();
   const cv = wrap.querySelector('#gCanvas'), ctx = cv.getContext('2d');
   const img = new Image();
-  img.src = petSrc(p.sp, { mood: 'happy', stage: 'kid', hat: p.hat });
+  img.src = gamePet(p, 'happy');
   const sadImg = new Image();
-  sadImg.src = petSrc(p.sp, { mood: 'sad', stage: 'kid', hat: p.hat });
+  sadImg.src = gamePet(p, 'sad');
   let W = 0, H = 0, dpr = 1;
   function size() { dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   size(); window.addEventListener('resize', size);
@@ -9235,8 +9288,12 @@ function openGame() {
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(255,246,200,.7)';
     for (let i = 0; i < 26; i++) { const sx = (i * 97.3) % W, sy = (i * 53.7) % (H * .6); ctx.beginPath(); ctx.arc(sx, sy, (i % 3) + 1, 0, 7); ctx.fill(); }
-    ctx.fillStyle = '#FFFFFF'; ctx.globalAlpha = .9;
-    ctx.beginPath(); ctx.ellipse(W / 2, H + 10, W * .7, 40, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    const ball = (x, y, r, a, b) => { const q = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); q.addColorStop(0, a); q.addColorStop(1, b); ctx.fillStyle = q; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+    ball(W * .82, H * .16, Math.min(46, W * .1), '#FFFDF0', '#FFE08A');
+    for (const [cx, cy, k] of [[.16, .3, 1], [.7, .42, .8], [.32, .58, .65]]) for (const [dx, dy, r] of [[-26, 4, 18], [26, 5, 17], [0, -5, 25], [12, 7, 19], [-12, 8, 18]]) ball(W * cx + dx * k, H * cy + dy * k, r * k, 'rgba(255,255,255,.6)', 'rgba(226,214,255,.34)');
+    for (const [x, r, a, b] of [[.12, .42, '#B7E8B0', '#6DB98A'], [.9, .46, '#A9E0B4', '#62AE86']]) ball(W * x, H + W * r - 58, W * r, a, b);
+    const hill = ctx.createLinearGradient(0, H - 34, 0, H); hill.addColorStop(0, '#C9F2B8'); hill.addColorStop(1, '#8FD694'); ctx.fillStyle = hill;
+    ctx.beginPath(); ctx.ellipse(W / 2, H + 10, W * .7, 40, 0, 0, 7); ctx.fill();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const it of g.items) { ctx.font = `${it.s}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.fillText(it.k.e, it.x, it.y); }
     const ps = PS(), py = H - ps - 8;
@@ -9304,8 +9361,10 @@ const AW = 240, AH = 320;
 const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 const hit = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
 
+// 캔버스 게임 속 펫: 3D로 그린 초상을 쓰고, 3D가 안 되면 예전 그림
+function gamePet(p, mood) { try { const u = World.ok && World.petPic(p, mood, undefined, 1.75); if (u) return u; } catch (e) {} return petSrc(p.sp, { mood, stage: 'kid', hat: p.hat }); }
 function petImages(p) {
-  const mk = mood => { const i = new Image(); i.src = petSrc(p.sp, { mood, stage: 'kid', hat: p.hat }); return i; };
+  const mk = mood => { const i = new Image(); i.src = gamePet(p, mood); return i; };
   return { happy: mk('happy'), sad: mk('sad') };
 }
 function rrect(ctx, x, y, w, h, r) {
@@ -11527,28 +11586,39 @@ function openRunner() {
   size(); window.addEventListener('resize', size);
   const mats = {}, mat = c => mats[c] || (mats[c] = new T3.MeshToonMaterial({ color: c, gradientMap: World.gradMap }));
   const BOX = new T3.BoxGeometry(1, 1, 1), CYL = new T3.CylinderGeometry(1, 1, 1, 18), CONE = new T3.ConeGeometry(1, 1, 16), SPH = new T3.SphereGeometry(1, 18, 14);
-  const add = (geo, c, x, y, z, sx, sy, sz, parent = scene) => { const m = new T3.Mesh(geo, mat(c)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m; };
-  add(BOX, '#7FCF7A', 0, -.3, -20, 40, .5, 90);
-  add(BOX, '#E9B98A', 0, -.05, -20, 4.9, .1, 90);
-  for (const x of [-2.55, 2.55]) add(BOX, '#FFF3D6', x, -.02, -20, .2, .1, 90);
+  const shade = !World.lowGfx;
+  if (shade) { rd.shadowMap.enabled = true; rd.shadowMap.type = T3.PCFSoftShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.position.set(-5, 12, 4); sun.target.position.set(0, 0, -8); scene.add(sun.target); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 14, bottom: -22, near: 1, far: 40 }); }
+  const add = (geo, c, x, y, z, sx, sy, sz, parent = scene) => { const m = new T3.Mesh(geo, typeof c === 'string' ? mat(c) : c); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = shade; m.receiveShadow = shade; parent.add(m); return m; };
+  const tmat = (n, c, rx, ry) => mats[n + c] || (mats[n + c] = new T3.MeshToonMaterial({ color: c, gradientMap: World.gradMap, map: World.runKit(n, rx, ry) }));
+  const box = (c, x, y, z, w, h, d, r, parent) => add(World.runGeo(w, h, d, r), c, x, y, z, 1, 1, 1, parent);
+  add(BOX, tmat('grass', '#A8E39A', 12, 28), 0, -.3, -20, 40, .5, 90).castShadow = false;
+  add(BOX, tmat('plaster', '#F3D3A6', 2, 34), 0, -.05, -20, 4.9, .1, 90).castShadow = false;
+  const curb = []; for (let i = 0; i < 32; i++) for (const x of [-2.6, 2.6]) { const c = box(i % 2 ? '#FFF3D6' : '#FFB7C9', x, .04, 6 - i * 2, .26, .2, 1.92, .07); c.castShadow = false; curb.push(c); }
   const dashes = [];
   for (let i = 0; i < 16; i++) for (const x of [-.78, .78]) dashes.push(add(BOX, '#FFF3D6', x, .02, -i * 4, .1, .02, 1.6));
   const scenery = [];
   for (let i = 0; i < 18; i++) {
     const g = new T3.Group(), side = i % 2 ? 1 : -1; g.position.set(side * (4 + (i * 7 % 5)), 0, -i * 3.4); scene.add(g);
-    if (i % 3 === 2) { for (const [x, r, c] of [[0, .55, '#FF9DB5'], [.5, .4, '#FFE27A'], [-.5, .4, '#CDBBFF']]) add(SPH, c, x, r, 0, r, r, r, g); }
-    else { add(CYL, '#C98A5A', 0, .6, 0, .16, 1.2, .16, g); add(CONE, i % 3 ? '#8FD694' : '#7ED9C3', 0, 1.9, 0, .9, 1.8, .9, g); add(CONE, '#A8E39A', 0, 2.8, 0, .6, 1.2, .6, g); }
+    const wood = tmat('planks', '#A8754B', .3, .6);
+    if (i % 6 === 5) {   // 작은 집
+      add(BOX, tmat('sand', '#D6CBBE', 1, .3), 0, .1, 0, 2.3, .2, 2.1, g); add(BOX, tmat('stucco', ['#FFF1DC', '#DCEBFA', '#FFE1EC'][i % 5 % 3], 1, 1), 0, 1, 0, 2, 1.7, 1.8, g);
+      for (const s of [-1, 1]) { const r = add(BOX, tmat('roof', i % 4 ? '#FF9EB0' : '#8E9BEA', 1.4, 1), 0, 2.2, s * .5, 2.4, .12, 1.36, g); r.rotation.x = s * .62; }
+      const gb = add(CYL, tmat('stucco', '#FFF1DC', 1, 1), 0, 1.66, 0, .66, 1.9, .66, g); gb.rotation.z = Math.PI / 2; box('#C98A5A', -side * 1.01, .68, 0, .08, .95, .5, .03, g); for (const z of [-.58, .58]) box('#CFEFFF', -side * 1.01, 1.12, z, .08, .42, .36, .03, g);
+      for (const x of [-.5, .5]) { box('#FFFFFF', x, 1.1, .92, .56, .56, .06, .02, g); box('#CFEFFF', x, 1.1, .95, .44, .44, .06, .02, g); }
+    } else if (i % 3 === 2) { for (const [x, z, r, c] of [[0, 0, .6, '#7FCB7A'], [.55, .15, .45, '#8FD694'], [-.55, .1, .45, '#6FBE6A']]) add(SPH, c, x, r * .8, z, r, r * .85, r, g); for (let k = 0; k < 6; k++) add(SPH, ['#FF9DB5', '#FFE27A', '#CDBBFF', '#FFFFFF'][k % 4], -.7 + k * .28, .72 + (k % 2) * .2, .42, .1, .1, .1, g); }
+    else if (i % 4 < 2) { add(CYL, wood, 0, .7, 0, .16, 1.4, .16, g); add(SPH, '#7FCB7A', 0, 1.95, 0, .95, .85, .95, g); add(SPH, '#8FD694', .5, 2.25, .2, .55, .5, .55, g); add(SPH, '#6FBE6A', -.5, 2.1, .1, .55, .5, .55, g); add(SPH, '#9ADB86', 0, 2.65, 0, .55, .45, .55, g); for (const k of [0, 1, 2]) add(SPH, '#FF7A7A', Math.cos(k * 2 + .8) * .85, 1.8 + k * .22, Math.sin(k * 2 + .8) * .85, .1, .1, .1, g); }
+    else { add(CYL, wood, 0, .5, 0, .16, 1, .16, g); for (const [y, r, c] of [[1.3, 1, '#6FBE6A'], [2, .78, '#7FCB7A'], [2.65, .52, '#8FD694']]) add(CONE, c, 0, y, 0, r, 1.15, r, g); }
     scenery.push(g);
   }
-  const parts = World.makePet(p); scene.add(parts.root);
+  const parts = World.makePet(p); scene.add(parts.root); if (shade) parts.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
   parts.root.scale.setScalar(1.05); parts.root.rotation.y = Math.PI;
   const g = { lane: 1, x: 0, y: 0, vy: 0, run: false, over: false, time: 0, score: 0, hearts: 3, inv: 0, speed: 10, items: [], next: 18, t: 0, last: 0, stars: 0 };
   const scoreEl = wrap.querySelector('#rnScore'), heartEl = wrap.querySelector('#rnHearts'), timeEl = wrap.querySelector('#rnTime');
   const showHearts = () => { heartEl.textContent = '♥'.repeat(g.hearts) + '♡'.repeat(3 - g.hearts); };
   function makeItem(kind, lane, z) {
     const m = new T3.Group(); m.position.set(RUN_LANES[lane], 0, z); scene.add(m);
-    if (kind === 'wall') { add(BOX, '#B5723F', 0, .7, 0, 1.25, 1.4, .9, m); add(BOX, '#DFA468', 0, .7, .46, 1.05, .2, .02, m); add(BOX, '#DFA468', 0, 1.12, .46, 1.05, .16, .02, m); add(BOX, '#DFA468', 0, .28, .46, 1.05, .16, .02, m); }
-    else if (kind === 'low') { add(BOX, '#FF5C8A', 0, .28, 0, 1.4, .56, .3, m); for (const x of [-.45, 0, .45]) add(CYL, '#FFFFFF', x, .34, .17, .09, .02, .09, m).rotation.x = Math.PI / 2; }
+    if (kind === 'wall') { const wd = tmat('planks', '#D9A06E', 1, 1), tr = tmat('planks', '#B07A4F', 1, .3); box(wd, 0, .7, 0, 1.22, 1.36, .9, .05, m); for (const y of [.12, 1.3]) box(tr, 0, y, 0, 1.32, .2, 1, .04, m); for (const x of [-.56, .56]) box(tr, x, .7, 0, .18, 1.3, 1, .04, m); const cr = box(tr, 0, .7, .45, .14, 1.36, .08, .03, m); cr.rotation.z = .72; }
+    else if (kind === 'low') { for (const x of [-.6, .6]) { box('#FFFFFF', x, .3, 0, .14, .6, .14, .04, m); box('#B9C6D0', x, .05, 0, .3, .1, .5, .04, m); add(SPH, '#FFE27A', x, .64, 0, .1, .1, .1, m); } for (let i = 0; i < 5; i++) box(i % 2 ? '#FFFFFF' : '#FF5C8A', -.5 + i * .25, .4, .02, .25, .26, .14, .04, m); }
     else if (kind === 'star') { const st = new T3.Mesh(World.starGeo, new T3.MeshBasicMaterial({ color: '#FFD23F' })); st.position.y = .95; st.scale.set(.42, .42, .42); m.add(st); }
     else if (kind === 'heart') { add(SPH, '#FF5C8A', -.14, 1, 0, .2, .2, .1, m); add(SPH, '#FF5C8A', .14, 1, 0, .2, .2, .1, m); const c = add(CONE, '#FF5C8A', 0, .78, 0, .32, .36, .1, m); c.rotation.z = Math.PI; }
     g.items.push({ kind, lane, z, m, used: false });
@@ -11600,6 +11670,7 @@ function openRunner() {
       timeEl.textContent = Math.max(0, Math.ceil(RUN_SEC - g.time));
       g.vy -= 26 * dt; g.y = Math.max(0, g.y + g.vy * dt); if (g.y === 0) g.vy = 0;
       g.inv = Math.max(0, g.inv - dt);
+      for (const d of curb) { d.position.z += dz; if (d.position.z > 8) d.position.z -= 64; }
       for (const d of dashes) { d.position.z += dz; if (d.position.z > 6) d.position.z -= 64; }
       for (const gr of scenery) { gr.position.z += dz * .9; if (gr.position.z > 7) gr.position.z -= 61; }
       g.next -= dz;
