@@ -46,3 +46,17 @@
 - 전신 기준 그림: `tools/ai3d/refs_full/` (Meshy 그림 생성, 같은 라이선스).
 - 받은 GLB는 `tools/ai3d/fit_dog.py`가 16,000 삼각형으로 줄이고 뼈대·동작 8개를 붙여 내보냅니다(`node tools/ai3d/import_all.js`).
 - 포메라니안·골든은 아직 예전 Blender 모델입니다. Meshy 무료 크레딧(매일 체크인)으로 이어서 만들 예정입니다.
+
+## 마을·집 안 새 그래픽 (2026-12-23, v84)
+
+스톰 아일랜드(`Documents/STORM_ISLE`)의 배경에 쓰던 무료 자료를 밝은 만화 색에 맞게 바꿔 썼습니다.
+
+| 파일 | 원본 | 라이선스 |
+|---|---|---|
+| `www/models/tex/*.jpg` 8장(회벽·벽지·기와 2종·마루·판자·잔디·모래) | Poly Haven: white_stucco, painted_plaster_wall, clay_roof_tiles, grey_roof_tiles, wood_floor, brown_planks_05, leafy_grass, coast_sand_01 | CC0 |
+| `www/models/interior/*.glb` 5개(화분 2·협탁·서랍장·부엌 서랍) | Quaternius Ultimate House Interior Pack | CC0 |
+
+- 질감은 512px 밝은 흑백 무늬로 바꿔 두고, 색은 게임 코드(`texToon`)가 입힙니다. 못 불러오면 무늬 없는 단색으로 보입니다.
+- 건물(`house3D`), 둥근 가구(`rb`), 나무(`tree`), 벤치(`bench`)는 코드로 만듭니다.
+- 움직이지 않는 물체는 `bakeOn` 상태에서 만들고 `bake()`가 재질별 한 덩어리로 합칩니다. **나중에 움직이거나 색이 바뀌거나 숨겨야 하는 물체는 `bakeOn = false`로 두고 만들어야 합니다.**
+- 한 화면 그리기 횟수(1280×800, 컴퓨터에서 잰 값): 집 203 → 115, 마을 904 → 871. 실제 휴대폰 속도는 재지 않았습니다.

@@ -734,3 +734,15 @@ test('캐릭터 검토 반영: 쉴 때 얼굴이 보이고 가까이, 모자는 
   assert.ok(html.includes('if (img) return `<img class="pic p3d"'), '도감·영어 화면 펫 그림도 3D 모델');
   assert.ok(!html.includes('민트색 작은 용 뿔을 단'), '말티푸 설명이 새 모델과 맞는다');
 });
+
+test('입체 마을과 집 안: 질감·가구 파일이 있고 오프라인 캐시에 들어 있으며, 움직이지 않는 물체는 합쳐 그린다', () => {
+  const www = path.join(__dirname, '..', 'www'), sw = fs.readFileSync(path.join(www, 'sw.js'), 'utf8');
+  const tex = new Set([...html.matchAll(/tex(?:Toon|Of)\('(\w+)'/g)].map(m => 'models/tex/' + m[1] + '.jpg')); tex.add('models/tex/roof2.jpg');
+  const inter = [...html.match(/const INTERIOR = \[(.*)\];/)[1].matchAll(/\['(\w+)'/g)].map(m => 'models/interior/' + m[1] + '.glb');
+  assert.ok(tex.size >= 8 && inter.length === 5);
+  for (const f of [...tex, ...inter]) { assert.ok(fs.existsSync(path.join(www, f)), '파일 없음 ' + f); assert.ok(sw.includes(`'${f}'`), '오프라인 캐시 ' + f); }
+  assert.ok(html.includes('data-go="street"') && html.includes('street: [1.6, -15.6]'), '주택가로 가는 버튼');
+  assert.ok(html.includes('bake(houseG);') && html.includes('bake(villageG, 24);'), '그리기 횟수 줄이기');
+  const on = (html.match(/bakeOn = true/g) || []).length; assert.ok(on >= 5);
+  for (const dyn of ["ball = { m:", "nightBox = mesh(", "const tent = mesh(", "portalCore = mesh("]) assert.ok(new RegExp('bakeOn = false;[^\\n]*\\n? *' + dyn.replace(/[()[\]{}.]/g, '\\$&')).test(html), '움직이거나 바뀌는 물체는 합치지 않는다: ' + dyn);
+});
