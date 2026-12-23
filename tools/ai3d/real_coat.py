@@ -127,7 +127,7 @@ def poodle(c, D, L, sx, X, Y, Z):
 def nose_long(o, c, L, sx, X, Y, Z):
     f = (Y < -.5) * 1.; m = np.maximum(spot(sx, Z, 0, .826, .021, .017), .75 * spot(sx, Z, 0, .795, .004, .02)); e = np.maximum(spot(sx, Z, .061, .855, .014, .015), spot(sx, Z, -.061, .855, .014, .015)); return mix(o, C(.05, .035, .035), np.maximum(m, e) * f)
 def cocker(c, D, L, sx, X, Y, Z):
-    o = mix(C(.76, .47, .22) * np.ones_like(c), C(.6, .33, .13), ss(.12, .15, X) * ss(.66, .74, Z) * (Y < -.25)); o = mix(o, C(.88, .66, .4), (1 - ss(.12, .34, Z)) * .7); return nose_long(o * soft(D, 1.3), c, L, sx, X, Y, Z)
+    o = mix(C(.74, .56, .37) * np.ones_like(c), C(.57, .4, .24), ss(.12, .15, X) * ss(.66, .74, Z) * (Y < -.25)); o = mix(o, C(.86, .75, .6), (1 - ss(.12, .34, Z)) * .7); return nose_long(o * soft(D, .8), c, L, sx, X, Y, Z)
 def basset(c, D, L, sx, X, Y, Z):
     w = C(.86, .84, .79); tan = C(.62, .35, .16); blk = C(.13, .11, .1); o = tan * np.ones_like(c); body = Y > -.4
     n = .022 * np.sin(9 * Y + 14 * sx + 2) + .012 * np.sin(23 * Y - 31 * sx); o = mix(o, blk, ss(.52, .58, Z + n) * ss(-.3, -.22, Y) * (1 - ss(.42, .5, Y)) * body); o = mix(o, w, (1 - ss(.34, .4, Z + n)) * 1.); o = mix(o, w, (1 - ss(-.42, -.34, Y)) * (1 - ss(.6, .68, Z)) * (X < .16))

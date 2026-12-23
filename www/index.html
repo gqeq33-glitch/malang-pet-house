@@ -1040,6 +1040,9 @@ const DOG_GLB = { bichon: 'models/dogs/bichon.glb', poodle: 'models/dogs/poodle.
 // 실제 개 비율 모델(tools/ai3d/fit_real.py): 머리 뼈에서 잰 [머리 꼭대기 높이, 눈 앞쪽 거리, 눈 높이], 가슴 뼈에서 잰 등 높이, 목 굵기 → 모자·안경·등·목 장식 자리
 const DOG_REAL = { corgi: [.23, .2, .095, .28, .24], shiba: [.16, .17, .015, .2, .22], golden: [.16, .23, .015, .19, .21], jackrussell: [.17, .2, .04, .21, .17], collie: [.185, .21, .043, .23, .185], dachshund: [.2, .22, .07, .18, .18], pomeranian: [.24, .15, .06, .24, .285, .13], samoyed: [.28, .18, .067, .28, .335, .155], shihtzu: [.3, .2, .09, .25, .27], maltese: [.29, .2, .09, .25, .26], bichon: [.33, .21, .1, .25, .26], yorkie: [.28, .2, .086, .24, .27, .08], sheepdog: [.33, .25, .12, .28, .31], poodle: [.23, .17, .03, .2, .18], cocker: [.22, .19, .034, .22, .2], basset: [.2, .22, .07, .18, .18], chihuahua: [.125, .14, .02, .15, .125, .015], pug: [.18, .22, .04, .27, .24], schnauzer: [.22, .2, .08, .21, .2] };
 
+// 안경 맞춤: [좌우, 위아래, 앞뒤, 크기 배율, 고개 돌린 각도] — 품종마다 눈 사이와 얼굴 깊이가 달라서
+const DOG_GLASS = { shiba: [0, -.03, .07, .85], pomeranian: [0, 0, -.04, 1], samoyed: [0, 0, -.08, 1], shihtzu: [.035, 0, 0, 1.15], maltese: [.035, 0, -.04, 1.25], bichon: [.035, 0, -.03, 1.25], yorkie: [.035, 0, -.04, 1.2], sheepdog: [.05, 0, -.02, 1.45], poodle: [0, 0, -.04, .85], cocker: [0, 0, -.04, 1], chihuahua: [0, 0, -.04, .8], pug: [0, 0, -.05, 1], schnauzer: [.245, -.075, -.085, 1.2, .75] };
+
 function eyesSVG(mood, y, big) {
   const xs = [78, 122];
   if (mood === 'think') y -= 3;
@@ -2275,7 +2278,7 @@ const World = (() => {
         const m = new T.MeshStandardMaterial({ map: o.material.map, emissiveMap: o.material.map, emissive: tint || '#FFFFFF', emissiveIntensity: tint ? .38 : .28, roughness: .78, metalness: 0, color: tint ? new T.Color(tint).lerp(new T.Color('#FFFFFF'), .2) : '#FFFFFF' });   // 염색하면 털 그림에 그 색이 확실히 보이게   // 그림자 쪽도 털 색이 살아 있게 그림을 약하게 스스로 빛내기
         m.map.encoding = T.LinearEncoding; m.map.needsUpdate = true; m.skinning = !!o.isSkinnedMesh; own.push(m); o.material = m;
       }
-      else { o.material = glbMat(o.material, null); if (o.isSkinnedMesh) o.material.skinning = true; }   // 덧붙인 눈동자·안경도 머리 뼈대를 따라 움직인다
+      else { const mc = o.material.color; if (mc && mc.b > .4 && mc.b > mc.r * 4) o.userData.ownGlasses = true; o.material = glbMat(o.material, null); if (o.isSkinnedMesh) o.material.skinning = true; }   // 덧붙인 눈동자·안경도 머리 뼈대를 따라 움직인다
       o.castShadow = true; o.receiveShadow = false;
     });
     const n = k => g.getObjectByName(k), eyes = ['MB_eyeL', 'MB_eyeR', 'MB_eyeShineL', 'MB_eyeShineR', 'MB_eyeShine2L', 'MB_eyeShine2R'].map(n).filter(Boolean);
@@ -3016,7 +3019,7 @@ const World = (() => {
     if (showArrow) { const p = aqWorld(red); AQ.arrow.position.set(p.x, 1.75 + Math.abs(Math.sin(t * 4)) * .35, p.z); }
     // 지금 할 일의 대상: 고리 표시와 가까움 판정
     let tx = null, tz = null, range = 0;
-    if (AQ.target === 'npc' && npcs[ADV_NPC]) { tx = VX + npcs[ADV_NPC].x; tz = npcs[ADV_NPC].z; range = 2.4; }
+    if (AQ.target === 'npc' && npcs[ADV_NPC]) { tx = VX + npcs[ADV_NPC].x; tz = npcs[ADV_NPC].z; range = Math.max(2.4, meetGap(npcs[ADV_NPC]) + .4); }
     else if (AQ.target === 'chest') { [tx, tz] = aqChestFront(.2); range = 2.3; }
     AQ.ring.visible = tx !== null && !AQ.open;
     if (AQ.ring.visible) { AQ.ring.position.set(tx, .05, tz); const s = range / 1.8 * (1 + Math.sin(t * 3) * .03); AQ.ring.scale.set(s, s, 1); }
@@ -3579,7 +3582,11 @@ const World = (() => {
       const real = gDog && pt.glbHead && DOG_REAL[gDog];
       if (real) {   // 실제 개 비율: 머리가 작아 모자도 작게, 귀·꼬리 말고 머리 꼭대기에
         body.updateMatrixWorld(true); const hp = body.worldToLocal(pt.glbHead.getWorldPosition(new T.Vector3()));
-        if (hatId === 'glasses') { const k = .1 / ex; h.scale.setScalar(k); h.position.set(hp.x, hp.y + real[2] * 1.05 - ey * k, hp.z + real[1] * 1.05 + .03 - (zAt(ex, ey) + .05) * k); }
+        if (hatId === 'glasses') {
+          const g = DOG_GLASS[gDog] || [0, 0, 0, 1], k = .1 / ex * g[3], yaw = g[4] || 0, dep = (zAt(ex, ey) + .05) * k; h.scale.setScalar(k); h.rotation.y = yaw;
+          h.position.set(hp.x + g[0] - Math.sin(yaw) * dep, hp.y + real[2] * 1.05 + g[1] - ey * k, hp.z + real[1] * 1.05 + .03 + g[2] - Math.cos(yaw) * dep);
+          pt.glbRoot.traverse(o => { if (o.userData.ownGlasses) o.visible = false; });   // 비숑의 원래 안경 위에 겹쳐 쓰지 않는다
+        }
         else { const small = ['ribbon', 'flower'].includes(hatId); h.scale.setScalar(small ? .62 : .55); h.position.set(hp.x + h.position.x * .3, hp.y + real[0] * 1.05 - (small ? 0 : .02), hp.z + .02); }
         pt.glbHead.attach(h);
       }
@@ -4090,11 +4097,19 @@ const World = (() => {
     bakeOn = false; buildEventDecor();
   }
 
+  // 몸 가운데에서 코끝까지의 길이 (실제 개 비율 모델은 품종마다 몸길이가 다르다)
+  function noseLen(p) {
+    if (p.noseZ === undefined) { let z = 0; if (p.dogGlb) p.glbRoot.traverse(o => { if (o.isSkinnedMesh) { o.geometry.boundingBox || o.geometry.computeBoundingBox(); z = Math.max(z, o.geometry.boundingBox.max.z); } }); p.noseZ = z || .75; }
+    return p.noseZ * p.root.scale.z;
+  }
+  // 마주 볼 때 얼굴이 겹치지 않는 거리
+  const meetGap = n => Math.max(1.7, noseLen(n.parts) + (pet ? noseLen(pet) : .8) + .2);
+
   function animateVillage(dt) {
     const t = st.t;
     movePals(dt); advTick(dt);
     for (const n of Object.values(npcs)) {
-      const p = n.parts, dx = st.x - (VX + n.x), dz = st.z - n.z, near = Math.hypot(dx, dz) < 3.2;
+      const p = n.parts, dx = st.x - (VX + n.x), dz = st.z - n.z, away = Math.hypot(dx, dz), gap = meetGap(n), near = away < Math.max(3.2, gap + .4);
       n.t += dt;
       if (n.hidden) { p.root.visible = false; n.tag.hidden = true; continue; }
       p.root.visible = true;
@@ -4128,7 +4143,15 @@ const World = (() => {
           else { n.goal.shift(); if (!n.goal.length) { n.walk = false; n.hx = n.tx = n.x; n.hz = n.tz = n.z; if (!n.goalStay) n.goal = null; } }
         } else { n.walk = false; if (near) n.faceGoal = Math.atan2(dx, dz); }
       }
-      else if (n.talking || near) { n.walk = false; n.faceGoal = Math.atan2(dx, dz); }
+      else if (n.talking || near) {
+        n.walk = false; n.faceGoal = Math.atan2(dx, dz);
+        if (away < gap - .05) {   // 너무 가까우면 마주 본 채 뒤로 물러선다 (막히면 옆으로)
+          const sp = Math.min(gap - away, 2 * dt), ux = away > .01 ? -dx / away : 0, uz = away > .01 ? -dz / away : 1;
+          let [nx, nz] = clampVillage(n.x + ux * sp, n.z + uz * sp);
+          if (Math.hypot(nx - n.x, nz - n.z) < sp * .4) { const sd = Math.sin(n.hx * 7 + n.hz) > 0 ? 1 : -1; [nx, nz] = clampVillage(n.x + uz * sd * sp, n.z - ux * sd * sp); }
+          n.walk = Math.hypot(nx - n.x, nz - n.z) > sp * .4; n.x = nx; n.z = nz;
+        }
+      }
       else {
         n.wt -= dt;
         if (n.wt <= 0) { [n.tx, n.tz] = clampVillage(n.hx + rand(-1.3, 1.3), n.hz + rand(-1, 1)); n.wt = rand(3, 7); }
@@ -5463,8 +5486,19 @@ const World = (() => {
     walkToNpc(id, cb) {
       const n = npcs[id]; if (!n) return;
       const dx = st.x - (VX + n.x), dz = st.z - n.z, d = Math.hypot(dx, dz) || 1;
-      if (d < 2.2) { st.faceGoal = Math.atan2(-dx, -dz); cb(); return; }
-      goTo(VX + n.x + dx / d * 1.7, n.z + dz / d * 1.7, true, () => { st.faceGoal = Math.atan2(VX + n.x - st.x, n.z - st.z); cb(); });
+      const gap = meetGap(n);
+      const here = () => { st.path = []; st.mode = 'idle'; st.faceGoal = Math.atan2(-dx, -dz); cb(); };
+      if (d < gap + .5 && d > gap - .3) return here();
+      let ux = dx / d, uz = dz / d;
+      if (d <= gap - .3) {   // 너무 가까이 섰으면 곧장 갈 수 있는 빈자리로 비켜선다 (없으면 그 자리에서 이야기한다)
+        const free = [0, .5, -.5, 1, -1].map(a => [ux * Math.cos(a) - uz * Math.sin(a), ux * Math.sin(a) + uz * Math.cos(a)]).find(([x, z]) => {
+          const px = n.x + x * gap, pz = n.z + z * gap, [cx, cz] = clampVillage(px, pz);
+          return Math.hypot(cx - px, cz - pz) < .1 && segClear(st.x - VX, st.z, px, pz);
+        });
+        if (!free) return here();
+        [ux, uz] = free;
+      }
+      goTo(VX + n.x + ux * gap, n.z + uz * gap, true, () => { st.faceGoal = Math.atan2(VX + n.x - st.x, n.z - st.z); cb(); });
     },
     setTalking(id, on) { if (npcs[id]) npcs[id].talking = on; },
     // 캠핑장 퀘스트: 텐트 색과 장식(깃발 줄·반짝 전구·등불). 고르는 동안 바로 보인다
@@ -5666,6 +5700,10 @@ const World = (() => {
       const f = FRIENDS[id], parts = buildPet(f.sp, f.hat, 2, null, null, null, null, f.breed || true);
       parts.dirt.visible = false; parts.setFace('happy'); prScene.add(parts.root);
       const h = 1.85 * parts.root.scale.y; prCam.position.set(0, h * .62, h * 2.2); prCam.lookAt(0, h * .5, 0);
+      if (parts.dogGlb && parts.glbHead) {   // 실제 개 비율은 전신이 작게 나와서 얼굴을 가까이 찍는다
+        parts.root.updateMatrixWorld(true); const c = parts.glbHead.getWorldPosition(new T.Vector3()), k = parts.root.scale.y;
+        prCam.position.set(k * .5, c.y + k * .22, c.z + k * 1.72); prCam.lookAt(0, c.y + k * .1, c.z + k * .2);
+      }
       pr.render(prScene, prCam); portraits[id] = pr.domElement.toDataURL('image/png');
       prScene.remove(parts.root);
       return portraits[id];
