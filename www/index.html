@@ -154,7 +154,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .obby-ui{position:absolute;inset:0;z-index:8;pointer-events:none}
 .ob-top{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;align-items:center;justify-content:flex-end;pointer-events:auto}
 .ob-top .pill{font-size:15px;padding:5px 10px;background:rgba(255,255,255,.92)}
-.ob-tip{position:absolute;top:60px;left:16px;right:16px;margin:0;text-align:center;font-family:var(--display);font-size:15px;color:#fff;text-shadow:0 2px 0 var(--ink)}
+.ob-tip{position:absolute;top:60px;left:16px;right:16px;margin:0 auto;text-align:center;font-family:var(--display);font-size:15px;color:#fff;background:rgba(43,54,75,.86);border-radius:14px;padding:6px 14px;width:fit-content;line-height:1.35;word-break:keep-all;text-wrap:balance}
 .joy{position:absolute;left:18px;bottom:18px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.45);box-shadow:0 0 0 3px rgba(53,67,90,.55) inset;pointer-events:auto;touch-action:none;display:grid;place-items:center}
 .joy i{width:56px;height:56px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 3px var(--ink) inset,0 4px 0 rgba(53,67,90,.3)}
 .jump-btn{position:absolute;right:18px;bottom:24px;width:110px;height:110px;border-radius:50%;border:0;background:var(--coral);color:#fff;font-family:var(--display);font-size:24px;box-shadow:0 6px 0 #B54A60,0 0 0 4px #fff inset;pointer-events:auto;touch-action:none}
@@ -209,7 +209,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .talk-face img,.dex-card .art img{width:100%;height:100%;display:block;object-fit:contain}
 .race-ui{position:absolute;inset:0;z-index:9;pointer-events:none}
 .race-count{position:absolute;top:24%;left:50%;transform:translateX(-50%);font-family:var(--display);font-size:72px;color:#fff;text-shadow:0 4px 0 var(--ink),0 0 20px rgba(53,67,90,.35)}
-.race-tip{position:absolute;bottom:176px;left:0;right:0;margin:0;text-align:center;font-family:var(--display);font-size:16px;color:#fff;text-shadow:0 2px 0 var(--ink)}
+.race-tip{position:absolute;bottom:176px;left:16px;right:16px;margin:0 auto;text-align:center;font-family:var(--display);font-size:16px;color:#fff;background:rgba(43,54,75,.86);border-radius:14px;padding:6px 14px;width:fit-content;line-height:1.35;word-break:keep-all;text-wrap:balance}
 .race-btn{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);pointer-events:auto;width:148px;height:148px;border-radius:50%;border:0;background:var(--coral);color:#fff;font-family:var(--display);font-size:26px;line-height:1.2;box-shadow:0 6px 0 #B54A60,0 0 0 4px #fff inset;touch-action:none}
 .race-btn.on{transform:translateX(-50%) translateY(4px);box-shadow:0 2px 0 #B54A60,0 0 0 4px #fff inset}
 .race-btn:disabled{opacity:.55}
@@ -304,7 +304,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .dex-card .go{font-family:var(--display);font-size:13px;padding:6px 10px;border-radius:12px;background:var(--paper);box-shadow:0 0 0 2px var(--ink) inset;white-space:nowrap;display:flex;align-items:center;gap:4px}
 
 /* ---------- 미니게임 ---------- */
-#game{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:#BFE8FF}
+#game:focus{outline:none}#game{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:#BFE8FF}
 .g-top{display:flex;align-items:center;gap:8px;padding-block:12px 8px;background:var(--paper);border-bottom:2.5px solid var(--ink)}
 .g-top .ttl{flex:1;font-family:var(--display);font-size:19px}
 #gCanvas{flex:1;width:100%;min-height:0;display:block;touch-action:none}
@@ -314,7 +314,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .legend{display:flex;justify-content:center;gap:12px;font-size:13px;flex-wrap:wrap}
 .big-score{font-family:var(--display);font-size:54px;line-height:1}
 
-.toast{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top,0px));transform:translate(-50%,calc(-100% - 60px));visibility:hidden;background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-family:var(--display);font-size:16px;z-index:50;transition:transform .35s cubic-bezier(.3,1.5,.5,1);white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.toast{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top,0px));transform:translate(-50%,calc(-100% - 60px));visibility:hidden;background:var(--ink);color:#fff;padding:10px 18px;border-radius:22px;font-family:var(--display);font-size:16px;z-index:50;transition:transform .35s cubic-bezier(.3,1.5,.5,1);width:max-content;max-width:92%;text-align:center;line-height:1.35;word-break:keep-all;text-wrap:balance;pointer-events:none}
 .toast.show{transform:translate(-50%,0);visibility:visible}
 #confetti{position:absolute;inset:0;pointer-events:none;z-index:60;overflow:hidden}
 .cf{position:absolute;top:-16px;width:10px;height:14px;border-radius:3px;animation:cf 1.9s cubic-bezier(.2,.6,.4,1) forwards}
@@ -406,7 +406,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .round-ui .pill{background:rgba(255,255,255,.95);font-size:16px;pointer-events:auto}
 .round-ui .icon-btn{pointer-events:auto}
 .round-big{position:absolute;top:30%;left:50%;transform:translateX(-50%);z-index:9;font-family:var(--display);font-size:64px;color:#fff;text-shadow:0 4px 0 var(--ink),0 0 20px rgba(53,67,90,.35);pointer-events:none;white-space:nowrap}
-.round-tip{position:absolute;top:96px;left:16px;right:16px;z-index:8;margin:0;text-align:center;font-family:var(--display);font-size:15px;color:#fff;text-shadow:0 2px 0 var(--ink);pointer-events:none}
+.round-tip{position:absolute;top:100px;left:16px;right:16px;z-index:8;margin:0 auto;text-align:center;font-family:var(--display);font-size:15px;color:#fff;background:rgba(43,54,75,.86);border-radius:14px;padding:6px 14px;width:fit-content;line-height:1.35;word-break:keep-all;text-wrap:balance;pointer-events:none}
 .room.duo .photo-btn,.room.duo .emote-btn,.room.duo .jump-mini,.room.duo .ride-btn,.room.duo .quest,.room.duo .bubble{display:none!important}
 /* 첫 모험: 미션 카드 · 상호작용 버튼 · 안내 화면 (휴대폰 세로 먼저) */
 .adv-card{position:absolute;left:66px;right:78px;bottom:64px;z-index:6;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.96);border-radius:18px;padding:7px 8px 7px 10px;box-shadow:0 0 0 2.5px var(--ink) inset,0 4px 0 rgba(53,67,90,.2)}
@@ -565,7 +565,24 @@ body{-webkit-touch-callout:none}
 .eg-card.sel{background:var(--butter);transform:translateY(-3px)}.eg-card.matched{background:#CFF3E3;opacity:.75}
 .eg-card.down{background:var(--lav)}.eg-card.down span{visibility:hidden}.eg-card.down::after{content:'?';font-size:30px;position:relative;top:-14px}
 #stageTxt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lv .xp{flex:0 0 40px}
-@media (max-width:430px){#stageTxt{display:none}.lv .xp{flex:1;max-width:none}}
+@media (max-width:430px){#stageTxt{display:none}.lv{flex-wrap:wrap;row-gap:4px}.lv .xp{flex:1 0 26px;max-width:none}
+  .talk-head{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:4px 10px}.talk-face{grid-row:1/3}.talk-skip{grid-column:3;grid-row:1/3}.talk-hearts{grid-column:2;grid-row:2;margin-left:0;font-size:15px}}
+.room:has(.race-ui) :is(.quest,.adv-card,.jump-btn){display:none!important}
+/* 휴대폰을 가로로 눕혔을 때: 왼쪽은 놀이 화면, 오른쪽은 상태와 버튼 (안 나누면 카드들이 펫을 다 가린다) */
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){
+  #app{max-width:none}
+  #home:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:auto auto auto 1fr}
+  #home .room{grid-column:1;grid-row:1/-1;min-height:0;border:0;border-right:2.5px solid var(--ink)}
+  #home .top,#home .stats,#home .eng-bar,#home .actions{grid-column:2}
+  #home .top{gap:5px;padding-inline:10px;flex-wrap:wrap}#home .who{flex:1 0 100%;display:flex;align-items:center;gap:8px}#home .who h1{flex:0 1 auto}#home .who .lv{flex:1;margin:0}
+  #home .stats,#home .actions{padding-inline:10px}
+  #home .actions{grid-template-columns:repeat(3,1fr);align-content:start}
+  #home #stageTxt{display:none}
+  #home .pill{font-size:14px;padding:4px 8px}#home .top .icon-btn{width:34px;height:34px;font-size:16px}
+  #home .adv-card{left:66px;right:auto;width:min(340px,calc(100% - 160px));bottom:62px}
+  .talk{left:auto!important;right:0;top:0;bottom:0;width:min(360px,50%);max-height:none;overflow-y:auto;border-radius:24px 0 0 24px}
+  .talk-head{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:4px 10px}.talk-face{grid-row:1/3}.talk-skip{grid-column:3;grid-row:1/3}.talk-hearts{grid-column:2;grid-row:2;margin-left:0;font-size:15px}
+}
 .candy,.tabs button{min-height:44px}
 .icon-btn{width:46px;height:46px}
 .e-pet.cheer{animation:ePetCheer .7s ease-out}
@@ -1573,7 +1590,7 @@ const room = $('#room'), fx = $('#fx'), bubble = $('#bubble');
 let toastTimer = 0;
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200 + Math.max(0, String(msg).length - 18) * 60);   // 긴 안내는 읽을 시간을 더 준다
 }
 function particle(content, x, y, cls = '') {
   const s = document.createElement('span');
@@ -3738,6 +3755,7 @@ const World = (() => {
     { x0: 20.8, x1: 27.2, z0: -9, z1: -3 },            // 언덕
     ...NHOUSE.map(h => ({ x0: h.x - h.w / 2 - .3, x1: h.x + h.w / 2 + .3, z0: h.z - h.d / 2 - .3, z1: h.z + h.d / 2 + .9 }))
   ];
+  let vegStand = null;
   const npcs = {}, portraits = {};
   let pr = null, prScene = null, prCam = null;
   let houseG, villageG, stars = [], onStar = null, waterMarks = [], drops = [], swings = [], flies = [];
@@ -4108,6 +4126,7 @@ const World = (() => {
   function animateVillage(dt) {
     const t = st.t;
     movePals(dt); advTick(dt);
+    if (vegStand) vegStand.visible = !race;   // 달리기 길 위에 있어서 시합하는 동안은 치운다
     for (const n of Object.values(npcs)) {
       const p = n.parts, dx = st.x - (VX + n.x), dz = st.z - n.z, away = Math.hypot(dx, dz), gap = meetGap(n), near = away < Math.max(3.2, gap + .4);
       n.t += dt;
@@ -4308,7 +4327,7 @@ const World = (() => {
     { const c = group(VX + 24.6, 0, 12.6, villageG); mesh(CYL, '#7ED9C3', 0, .2, 0, .19, .34, .19, c, { outline: 1.04 }); const n = mesh(CYL, '#7ED9C3', .28, .26, 0, .035, .36, .035, c); n.rotation.z = -.9; mesh(CYL, '#A4E8D8', .43, .38, 0, .08, .05, .08, c).rotation.z = -.9; const hd = mesh(new T.TorusGeometry(.14, .028, 6, 16), '#5BBFA8', -.17, .26, 0, 1, 1, 1, c); hd.rotation.x = 0; }
     sign('우리 텃밭', VX + 26.3, 1.15, 12.94, 2);
     // 채소 가게 (판매대)
-    const stand = group(VX + 22.4, 0, 14.6, villageG);
+    const stand = vegStand = group(VX + 22.4, 0, 14.6, villageG);
     rb('', 0, .42, 0, 1.9, .84, .8, .05, stand, { outline: 1.015, mat: texToon('planks', '#D9A06E', 1, .5) }); rb('', 0, .87, .03, 2.04, .08, .94, .03, stand, { mat: texToon('planks', '#EBC08C', 1, .5) });
     ['#FF8A3D', '#FF4D6D', '#FFD54F', '#8FD694'].forEach((c, k) => { const b = group(-.72 + k * .48, .93, .08, stand); b.rotation.x = .18; rb('#C98A5A', 0, .05, 0, .42, .14, .56, .03, b); for (let i = 0; i < 6; i++) mesh(SPH, c, -.12 + (i % 3) * .12, .15, -.13 + Math.floor(i / 3) * .24, .085, .08, .1, b, { cast: false }); });
     for (const sx of [-.92, .92]) for (const z of [-.36, .42]) mesh(CYL, '#FFFFFF', sx, z < 0 ? 1.2 : 1.1, z, .045, z < 0 ? 2.4 : 2.2, .045, stand);
@@ -8529,6 +8548,7 @@ function advOverlay(html, label, next, cls = '') {
   const ov = document.createElement('div'); ov.className = 'adv-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
   ov.innerHTML = `<div class="adv-box ${cls}">${html}<button class="candy adv-next">${label}</button></div>`;
   $('#room').appendChild(ov); World.drive.x = World.drive.z = 0;
+  pushBack();   // 휴대폰 뒤로가기로 앱이 꺼지지 않게
   const b = ov.querySelector('.adv-next'); b.focus({ preventScroll: true });
   b.addEventListener('click', () => { sfx('tap'); ov.remove(); $('#world').focus({ preventScroll: true }); next && next(); });
   return ov;
@@ -9129,6 +9149,8 @@ function closeTopLayer() {
   const gate = document.querySelector('.gate-wrap');
   if (gate) { gate._close ? gate._close() : gate.remove(); return true; }
   if (document.querySelector('.rest')) return false;
+  const adv = [...document.querySelectorAll('.adv-ov .adv-next')].pop();
+  if (adv) { adv.click(); return true; }
   const mini = document.querySelector('.scrim.mini');
   if (mini) { mini._close ? mini._close() : mini.remove(); return true; }
   const race = document.querySelector('.race-ui');
@@ -9163,7 +9185,7 @@ function openFeed() {
 
 function openShop(tab = 'hat') {
   const p = P();
-  const hatArt = id => `<svg viewBox="-45 -62 90 76">${HATS[id].eyes ? `<g transform="translate(-100 -122)">${HATS[id].svg(122)}</g>` : HATS[id].svg()}</svg>`;
+  const hatArt = id => `<svg viewBox="${{ ribbon: '0 -19 60 51', flower: '-60 -17 60 51' }[id] || '-45 -62 90 76'}">${HATS[id].eyes ? `<g transform="translate(-100 -122)">${HATS[id].svg(122)}</g>` : HATS[id].svg()}</svg>`;
   const hatHTML = Object.keys(HATS).map(id => {
     const own = S.hats.includes(id), on = p.hat === id;
     return `<button class="item${on ? ' on' : ''}" data-hat="${id}"><span class="art">${hatArt(id)}</span><span class="nm">${HATS[id].name}</span>${own ? `<span class="pr">${on ? '쓰는 중 · 벗기' : '가지고 있어요'}</span>` : priceTag(HATS[id].price)}</button>`;
@@ -9414,7 +9436,7 @@ function openGame() {
     wrap.remove(); setMood('happy', 1500); say('함께 놀아 줘서 고마워요!'); render();
     if (backFocus?.isConnected) backFocus.focus(); else $('#world').focus({ preventScroll: true });
   }
-  wrap.querySelector('#gStart').addEventListener('click', () => { wrap.querySelector('#gCard').remove(); g.run = true; g.spawn = .3; sfx('pop'); wrap.querySelector('#gClose').focus({ preventScroll: true }); });
+  wrap.querySelector('#gStart').addEventListener('click', () => { wrap.querySelector('#gCard').remove(); g.run = true; g.spawn = .3; sfx('pop'); wrap.tabIndex = -1; wrap.focus({ preventScroll: true }); });
   wrap.querySelector('#gClose').addEventListener('click', () => { if (g.run && g.score > 0) finish(); else closeGame(); });
   wrap.addEventListener('keydown', trapTab);
   wrap.querySelector('#gStart').focus({ preventScroll: true });
@@ -10631,7 +10653,8 @@ function engLesson(stageIdx, unit, reviewList) {
   const petFace = (mood, act, sp = p.sp) => { const img = sp === p.sp && World.ok ? World.petPic(p, mood, act) : ''; return img ? `<img src="${img}" alt="">` : petPic(sp, { mood, stage: sp === p.sp ? stageOf(p.level) : 'kid', hat: sp === p.sp ? p.hat : null }); };
   const mascot = (mood, sp = p.sp) => `<span class="e-pet" aria-hidden="true">${petFace(mood, null, sp)}</span>`;
   const sayBtn = (id, big) => `<button class="e-say${big ? ' big' : ''}" id="${id}" aria-label="다시 듣기">🔊</button>`;
-  const setBar = () => { const all = cards.length + total, done = ci + qi; bar.style.width = (all ? done / all * 100 : 0) + '%'; };
+  let barMax = 0;   // 틀린 문제가 뒤에 다시 붙어도 막대가 넘치거나 뒤로 가지 않게
+  const setBar = () => { const all = cards.length + quiz.length, done = ci + qi; barMax = Math.max(barMax, all ? Math.min(100, done / all * 100) : 0); bar.style.width = barMax + '%'; };
   function bind(id, fn) { const el = wrap.querySelector('#' + id); if (el) el.addEventListener('click', fn); return el; }
 
   function showCard() {
@@ -11791,7 +11814,7 @@ function openRunner() {
     setMood('happy', 1500); say('달리기 재밌었어요! 잠깐 쉬어도 좋아요.'); render();
     if (backFocus?.isConnected) backFocus.focus(); else $('#world').focus({ preventScroll: true });
   }
-  wrap.querySelector('#gStart').addEventListener('click', () => { wrap.querySelector('#gCard').remove(); g.run = true; sfx('pop'); wrap.querySelector('#gClose').focus({ preventScroll: true }); });
+  wrap.querySelector('#gStart').addEventListener('click', () => { wrap.querySelector('#gCard').remove(); g.run = true; sfx('pop'); wrap.tabIndex = -1; wrap.focus({ preventScroll: true }); });
   wrap.querySelector('#gClose').addEventListener('click', () => { if (g.run && g.score > 0) finish(false); else closeGame(); });
   wrap.addEventListener('keydown', trapTab);
   wrap.querySelector('#gStart').focus({ preventScroll: true });
@@ -12208,7 +12231,7 @@ function openArcade(def) {
     wrap.remove(); setMood('happy', 1500); say('재미있게 놀았어요! 잠깐 쉬어도 좋아요.'); render();
     if (backFocus?.isConnected) backFocus.focus(); else $('#world').focus({ preventScroll: true });
   }
-  wrap.querySelector('#gStart').addEventListener('click', () => { wrap.querySelector('#gCard').remove(); g.run = true; sfx('pop'); wrap.querySelector('#gClose').focus({ preventScroll: true }); });
+  wrap.querySelector('#gStart').addEventListener('click', () => { wrap.querySelector('#gCard').remove(); g.run = true; sfx('pop'); wrap.tabIndex = -1; wrap.focus({ preventScroll: true }); });
   wrap.querySelector('#gClose').addEventListener('click', () => { if (g.run && g.score > 0) { g.over = true; } else closeGame(); });
   wrap.addEventListener('keydown', trapTab);
   wrap.querySelector('#gStart').focus({ preventScroll: true });

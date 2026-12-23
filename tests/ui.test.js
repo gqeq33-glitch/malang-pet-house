@@ -772,6 +772,11 @@ test('실제 개 비율 강아지 19종: 관절 뼈대·동작 8개·그림, 모
   assert.ok(html.includes('if (o.isSkinnedMesh) o.material.skinning = true;'), '눈동자·안경이 머리를 따라 움직인다');
   assert.ok(html.includes('const meetGap = n =>') && html.includes('gap = meetGap(n)'), '만날 때 몸길이에 맞춰 떨어져 선다');
   assert.ok(/const DOG_GLASS = \{[^}]*schnauzer:/.test(html), '안경은 품종별로 맞춘다');
+  assert.ok(html.includes('all ? Math.min(100, done / all * 100)'), '레슨 진행 막대가 넘치지 않는다');
+  assert.ok(html.includes("document.querySelectorAll('.adv-ov .adv-next')"), '모험 안내창도 뒤로가기로 닫힌다');
+  assert.ok(!html.includes("sfx('pop'); wrap.querySelector('#gClose').focus"), '놀이를 시작할 때 닫기 버튼에 초점을 두지 않는다');
+  assert.ok(html.includes('vegStand.visible = !race'), '달리기 길 위의 채소 가게는 시합 동안 치운다');
+  assert.ok(html.includes('(orientation:landscape) and (max-height:500px)'), '가로 휴대폰에서 놀이 화면을 따로 둔다');
   assert.ok(fs.readFileSync(path.join(__dirname, '..', 'tools', 'ai3d', 'import_all.js'), 'utf8').includes('REAL.includes(id)'), '인형풍 모델이 덮어쓰지 않는다');
 });
 
