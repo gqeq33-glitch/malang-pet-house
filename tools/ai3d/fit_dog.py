@@ -28,6 +28,9 @@ SRC, BREED = ARGS[0], ARGS[1]
 R = math.radians
 H_TARGET, Y_CENTER, TRI_MAX, TEX_MAX = 1.45, .15, 16000, 1024
 
+# 몸이 공처럼 둥글고 다리가 아주 짧은 품종: 다리 뼈를 짧게 잡고 무게를 부드럽게 이어, 다리를 움직일 때 배·가슴 털이 찢어지지 않게 한다
+SHORT_LEG = {'pomeranian': .17}
+
 # ---------- 1. 불러와서 한 덩어리로 ----------
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -47,6 +50,10 @@ dog = bpy.context.view_layer.objects.active; dog.name = 'AI_dog'
 dog.vertex_groups.clear(); dog.shape_key_clear() if dog.data.shape_keys else None
 dog.rotation_euler.z += R(TURN)
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+if BREED in SHORT_LEG:   # 텍스처 이음선에서 갈라진 점을 줄이기 전에 붙인다(그림 좌표는 면마다 따로라 그대로 남는다)
+    bm = bmesh.new(); bm.from_mesh(dog.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=max(dog.dimensions) * 1e-5)
+    bm.to_mesh(dog.data); bm.free()
+    if dog.data.has_custom_normals: bpy.ops.mesh.customdata_custom_splitnormals_clear()
 tris = sum(len(p.vertices) - 2 for p in dog.data.polygons)
 if tris > TRI_MAX:
     dm = dog.modifiers.new('slim', 'DECIMATE'); dm.ratio = TRI_MAX / tris
@@ -80,7 +87,7 @@ for key, sx, front in (('FL', -1, True), ('FR', 1, True), ('BL', -1, False), ('B
     ps = [v for v in low if (v.x < 0) == (sx < 0) and (v.y < ymid) == front]
     c = centroid(ps, V((sx * W * .22, ymid + (-.18 if front else .18) * L, 0)))
     LEGS[key] = (c.x if abs(c.x) > .05 else sx * W * .2, c.y)
-legtop = min(.42 * H, max(.16 * H, .3 * H))
+legtop = SHORT_LEG.get(BREED, .3) * H
 arm = bpy.data.armatures.new('MB_rig'); rig = bpy.data.objects.new('MB_rig', arm); scene.collection.objects.link(rig)
 bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
 eb = arm.edit_bones
@@ -111,6 +118,27 @@ for v in dog.data.vertices:
     ds.sort(); top = ds[:2]
     w = [1 / max(d, .02) ** 4 for d, _ in top]; tot = sum(w)
     for (d, name), wi in zip(top, w): dog.vertex_groups[name].add([v.index], wi / tot, 'REPLACE')
+if BREED in SHORT_LEG:   # 같은 자리의 점(텍스처 이음선에서 갈라진 점)은 한 점으로 보고 이웃과 평균 → 이음선이 벌어지지 않는다
+    gname = {g.index: g.name for g in dog.vertex_groups}
+    pid, key_of = {}, []
+    for v in dog.data.vertices: key_of.append(pid.setdefault(tuple(round(c, 4) for c in v.co), len(pid)))
+    wt = [None] * len(pid); near = [set() for _ in pid]
+    for v in dog.data.vertices: wt[key_of[v.index]] = {gname[g.group]: g.weight for g in v.groups}
+    for e in dog.data.edges:
+        a, b = key_of[e.vertices[0]], key_of[e.vertices[1]]
+        if a != b: near[a].add(b); near[b].add(a)
+    for _ in range(45):
+        new = []
+        for i, w0 in enumerate(wt):
+            acc = {n: x * .5 for n, x in w0.items()}
+            for j in near[i]:
+                for n, x in wt[j].items(): acc[n] = acc.get(n, 0) + x * .5 / len(near[i])
+            new.append(acc)
+        wt = new
+    for g in dog.vertex_groups: g.remove(range(len(dog.data.vertices)))
+    for v in dog.data.vertices:
+        top = sorted(wt[key_of[v.index]].items(), key=lambda t: -t[1])[:4]; tot = sum(x for _, x in top)
+        for n, x in top: dog.vertex_groups[n].add([v.index], x / tot, 'REPLACE')
 dog.modifiers.new('rig', 'ARMATURE').object = rig
 dog.parent = rig
 

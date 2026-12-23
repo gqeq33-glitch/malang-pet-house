@@ -41,11 +41,12 @@
 | `www/models/dogs/corgi.glb` | 웰시코기 | Meshy 그림 생성 → Meshy 6 Lite 3D·텍스처 |
 | `www/models/dogs/bichon.glb` | 비숑 | 같은 방법 |
 | `www/models/dogs/poodle.glb` | 말티푸(꼬미) | 같은 방법 |
+| `www/models/dogs/pomeranian.glb` | 포메라니안(노을이) | 같은 방법 (2026-12-23, 짧은 다리 설정) |
 
 - 라이선스: Meshy 무료 요금제 결과물이라 **CC BY 4.0**(출처 표시하면 상업 사용 가능). 게임 보호자 메뉴(개인정보처리방침 버튼 아래)와 이 문서에 "Meshy AI로 만듦"을 적었습니다. 스토어 설명에도 같은 문구를 넣어야 합니다.
 - 전신 기준 그림: `tools/ai3d/refs_full/` (Meshy 그림 생성, 같은 라이선스).
 - 받은 GLB는 `tools/ai3d/fit_dog.py`가 16,000 삼각형으로 줄이고 뼈대·동작 8개를 붙여 내보냅니다(`node tools/ai3d/import_all.js`).
-- 포메라니안·골든은 아직 예전 Blender 모델입니다. Meshy 무료 크레딧(매일 체크인)으로 이어서 만들 예정입니다.
+- 골든은 아직 예전 Blender 모델입니다. Meshy 무료 크레딧(매일 체크인)으로 이어서 만들 예정입니다.
 
 ## 마을·집 안 새 그래픽 (2026-12-23, v84)
 
