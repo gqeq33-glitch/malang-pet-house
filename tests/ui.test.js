@@ -756,9 +756,9 @@ test('남은 곳 입체화: 점프 발판은 판정 크기 그대로, 차고·�
   assert.ok(html.includes('function gamePet(p, mood) {') && html.includes('return petSrc(p.sp, { mood, stage: '), '3D가 안 되면 예전 그림');
 });
 
-test('실제 개 비율 강아지 6마리: 관절 뼈대·동작 8개·그림, 모자 자리, 출처 표시, 마을 친구도 움직인다', () => {
+test('실제 개 비율 강아지 19종: 관절 뼈대·동작 8개·그림, 모자 자리, 출처 표시, 마을 친구도 움직인다', () => {
   const real = html.match(/const DOG_REAL = \{([^\n]*)\};/)[1];
-  for (const b of ['corgi', 'shiba', 'golden', 'jackrussell', 'collie', 'dachshund']) {
+  for (const b of ['corgi', 'shiba', 'golden', 'jackrussell', 'collie', 'dachshund', 'bichon', 'maltese', 'poodle', 'pomeranian', 'chihuahua', 'yorkie', 'samoyed', 'pug', 'schnauzer', 'shihtzu', 'cocker', 'basset', 'sheepdog']) {
     const g = readGlb('dogs/' + b + '.glb'), names = g.json.nodes.map(n => n.name);
     assert.ok(g.size < 1.2e6, b + ' 크기 ' + g.size);
     for (const n of ['chest', 'neck', 'head', 'upFL', 'lowFL', 'footFL', 'upBR', 'lowBR', 'footBR']) assert.ok(names.includes(n), b + ' 뼈 ' + n);
@@ -767,7 +767,12 @@ test('실제 개 비율 강아지 6마리: 관절 뼈대·동작 8개·그림, �
     assert.match(real, new RegExp(b + ': \\[[\\d., ]+\\]'), b + ' 장식 자리');
   }
   const credit = html.slice(html.indexOf('id="aiCredit"')).split('</p>')[0];
-  for (const w of ['leijiaoshou', 'quander', 'kenchoo', 'FainoDS', 'PAndras', 'Meshy', 'CC BY 4.0']) assert.ok(credit.includes(w), '출처 ' + w);
+  for (const w of ['leijiaoshou', 'quander', 'kenchoo', 'FainoDS', 'PAndras', 'vicente betoret ferrero', 'GerardoA400', 'Stephengury', 'iRahulRajput', 'Juan Fernando Leoro', 'CC BY 4.0']) assert.ok(credit.includes(w), '출처 ' + w);
   assert.ok(html.includes('if (pt.mixer && pt.playClip) {') && html.includes('function refreshNpcs(breed) {'), '마을 친구·달리기에서도 뼈대 동작');
   assert.ok(fs.readFileSync(path.join(__dirname, '..', 'tools', 'ai3d', 'import_all.js'), 'utf8').includes('REAL.includes(id)'), '인형풍 모델이 덮어쓰지 않는다');
+});
+
+test('시작 화면 다섯 강아지는 실제 모델을 찍은 사진이고, 인터넷 없이도 나온다', () => {
+  const dir = path.join(__dirname, '..', 'www'), list = JSON.parse(fs.readFileSync(path.join(dir, 'assets/characters/list.json'), 'utf8')).files, sw = fs.readFileSync(path.join(dir, 'sw.js'), 'utf8');
+  for (let n = 1; n <= 5; n++) for (const st of ['', '_happy', '_sleep']) { const f = `dog_${n}${st}.png`; assert.ok(list.includes(f), '목록 ' + f); assert.ok(fs.statSync(path.join(dir, 'assets/characters', f)).size < 120000, '크기 ' + f); assert.ok(sw.includes("'assets/characters/" + f + "'"), '오프라인 ' + f); }
 });

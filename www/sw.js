@@ -1,6 +1,6 @@
 // 말랑 펫하우스 오프라인 캐시.
 // 게임 파일을 바꿔 다시 올릴 때는 VERSION 숫자를 올려야 기존 설치본도 새 파일을 받는다.
-const VERSION = 'malang-v87';
+const VERSION = 'malang-v88';
 // 꼭 있어야 하는 파일: 하나라도 없으면 새 버전 설치를 멈추고 예전 버전을 계속 쓴다
 const CORE = [
   './',
@@ -38,7 +38,8 @@ const OPTIONAL = [
   'models/dogs/poodle.glb',
   'models/dogs/pomeranian.glb',
   'models/dogs/golden.glb',
-  'models/dogs/corgi.glb', 'models/dogs/shiba.glb', 'models/dogs/dachshund.glb', 'models/dogs/collie.glb', 'models/dogs/jackrussell.glb',
+  'models/dogs/corgi.glb', 'models/dogs/shiba.glb', 'models/dogs/dachshund.glb', 'models/dogs/collie.glb', 'models/dogs/jackrussell.glb', 'models/dogs/maltese.glb', 'models/dogs/yorkie.glb', 'models/dogs/samoyed.glb', 'models/dogs/chihuahua.glb', 'models/dogs/pug.glb', 'models/dogs/schnauzer.glb', 'models/dogs/shihtzu.glb', 'models/dogs/cocker.glb', 'models/dogs/basset.glb', 'models/dogs/sheepdog.glb',
+  'assets/characters/list.json', 'assets/characters/dog_1.png', 'assets/characters/dog_1_happy.png', 'assets/characters/dog_1_sleep.png', 'assets/characters/dog_2.png', 'assets/characters/dog_2_happy.png', 'assets/characters/dog_2_sleep.png', 'assets/characters/dog_3.png', 'assets/characters/dog_3_happy.png', 'assets/characters/dog_3_sleep.png', 'assets/characters/dog_4.png', 'assets/characters/dog_4_happy.png', 'assets/characters/dog_4_sleep.png', 'assets/characters/dog_5.png', 'assets/characters/dog_5_happy.png', 'assets/characters/dog_5_sleep.png',
   'models/people/Textures/colormap.png',
   'models/people/character-female-b.glb',
   'models/people/character-female-c.glb',

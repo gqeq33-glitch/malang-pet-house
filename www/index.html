@@ -847,7 +847,7 @@ const SPECIES = {
   bunny: {
     name: '몽글이', kind: '말티즈', color: '#FFD3E1', bg: '#FFF2F6', fav: 'cake',
     hatTop: 58, eye: 122, mouth: 141,
-    desc: '바닥까지 늘어진 하얀 털과 분홍 리본이 자랑인 말티즈예요. 단어 책을 들고 다니며 새 단어를 같이 배워요.',
+    desc: '눈처럼 하얀 털과 레몬빛 귀가 자랑인 말티즈예요. 새 단어를 같이 배우는 걸 좋아해요.',
     draw() {
       // 3D 말티즈와 같은 모습: 길게 늘어진 귀털, 정수리 털 묶음과 분홍 리본, 바닥까지 내려오는 흰 털
       const f = '#FFFFFF';
@@ -877,7 +877,7 @@ const SPECIES = {
   dragon: {
     name: '꼬미', kind: '말티푸', color: '#EDBB86', bg: '#FFF4E8', fav: 'candy',
     hatTop: 58, eye: 124, mouth: 141,
-    desc: '정수리에 동그란 곱슬 방울을 단 복슬복슬 캐러멜빛 말티푸예요. 모험과 보물찾기를 정말 좋아해요.',
+    desc: '온몸이 곱슬곱슬한 캐러멜빛 말티푸예요. 모험과 보물찾기를 정말 좋아해요.',
     draw() {
       // 3D 토이 푸들과 같은 모습: 캐러멜색 곱슬, 곱슬 귀 뭉치, 정수리 곱슬, 민트색 작은 용 뿔(꼬미의 표시)
       const f = '#EDBB86', d = '#E2A66E', curl = '<g fill="none" stroke="#C98F58" stroke-width="2.5" stroke-linecap="round">';
@@ -896,7 +896,7 @@ const SPECIES = {
   squirrel: {
     name: '도토', kind: '요크셔테리어', color: '#E9A066', bg: '#FFF0E2', fav: 'chestnut',
     hatTop: 56, eye: 124, mouth: 141,
-    desc: '빨간 리본을 단 요크셔테리어예요. 머리는 황금빛, 등은 반짝이는 남색 털이고, 숨겨 둔 간식 자리를 자꾸 까먹어요.',
+    desc: '작지만 씩씩한 요크셔테리어예요. 머리는 황금빛, 등은 반짝이는 남색 털이고, 숨겨 둔 간식 자리를 자꾸 까먹어요.',
     draw() { return dogArt({ f: '#D9A15C', l: '#E8B877', ears: 'prick', earH: 28, topTuft: '#C98F4E', bow: '#FF6B7A', chest: '#56657E', paw: '#D9A15C', eye: 124, mouth: 141 }); }
   }
 };
@@ -934,9 +934,9 @@ Object.assign(SPECIES, {
 });
 Object.assign(SPECIES, {
   kitten: {
-    name: '나비', kind: '장모 치와와', color: '#FFC98A', bg: '#FFF4E6', fav: 'milk',
+    name: '나비', kind: '치와와', color: '#FFC98A', bg: '#FFF4E6', fav: 'milk',
     hatTop: 56, eye: 118, mouth: 136,
-    desc: '몸보다 큰 머리와 커다란 귀가 자랑인 장모 치와와예요. 용감하지만 천둥소리는 조금 무서워해요.',
+    desc: '쫑긋한 커다란 귀가 자랑인 치와와예요. 용감하지만 천둥소리는 조금 무서워해요.',
     draw() {
       // 3D 장모 치와와와 같은 모습: 아주 큰 세모 귀와 장식털, 사과 같은 큰 머리, 크림 바탕에 갈색 무늬
       const f = '#FFE2B8', p = '#D69A62';
@@ -1036,9 +1036,9 @@ const HERO_ON = (() => { try { return new URLSearchParams(location.search).get('
 const PAPER_ON = (() => { try { return new URLSearchParams(location.search).get('paper') === '1'; } catch (e) { return false; } })();
 const DOG_OF = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua', puppy: 'corgi', otter: 'dachshund', hamster: 'shiba', penguin: 'collie', squirrel: 'yorkie', turtle: 'golden', sheep: 'samoyed', trex: 'pugRex', tri: 'frenchTri', stego: 'beagleStego', anky: 'schnauzerAnky' };   // 펫 16종 → 강아지 품종 (공룡 4종은 공룡 옷 입은 강아지)
 const DOG_START = ['bichon', 'poodle', 'pomeranian', 'golden', 'corgi'];   // 시작 화면 5마리(바로 받기)
-const DOG_GLB = { bichon: 'models/dogs/bichon.glb', poodle: 'models/dogs/poodle.glb', pomeranian: 'models/dogs/pomeranian.glb', golden: 'models/dogs/golden.glb', corgi: 'models/dogs/corgi.glb', shiba: 'models/dogs/shiba.glb', dachshund: 'models/dogs/dachshund.glb', collie: 'models/dogs/collie.glb', jackrussell: 'models/dogs/jackrussell.glb' };   // Blender로 만든 강아지 모델(GLB): 시작 화면 5마리. 있으면 이 모델, 못 불러오면 코드로 만든 강아지 (tools/blender_dogs/make_dogs.py)
+const DOG_GLB = { bichon: 'models/dogs/bichon.glb', poodle: 'models/dogs/poodle.glb', pomeranian: 'models/dogs/pomeranian.glb', golden: 'models/dogs/golden.glb', corgi: 'models/dogs/corgi.glb', shiba: 'models/dogs/shiba.glb', dachshund: 'models/dogs/dachshund.glb', collie: 'models/dogs/collie.glb', jackrussell: 'models/dogs/jackrussell.glb', maltese: 'models/dogs/maltese.glb', yorkie: 'models/dogs/yorkie.glb', samoyed: 'models/dogs/samoyed.glb', chihuahua: 'models/dogs/chihuahua.glb', pug: 'models/dogs/pug.glb', schnauzer: 'models/dogs/schnauzer.glb', shihtzu: 'models/dogs/shihtzu.glb', cocker: 'models/dogs/cocker.glb', basset: 'models/dogs/basset.glb', sheepdog: 'models/dogs/sheepdog.glb' };   // Blender로 만든 강아지 모델(GLB): 시작 화면 5마리. 있으면 이 모델, 못 불러오면 코드로 만든 강아지 (tools/blender_dogs/make_dogs.py)
 // 실제 개 비율 모델(tools/ai3d/fit_real.py): 머리 뼈에서 잰 [머리 꼭대기 높이, 눈 앞쪽 거리, 눈 높이], 가슴 뼈에서 잰 등 높이, 목 굵기 → 모자·안경·등·목 장식 자리
-const DOG_REAL = { corgi: [.23, .2, .095, .28, .24], shiba: [.16, .17, .015, .2, .22], golden: [.16, .23, .015, .19, .21], jackrussell: [.17, .2, .04, .21, .17], collie: [.185, .21, .043, .23, .185], dachshund: [.2, .22, .07, .18, .18] };
+const DOG_REAL = { corgi: [.23, .2, .095, .28, .24], shiba: [.16, .17, .015, .2, .22], golden: [.16, .23, .015, .19, .21], jackrussell: [.17, .2, .04, .21, .17], collie: [.185, .21, .043, .23, .185], dachshund: [.2, .22, .07, .18, .18], pomeranian: [.24, .15, .06, .24, .285, .13], samoyed: [.28, .18, .067, .28, .335, .155], shihtzu: [.3, .2, .09, .25, .27], maltese: [.29, .2, .09, .25, .26], bichon: [.33, .21, .1, .25, .26], yorkie: [.28, .2, .086, .24, .27, .08], sheepdog: [.33, .25, .12, .28, .31], poodle: [.23, .17, .03, .2, .18], cocker: [.22, .19, .034, .22, .2], basset: [.2, .22, .07, .18, .18], chihuahua: [.125, .14, .02, .15, .125, .015], pug: [.18, .22, .04, .27, .24], schnauzer: [.22, .2, .08, .21, .2] };
 
 function eyesSVG(mood, y, big) {
   const xs = [78, 122];
@@ -3637,7 +3637,7 @@ const World = (() => {
       else if (neck === 'medal') { ring('#4E7BD9'); add('#FFD54F', 0, ny - .13, nz + .01, .1, .1, .03, body, 1.1, CYL).rotation.x = Math.PI / 2; add('#FFF3A8', 0, ny - .13, nz + .04, .05, .05, .02, body, 0, STAR); }
       else if (neck === 'star') { ring('#FFD54F'); add('#FFD54F', 0, ny - .13, nz + .03, .12, .12, .05, body, 1.1, STAR); }
       else if (neck === 'bell') { ring('#E8476A'); add('#FFD54F', 0, ny - .08, nz + .02, .08, .08, .08, body, 1.1); }
-      if (realFit) realWear(wear1, 'neck', 0, .06, .05, .55, realFit[4] / nr, 0, ny, 0);
+      if (realFit) realWear(wear1, 'neck', 0, .06, realFit[5] || .05, .55, realFit[4] / nr, 0, ny, 0);
     }
     root.scale.setScalar(FORM_SCALE[form]);
     root.traverse(o => { if (o.isMesh) o.userData.pet = true; });
@@ -7716,7 +7716,7 @@ function openParent() {
     <p class="msub" style="margin:0">기록은 이 기기에만 있어요. 앱을 지우거나 폰을 바꾸기 전에 백업 코드를 만들어 메모장·메일 등에 보관해 주세요.</p>
     <div class="backup"><div class="row"><button class="candy" id="bkOut">💾 백업 코드 만들기</button><button class="candy" id="bkIn">📥 백업 코드로 되살리기</button></div></div>
     <h4>개인정보처리방침</h4>
-    <div class="pin-row"><button class="candy" id="privOpen">📄 개인정보처리방침 보기</button></div><p id="aiCredit" style="margin:6px 2px 0;font-size:12px;opacity:.75">강아지 3D 모델 — 비숑·말티푸·포메라니안: Meshy AI로 만듦 (meshy.ai) / Sketchfab 원본을 고쳐 씀: 웰시코기 “corgi dog” leijiaoshou, 시바 “Animated Dog, Shiba Inu” quander, 래브라도 “Labrador Dog” kenchoo(원작 all of life), 잭러셀·보더콜리 “Jack Russell” FainoDS, 닥스훈트 “Dog Dachshund - Tacskó” PAndras. 모두 CC BY 4.0</p>
+    <div class="pin-row"><button class="candy" id="privOpen">📄 개인정보처리방침 보기</button></div><p id="aiCredit" style="margin:6px 2px 0;font-size:12px;opacity:.75">강아지 3D 모델은 Sketchfab 원본을 고쳐 만들었어요(모두 CC BY 4.0): “corgi dog” leijiaoshou · “Animated Dog, Shiba Inu” quander · “Labrador Dog” kenchoo(원작 all of life) · “Jack Russell” FainoDS(잭러셀·보더콜리) · “Dog Dachshund - Tacskó” PAndras(닥스훈트·바셋) · “pomeranian” vicente betoret ferrero(포메라니안·사모예드) · “Shih Tzu” vicente betoret ferrero(시추·말티즈·비숑·요크셔테리어·쉽독) · “Shih Tzu Model” GerardoA400(말티푸·코커) · “Chihuahua” kenchoo(원작 Stephengury) · “Pug 3d model” iRahulRajput · “Perro Schnauzer scan model” Juan Fernando Leoro</p>
     <p class="fine" style="margin-top:14px;text-align:left">광고, 결제, 온라인 채팅은 없어요. 놀이 기록은 이 기기에만 저장돼요.<br>이 메뉴를 열 때 푸는 곱셈 문제는 아이가 실수로 설정을 바꾸지 않게 돕는 장치일 뿐, 보안 인증이 아니에요. 아이가 답을 알면 열 수 있어요. 확실한 시간 관리는 기기의 보호자 기능(안드로이드 패밀리 링크, 아이폰 스크린 타임)을 함께 사용해 주세요.</p>
   </div>`, body => body.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;

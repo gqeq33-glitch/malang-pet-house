@@ -38,16 +38,13 @@
 
 | 파일 | 품종 | 만든 방법 |
 |---|---|---|
-| `www/models/dogs/bichon.glb` | 비숑 | 같은 방법 |
-| `www/models/dogs/poodle.glb` | 말티푸(꼬미) | 같은 방법 |
-| `www/models/dogs/pomeranian.glb` | 포메라니안(노을이) | 같은 방법 (2026-12-23, 짧은 다리 설정) |
 
 - 라이선스: Meshy 무료 요금제 결과물이라 **CC BY 4.0**(출처 표시하면 상업 사용 가능). 게임 보호자 메뉴(개인정보처리방침 버튼 아래)와 이 문서에 "Meshy AI로 만듦"을 적었습니다. 스토어 설명에도 같은 문구를 넣어야 합니다.
 - 전신 기준 그림: `tools/ai3d/refs_full/` (Meshy 그림 생성, 같은 라이선스).
 - 받은 GLB는 `tools/ai3d/fit_dog.py`가 16,000 삼각형으로 줄이고 뼈대·동작 8개를 붙여 내보냅니다(`node tools/ai3d/import_all.js`).
-- 웰시코기는 2026-12-23에 아래 실사 모델로 바꿨습니다.
+- 2026-12-23(v88)에 이 방식의 모델은 모두 아래 실사 모델로 바뀌었습니다. 지금 게임에는 Meshy 모델이 없습니다.
 
-## 실제 개 비율 강아지 모델 (2026-12-23, v87)
+## 실제 개 비율 강아지 모델 (2026-12-23, v87·v88)
 
 Sketchfab에서 받은 **CC BY 4.0** 모델을 `tools/ai3d/fit_real.py`로 고쳐 썼습니다(삼각형 약 1.3만 개로 줄임, 그림 1024, 관절 뼈대와 동작 8개를 새로 만듦). 원본은 `tools/ai3d/inbox/real/`(Git 제외)에 있습니다. 출처는 게임 보호자 메뉴(`aiCredit`)에도 적었고, 스토어 설명에도 넣어야 합니다.
 
@@ -59,9 +56,20 @@ Sketchfab에서 받은 **CC BY 4.0** 모델을 `tools/ai3d/fit_real.py`로 고�
 | `jackrussell.glb` | 마을 친구 반짝 | [Jack Russell](https://sketchfab.com/3d-models/jack-russell-45f1bbf15b67488fba6bea6822d8a7c3) · FainoDS |
 | `collie.glb` | 보더콜리(방울이) | 위 Jack Russell 모양에 검정·흰색 무늬를 새로 칠함 |
 | `dachshund.glb` | 닥스훈트 | [Dog Dachshund - Tacskó](https://sketchfab.com/3d-models/dog-dachshund-tacsko-046f4d21810e4bf68feabe393a6b83cf) · PAndras (눈동자를 덧붙임) |
+| `pomeranian.glb` | 포메라니안(노을이) | [pomeranian](https://sketchfab.com/3d-models/pomeranian-391105fb0af940d493c1aa0fe3fcab55) · vicente betoret ferrero |
+| `samoyed.glb` | 사모예드(뭉실이) | 위 포메라니안 모양에 흰 털을 새로 칠함 |
+| `shihtzu.glb` | 마을 친구 포롱 | [Shih Tzu](https://sketchfab.com/3d-models/shih-tzu-290a77b52f28467fa08202deb2c60ff1) · vicente betoret ferrero |
+| `maltese.glb` `bichon.glb` `yorkie.glb` `sheepdog.glb` | 말티즈, 비숑, 요크셔테리어, 마을 친구 몽실(쉽독) | 위 시추 모양을 고치고(다리 길이, 둥근 머리, 곱슬털) 털색을 새로 칠함 |
+| `poodle.glb` `cocker.glb` | 말티푸(꼬미), 마을 친구 솜솜(코커) | [Shih Tzu Model](https://sketchfab.com/3d-models/shih-tzu-model-55d9e450ac9a4248831cdaf9dc2a6b5a) · GerardoA400 (곱슬털·털색을 새로 만듦) |
+| `chihuahua.glb` | 치와와(나비) | [Chihuahua](https://sketchfab.com/3d-models/chihuahua-63d89ce1b00f445b926668d19f559a76) · kenchoo (원작 "Dog" · Stephengury, 털색을 새로 칠함) |
+| `pug.glb` | 마을 친구 토실 | [Pug 3d model](https://sketchfab.com/3d-models/pug-3d-model-4b66f304f45b4c8a8ad2d450baaf112e) · iRahulRajput (배 밑을 매끈하게) |
+| `schnauzer.glb` | 마을 친구 꼬깔 | [Perro Schnauzer scan model por Juan Leoro](https://sketchfab.com/3d-models/perro-schnauzer-scan-model-por-juan-leoro-0b8bdd21378348818a2d2026210bbca8) · Juan Fernando Leoro (조각상 스캔) |
+| `basset.glb` | 마을 친구 느릿 | 위 닥스훈트 모양에 귀를 늘리고 세 가지 털색을 새로 칠함 |
 
 - 받은 "border collie dog(mesh hair)"(imdjs)는 털을 빼면 만든 사람의 워터마크가 드러나고, 털까지 넣으면 휴대폰에 무거워 쓰지 않았습니다.
-- 이 6마리는 `import_all.js`가 덮어쓰지 않습니다.
+- 시작 화면 강아지 사진 `www/assets/characters/dog_1~5*.png`는 이 모델을 `tools/ai3d/shoot_real.py`로 찍은 것이라 출처가 같습니다.
+- 털색 칠하기와 모양 다듬기는 `tools/ai3d/real_coat.py`에 있습니다.
+- 이 강아지들은 `import_all.js`가 덮어쓰지 않습니다.
 
 ## 마을·집 안 새 그래픽 (2026-12-23, v84)
 

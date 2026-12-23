@@ -32,7 +32,30 @@ SPEC = {
     'dachshund': dict(turn=0, h=1.15, F=[(-.42, .45), (-.28, .3), (-.31, .1), (-.42, .03)], B=[(.58, .52), (.54, .37), (.7, .25), (.6, .07)],
                       body=[(.55, .58), (.1, .54), (-.35, .52)], neck=(-.46, .66), head=(-.6, .82), ear=[(.17, -.62, .94), (.23, -.6, .7)], tail=[(.66, .66), (.85, .7), (1.06, .76)], drop=(.28, .23), eyes=(.072, -.795, .885, .025)),
 }
+SPEC.update({
+    'pomeranian': dict(turn=180, h=1.2, F=[(-.3, .42), (-.2, .26), (-.24, .1), (-.3, .02)], B=[(.35, .42), (.3, .28), (.44, .16), (.38, .02)],
+                       body=[(.35, .5), (.05, .48), (-.25, .48)], neck=(-.3, .62), head=(-.4, .76), ear=[(.1, -.38, .9), (.12, -.4, 1.0)], tail=[(.4, .62), (.46, .76), (.3, .88)], drop=(.17, .16)),
+    'shihtzu': dict(turn=0, h=1.15, F=[(-.33, .35), (-.25, .22), (-.27, .1), (-.33, .02)], B=[(.38, .35), (.33, .22), (.46, .12), (.4, .02)],
+                    body=[(.4, .45), (.05, .42), (-.28, .42)], neck=(-.3, .56), head=(-.38, .72), ear=[(.2, -.32, .88), (.25, -.3, .6)], tail=[(.45, .63), (.5, .75), (.35, .85)], drop=(.1, .1)),
+    'longhair': dict(turn=0, h=1.25, F=[(-.32, .48), (-.22, .32), (-.24, .1), (-.31, .03)], B=[(.42, .5), (.38, .34), (.57, .2), (.52, .03)],
+                     body=[(.42, .55), (.05, .5), (-.3, .5)], neck=(-.34, .7), head=(-.45, .83), ear=[(.14, -.42, .92), (.18, -.4, .75)], tail=[(.45, .65), (.42, .8), (.25, .78)], drop=(.24, .25)),
+    'chihuahua': dict(turn=0, h=1.25, F=[(-.3, .5), (-.2, .35), (-.21, .1), (-.27, .03)], B=[(.4, .5), (.36, .36), (.53, .2), (.48, .02)],
+                      body=[(.4, .57), (.05, .52), (-.25, .55)], neck=(-.28, .72), head=(-.36, .88), ear=[(.08, -.26, .9), (.17, -.24, .98)], tail=[(.45, .63), (.52, .75), (.42, .9)], drop=(.3, .3)),
+    'pug': dict(turn=0, h=1.22, F=[(-.32, .5), (-.18, .34), (-.17, .1), (-.27, .03)], B=[(.48, .52), (.42, .38), (.68, .2), (.6, .03)],
+                body=[(.45, .65), (.1, .58), (-.25, .6)], neck=(-.32, .75), head=(-.48, .84), ear=[(.13, -.45, .97), (.19, -.46, .86)], tail=[(.55, .75), (.5, .9), (.4, .88)], drop=(.27, .26)),
+    'schnauzer': dict(turn=90, h=1.3, F=[(-.25, .45), (-.15, .3), (-.2, .12), (-.3, .03)], B=[(.3, .5), (.26, .33), (.42, .18), (.34, .03)],
+                      body=[(.3, .55), (.05, .5), (-.2, .52)], neck=(-.27, .68), head=(-.4, .8), ear=[(.1, -.34, .93), (.14, -.38, .88)], tail=[(.34, .62), (.38, .66), (.4, .7)], drop=(.24, .24)),
+})
 SPEC['collie'] = dict(SPEC['jackrussell'], h=1.42, paint='collie')   # 보더콜리(방울이): 잭러셀 모양에 검정·흰색 무늬를 새로 칠한다. 원본은 inbox/real/jackrussell.glb
+import copy
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import real_coat as RC
+def child(b, src, k=1, **kw):   # 다른 품종의 몸을 빌려 새로 칠하는 품종. k: 다리 길이 배율
+    q = copy.deepcopy(SPEC[src]); q.update(src=src, coat=True, **kw); SPEC[b] = RC.legs_spec(q, k, .25) if k != 1 else q
+child('maltese', 'shihtzu', 1.2, h=1.18, cx=.03, eyes=(.098, .81, .029)); child('bichon', 'shihtzu', 1.35, h=1.22, glasses=True, cx=.03, eyes=(.095, .825, .03))
+child('yorkie', 'shihtzu', 1.3, h=1.15, cx=.03, eyes=(.088, .815, .028)); child('sheepdog', 'shihtzu', 1.6, h=1.45, cx=.03, eyes=(.095, .84, .024))
+child('samoyed', 'pomeranian', h=1.4); child('poodle', 'longhair', h=1.22, bake=True, eyes=(.061, .855, .02)); child('cocker', 'longhair', h=1.35, bake=True, eyes=(.061, .855, .018)); child('basset', 'dachshund', h=1.12)
+SPEC['chihuahua'].update(coat=True, bake=True); SPEC['schnauzer'].update(coat=True, bake=True); SPEC['pug'].update(coat=True, bake=True)
 SPEC = SPEC[BREED]
 K = SPEC['h']
 
@@ -93,13 +116,23 @@ if SPEC.get('paint') == 'collie':   # 갈색 털 → 검정, 이마 줄·주둥�
     X, Y, Z = np.abs(pos[..., 0]), pos[..., 1], pos[..., 2]; wide = .02 + .045 * ss(-.5, -.6, Y); bl = ((1 - ss(wide - .006, wide + .008, X)) * (Y < -.3) * (Z > .74) * (Y > -5) * (pos[..., 2] < 5))[..., None]
     black = np.array([.115, .11, .12]) * (.55 + lum * 1.5); white = np.array([.93, .92, .9]) * (.8 + .4 * np.clip(lum, 0, .5))
     px_[..., :3] = np.clip(c * (1 - m) + m * (black * (1 - bl) + white * bl), 0, 1); img.pixels = px_.ravel().tolist(); img.update(); img.pack(); print('PAINT', img.name, W, H)
+if SPEC.get('coat'): RC.shape(dog, BREED)
+if SPEC.get('bake'): dog = RC.bake(dog, TRI_MAX, TEX_MAX); dog.name = 'real_dog'
+if SPEC.get('coat'): RC.paint(dog, BREED, SPEC.get('cx', 0), TEX_MAX)
 tris = sum(len(p.vertices) - 2 for p in dog.data.polygons)
 if tris > TRI_MAX: m = dog.modifiers.new('slim', 'DECIMATE'); m.ratio = TRI_MAX / tris; bpy.ops.object.modifier_apply(modifier=m.name)
 if SPEC.get('eyes'):   # 눈이 털 그림에 묻혀 안 보이는 모델: 까만 눈동자와 작은 빛을 얹는다
-    ex, ey, ez, er = SPEC['eyes']; add_ = []
+    E_ = SPEC['eyes']; ex, ez, er = E_[0], E_[-2], E_[-1]; add_ = []; c0 = SPEC.get('cx', 0)
     for sx in (-1, 1):
-        for nm, col, q, rr in (('eye', (.02, .012, .01, 1), V((sx * ex, ey, ez)), er), ('shine', (1, 1, 1, 1), V((sx * ex + .008, ey - er * .82, ez + er * .45)), er * .26)):
+        if len(E_) == 4: ey = E_[1]
+        else: ok, hit, *_ = dog.ray_cast(V((c0 + sx * ex, -3, ez)), V((0, 1, 0))); ey = hit.y + er * .45   # 얼굴 겉면을 찾아 반쯤 묻는다
+        for nm, col, q, rr in (('eye', (.02, .012, .01, 1), V((c0 + sx * ex, ey, ez)), er), ('shine', (1, 1, 1, 1), V((c0 + sx * ex + .008, ey - er * .82, ez + er * .45)), er * .26)):
             bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=rr, location=q); o = bpy.context.object; mt = bpy.data.materials.new(nm); mt.use_nodes = True; mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = col; o.data.materials.append(mt); add_.append(o)
+        if SPEC.get('glasses'):   # 비숑 선생님의 동그란 안경
+            bpy.ops.mesh.primitive_torus_add(major_radius=er * 2.1, minor_radius=er * .24, major_segments=24, minor_segments=6, location=(c0 + sx * ex, ey - er * 1.1, ez), rotation=(R(90), 0, 0)); g_ = [bpy.context.object]
+            if sx == 1: bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=er * .24, depth=2 * ex - er * 4, location=(c0, ey - er * 1.1, ez + er * .4), rotation=(0, R(90), 0)); g_.append(bpy.context.object)
+            mt = bpy.data.materials.get('glasses') or bpy.data.materials.new('glasses'); mt.use_nodes = True; mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.05, .2, .62, 1)
+            for o in g_: o.data.materials.append(mt); add_.append(o)
     bpy.ops.object.select_all(action='DESELECT')
     for o in add_: o.select_set(True)
     dog.select_set(True); bpy.context.view_layer.objects.active = dog; bpy.ops.object.transform_apply(location=True, rotation=False, scale=False); bpy.ops.object.join()
