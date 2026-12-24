@@ -66,6 +66,7 @@ Sketchfab에서 받은 **CC BY 4.0** 모델을 `tools/ai3d/fit_real.py`로 고�
 | `schnauzer.glb` | 마을 친구 꼬깔 | [Perro Schnauzer scan model por Juan Leoro](https://sketchfab.com/3d-models/perro-schnauzer-scan-model-por-juan-leoro-0b8bdd21378348818a2d2026210bbca8) · Juan Fernando Leoro (조각상 스캔) |
 | `basset.glb` | 마을 친구 느릿 | 위 닥스훈트 모양에 귀를 늘리고 세 가지 털색을 새로 칠함 |
 
+- `pugRex.glb` `frenchTri.glb` `beagleStego.glb` `schnauzerAnky.glb`(공룡 옷 4종, 2026-12-24 v92): 위 퍼그·퍼그·잭러셀·슈나우저 모양에 털색을 새로 칠하고, 공룡 옷(천·등판·뿔·꼬리)은 `real_coat.py`의 `suit`가 코드로 만듭니다. 출처는 각 원본과 같습니다. 프렌치불독은 퍼그 모양을 빌린 것이라 얼굴이 퍼그와 비슷합니다.
 - 받은 "border collie dog(mesh hair)"(imdjs)는 털을 빼면 만든 사람의 워터마크가 드러나고, 털까지 넣으면 휴대폰에 무거워 쓰지 않았습니다.
 - 시작 화면 강아지 사진 `www/assets/characters/dog_1~5*.png`는 이 모델을 `tools/ai3d/shoot_real.py`로 찍은 것이라 출처가 같습니다.
 - 털색 칠하기와 모양 다듬기는 `tools/ai3d/real_coat.py`에 있습니다.

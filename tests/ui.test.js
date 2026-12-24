@@ -784,3 +784,15 @@ test('시작 화면 다섯 강아지는 실제 모델을 찍은 사진이고, �
   const dir = path.join(__dirname, '..', 'www'), list = JSON.parse(fs.readFileSync(path.join(dir, 'assets/characters/list.json'), 'utf8')).files, sw = fs.readFileSync(path.join(dir, 'sw.js'), 'utf8');
   for (let n = 1; n <= 5; n++) for (const st of ['', '_happy', '_sleep']) { const f = `dog_${n}${st}.png`; assert.ok(list.includes(f), '목록 ' + f); assert.ok(fs.statSync(path.join(dir, 'assets/characters', f)).size < 120000, '크기 ' + f); assert.ok(sw.includes("'assets/characters/" + f + "'"), '오프라인 ' + f); }
 });
+
+test('사실적인 그래픽: 모든 펫이 실제 개 모델, 부드러운 빛, 잎·풀, 느린 기기 안전장치', () => {
+  const fs2 = require('node:fs'), p2 = require('node:path'), www = p2.join(__dirname, '..', 'www'), sw = fs2.readFileSync(p2.join(www, 'sw.js'), 'utf8');
+  const of = html.match(/const DOG_OF = \{([^}]+)\}/)[1].match(/'(\w+)'/g).map(x => x.slice(1, -1)), glb = html.match(/const DOG_GLB = \{([^}]+)\}/)[1], real = html.match(/const DOG_REAL = \{(.+?)\};/)[1];
+  assert.equal(of.length, 16);
+  for (const b of of) { const f = `models/dogs/${b}.glb`; assert.ok(glb.includes(f), b + ' 실제 개 모델'); assert.ok(fs2.existsSync(p2.join(www, f)), f); assert.ok(sw.includes(`'${f}'`), 'sw.js: ' + f); assert.ok(real.includes(b + ':'), b + ' 장식 자리'); }
+  assert.ok(html.includes('const waiting = !!(dogKey && DOG_GLB[dogKey]'), '모델을 받는 동안 만화 강아지를 보이지 않는다');
+  assert.ok(html.includes('REAL = !S.gfxOld;'), '예전 그래픽 설정을 따른다');
+  assert.ok(html.includes('if (!REAL || LOW_GFX) return;'), '저사양 기기는 풀포기를 심지 않는다');
+  assert.ok(html.includes('.rest, #rdResult'), '놀이 결과창 버튼을 모험 카드가 덮지 않는다');
+  assert.ok(html.includes('REAL && !st.lite'), '느리면 풀과 그림자를 줄인다');
+});

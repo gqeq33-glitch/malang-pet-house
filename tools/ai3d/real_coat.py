@@ -140,3 +140,76 @@ def schnauzer(c, D, L, sx, X, Y, Z): g = L[..., None] * C(1., 1., 1.02); lo = (1
 def pug(c, D, L, sx, X, Y, Z):
     return mix(c, C(.78, .62, .42) * soft(D, .4), (X < .08) * (Y > .1) * (Y < .52) * (Z < .56) * 1.)
 COAT = dict(maltese=maltese, bichon=bichon, yorkie=yorkie, sheepdog=sheepdog, samoyed=samoyed, poodle=poodle, cocker=cocker, basset=basset, chihuahua=chihuahua, schnauzer=schnauzer, pug=pug)
+
+def beagle(c, D, L, sx, X, Y, Z):   # 비글: 등은 검정, 얼굴·귀는 갈색, 이마 줄·주둥이·가슴·발은 흰색
+    w = C(.9, .87, .81); tan = C(.68, .4, .2); blk = C(.13, .11, .1); n = .02 * np.sin(11 * Y + 13 * sx) + .012 * np.sin(27 * Y)
+    o = tan * np.ones_like(c); o = mix(o, blk, ss(.52, .58, Z + n) * ss(-.2, -.12, Y)); o = mix(o, w, 1 - ss(.36, .42, Z + n)); o = mix(o, w, (1 - ss(-.24, -.18, Y)) * (1 - ss(.66, .74, Z)))
+    o = mix(o, w, (1 - ss(.02, .04, X - .07 * ss(-.5, -.6, Y))) * (Y < -.3) * ss(.7, .74, Z)); return mix(o * soft(D, .9), c, (1 - ss(.12, .24, L)) * (Y < -.42) * 1.)
+def french(c, D, L, sx, X, Y, Z):   # 프렌치불독: 크림색 털, 어두운 주둥이는 연하게
+    k = (1 - ss(.1, .2, L)) * (Y < -.5); return mix(mix(C(.8, .63, .44) * soft(D, .5), C(.9, .84, .74), (1 - ss(-.4, -.3, Y)) * (1 - ss(.6, .68, Z))), c, k)
+COAT.update(pugRex=pug, frenchTri=french, beagleStego=beagle, schnauzerAnky=schnauzer)
+
+def suit(dog, sp, kind, body, belly, deco):
+    """공룡 옷: 몸을 감싸는 천을 몸 모양 그대로 떠서 만들고(모자·소매 끝은 반듯하게 자름) 등판·뿔·꼬리를 붙인다"""
+    from mathutils import Vector as V, Matrix as M
+    import bmesh
+    sc = bpy.context.scene; hd, nk, tl = sp['head'], sp['neck'], sp['tail']; cut = hd[0] + sp.get('hood', 0.); cuff = sp.get('cuff', .2)
+    def act(o): bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    def mod(o, t, **k):
+        m = o.modifiers.new('m', t)
+        for a, b in k.items(): setattr(m, a, b)
+        act(o); bpy.ops.object.modifier_apply(modifier=m.name)
+    def mat(n, c): m = bpy.data.materials.new(n); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*[(v / 255) ** 2.2 for v in c], 1); return m
+    if sp.get('dock'):   # 위로 솟은 꼬리는 옷 속에 눕힌다
+        a = arr(dog.data); y, z = sp['dock']; w = (a[:, 1] > y) & (a[:, 2] > z); a[w, 2] = z + (a[w, 2] - z) * .08; a[w, 1] = y + (a[w, 1] - y) * .5; put(dog.data, a)
+    MB, ML, MD = mat('suit', body), mat('suit_belly', belly), mat('suit_deco', deco)
+    s = dog.copy(); s.data = dog.data.copy(); sc.collection.objects.link(s); s.data.materials.clear()
+    mod(s, 'REMESH', mode='VOXEL', voxel_size=.014); mod(s, 'DISPLACE', strength=sp.get('puffy', .034), mid_level=0); mod(s, 'REMESH', mode='VOXEL', voxel_size=.014); mod(s, 'SMOOTH', factor=.6, iterations=9)
+    bm = bmesh.new(); bm.from_mesh(s.data)
+    for co, no in ((V((0, cut, hd[1])), V((0, 1, sp.get('tilt', .25)))), (V((0, 0, cuff)), V((0, 0, 1)))):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no.normalized(), clear_inner=True)
+    bm.to_mesh(s.data); bm.free()
+    n = len(s.data.polygons); mod(s, 'DECIMATE', ratio=min(1, 3600 / max(1, n * 2)))
+    for m in (MB, ML): s.data.materials.append(m)
+    for p in s.data.polygons: p.material_index = 0
+    mod(s, 'SOLIDIFY', thickness=.012, offset=-1, use_rim=True)
+    parts = [s]
+    def new(o, m): o.data.materials.clear(); o.data.materials.append(m); parts.append(o); return o
+    def top(y, x=0): ok, h, nn, _ = s.ray_cast(V((x, y, 2)), V((0, 0, -1))); return (h, nn) if ok else (None, None)
+    def cone(at, d, r, h, m=MD, sx=1, seg=14, r2=.12): bpy.ops.mesh.primitive_cone_add(vertices=seg, radius1=r, radius2=r * r2, depth=h, location=at); o = bpy.context.object; o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); o.scale = (sx, 1, 1); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); return new(o, m)
+    # 공룡 꼬리: 엉덩이에서 뒤로 가늘어지며 살짝 들린다
+    y0, z0 = sp['body'][0][0] + .06, sp['body'][0][1] + .05; pts = [(y0, z0, .13), (y0 + .12, z0 + .0, .115), (y0 + .24, z0 - .01, .085), (y0 + .35, z0 + .02, .055), (y0 + .44, z0 + .07, .025)]
+    bm = bmesh.new(); rings = []
+    for y, z, r in pts: rings.append([bm.verts.new((r * math.cos(a), y, z + r * math.sin(a))) for a in [i / 14 * 2 * math.pi for i in range(14)]])
+    for a, b in zip(rings, rings[1:]):
+        for i in range(14): bm.faces.new((a[i], b[i], b[(i + 1) % 14], a[(i + 1) % 14]))
+    bm.faces.new(rings[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); me = bpy.data.meshes.new('tail'); bm.to_mesh(me); bm.free(); t = bpy.data.objects.new('tail', me); sc.collection.objects.link(t); mod(t, 'SUBSURF', levels=1); new(t, MB)
+    def spine():   # 정수리에서 꼬리 끝까지 등줄기 자리
+        q = [y for y in np.arange(cut + .07, y0 + .02, .085)]; r = [top(y) for y in q]; r = [(h, nn) for h, nn in r if h]
+        return r + [(V((0, y, z + rr)), V((0, .15, 1))) for y, z, rr in pts[1:4]]
+    if kind == 'trex':
+        for h, nn in spine(): cone(h + nn * .018, nn, .036, .075, sx=.6)
+    if kind == 'stego':
+        for i, (h, nn) in enumerate(spine()):
+            k = 1. + .6 * math.sin(math.pi * min(1, i / 9)); bpy.ops.mesh.primitive_cylinder_add(vertices=5, radius=.062 * k, depth=.022, location=h + nn * .042 * k, rotation=(0, math.pi / 2, 0)); o = bpy.context.object; bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+            o.data.transform(M.Rotation(math.pi / 2 - math.atan2(1, 0) , 4, 'X')); mod(o, 'BEVEL', width=.008, segments=2); new(o, MD)
+    if kind == 'tri':   # 목 둘레 주름깃과 뿔 두 개
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=.235, depth=.03, location=(0, cut + .13, hd[1] + .03), rotation=(math.radians(70), 0, 0)); o = bpy.context.object; bpy.ops.object.transform_apply(location=False, rotation=True, scale=True); mod(o, 'BEVEL', width=.012, segments=2); new(o, MD)
+        for sx in (-1, 1):
+            h, nn = top(cut + .05, sx * .075)
+            if h: cone(h + V((sx * .008, -.03, .045)), V((sx * .18, -.45, 1)), .03, .13, ML)
+        for h, nn in spine()[3:]: cone(h + nn * .012, nn, .032, .05, sx=.7)
+    if kind == 'anky':   # 등에 둥근 갑옷 혹, 꼬리 끝 뭉치
+        for r_, off in ((0, 0), (1, .04), (-1, .04)):
+            for y in np.arange(cut + .1 + off, y0 + .02, .1):
+                h, nn = top(y, r_ * .085)
+                if h: bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=7, radius=.034, location=h, scale=(1, 1, .75)); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); new(bpy.context.object, MD)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=.06, location=(0, pts[-1][0], pts[-1][1])); new(bpy.context.object, MD)
+    a = arr(dog.data)   # 옷 속 털이 비치지 않게 몸을 아주 조금 줄인다
+    nm = np.empty(len(dog.data.vertices) * 3, dtype=np.float32); dog.data.vertices.foreach_get('normal', nm); nm = nm.reshape(-1, 3); inside = ((a[:, 1] - cut) + sp.get('tilt', .25) * (a[:, 2] - hd[1]) > .03) & (a[:, 2] > cuff + .02); a[inside] -= nm[inside] * sp.get('slim', .012); put(dog.data, a)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in parts:
+        while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
+        u = o.data.uv_layers.new(name=dog.data.uv_layers.active.name); o.select_set(True)
+        for l in o.data.loops: c = o.matrix_world @ o.data.vertices[l.vertex_index].co; u.data[l.index].uv = (c.y + c.x * .7, c.z + c.x * .3)   # 천 결을 입힐 자리
+    dog.select_set(True); bpy.context.view_layer.objects.active = dog; bpy.ops.object.join(); print('SUIT', kind, len(dog.data.polygons)); return dog

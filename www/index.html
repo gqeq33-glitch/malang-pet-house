@@ -568,6 +568,7 @@ body{-webkit-touch-callout:none}
 @media (max-width:430px){#stageTxt{display:none}.lv{flex-wrap:wrap;row-gap:4px}.lv .xp{flex:1 0 26px;max-width:none}
   .talk-head{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:4px 10px}.talk-face{grid-row:1/3}.talk-skip{grid-column:3;grid-row:1/3}.talk-hearts{grid-column:2;grid-row:2;margin-left:0;font-size:15px}}
 .room:has(.race-ui) :is(.quest,.adv-card,.jump-btn){display:none!important}
+.room:has(#rdResult) :is(.quest,.adv-card,.jump-btn,.ride-btn,.photo-btn,.emote-btn,.bubble){display:none!important}   /* 놀이 결과창의 버튼을 덮지 않게 */
 /* 휴대폰을 가로로 눕혔을 때: 왼쪽은 놀이 화면, 오른쪽은 상태와 버튼 (안 나누면 카드들이 펫을 다 가린다) */
 @media (orientation:landscape) and (max-height:500px) and (min-width:560px){
   #app{max-width:none}
@@ -600,6 +601,7 @@ body{-webkit-touch-callout:none}
   .e-pet{width:68px;height:68px}
   .chips{max-width:560px;margin-inline:auto;width:100%}
 }
+.pwait{display:grid;place-items:center;font-size:30px;opacity:.45;min-height:56px}
 /* 말랑 축제 바구니 */
 .fest .e-main{align-items:center;gap:8px;user-select:none;-webkit-user-select:none}
 .fs-orders{display:flex;flex-direction:column;gap:6px;width:100%;max-width:560px}
@@ -1003,13 +1005,14 @@ const kidPicUrl = st => [KID_IMG[st], KID_IMG.idle].map(n => CHAR_DIR + n + '.pn
 // 사진이 있으면 <img>, 없으면 그림. 사진에는 모자·염색·더러움이 그려지지 않는다 (사진 그대로)
 function petPic(sp, o = {}) {
   // 도감·고르기·영어 화면의 펫 그림도 게임 속 3D 모델(AI 강아지 포함)을 그대로 찍어 쓴다. 3D가 안 되는 기기·실루엣·종이인형은 예전 그림
-  if (!o.sil && !o.flat && !PAPER_ON) { try { if (World.ok) { const lv = o.level || (o.stage === 'baby' ? 1 : o.stage === 'adult' ? 12 : 6), img = World.petPic({ sp, hatched: true, level: lv, hat: o.hat || null }, o.mood === 'talk' ? 'talk' : o.mood === 'sleep' || o.mood === 'sad' ? 'idle' : 'happy'); if (img) return `<img class="pic p3d" src="${img}" alt="" draggable="false">`; } } catch (e) {} }
+  if (!o.sil && !o.flat && !PAPER_ON) { try { if (World.ok) { const lv = o.level || (o.stage === 'baby' ? 1 : o.stage === 'adult' ? 12 : 6), img = World.petPic({ sp, hatched: true, level: lv, hat: o.hat || null }, o.mood === 'talk' ? 'talk' : o.mood === 'sleep' || o.mood === 'sad' ? 'idle' : 'happy'); if (img) return `<img class="pic p3d" src="${img}" alt="" draggable="false">`; if (World.petWait(sp)) return `<span class="pic p3d pwait" data-sp="${sp}" data-o="${escapeHTML(JSON.stringify({ mood: o.mood, stage: o.stage, level: o.level, hat: o.hat }))}" aria-hidden="true">🐾</span>`; } } catch (e) {} }
   const u = !o.noPhoto && dogPicUrl(sp, o.mood);
   return u ? `<img class="pic${o.sil ? ' sil' : ''} m-${o.mood || 'normal'}" src="${u}" alt="" draggable="false">` : petSVG(sp, o);
 }
 // 캔버스(미니게임·사진)에 그릴 이미지 주소: 사진이 있으면 PNG, 없으면 그림을 data: 주소로
 const petSrc = (sp, o = {}) => dogPicUrl(sp, o.mood) || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(petSVG(sp, o));
 function picsArrived() {
+  document.querySelectorAll('.pwait').forEach(e => { try { if (!World.petWait(e.dataset.sp)) e.outerHTML = petPic(e.dataset.sp, JSON.parse(e.dataset.o)); } catch (q) {} });   // 모델이 도착하면 발자국 자리를 강아지 그림으로
   try { if (!$('#start').hidden) { document.querySelectorAll('#chips .chip').forEach(c => { c.innerHTML = petPic(c.dataset.sp, { stage: 'kid' }); }); renderPick(); } } catch (e) {}
   try { if (S && P()) renderPet(); } catch (e) {}
 }
@@ -1053,12 +1056,13 @@ const HERO_ON = (() => { try { return new URLSearchParams(location.search).get('
 const PAPER_ON = (() => { try { return new URLSearchParams(location.search).get('paper') === '1'; } catch (e) { return false; } })();
 const DOG_OF = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua', puppy: 'corgi', otter: 'dachshund', hamster: 'shiba', penguin: 'collie', squirrel: 'yorkie', turtle: 'golden', sheep: 'samoyed', trex: 'pugRex', tri: 'frenchTri', stego: 'beagleStego', anky: 'schnauzerAnky' };   // 펫 16종 → 강아지 품종 (공룡 4종은 공룡 옷 입은 강아지)
 const DOG_START = ['bichon', 'poodle', 'pomeranian', 'golden', 'corgi'];   // 시작 화면 5마리(바로 받기)
-const DOG_GLB = { bichon: 'models/dogs/bichon.glb', poodle: 'models/dogs/poodle.glb', pomeranian: 'models/dogs/pomeranian.glb', golden: 'models/dogs/golden.glb', corgi: 'models/dogs/corgi.glb', shiba: 'models/dogs/shiba.glb', dachshund: 'models/dogs/dachshund.glb', collie: 'models/dogs/collie.glb', jackrussell: 'models/dogs/jackrussell.glb', maltese: 'models/dogs/maltese.glb', yorkie: 'models/dogs/yorkie.glb', samoyed: 'models/dogs/samoyed.glb', chihuahua: 'models/dogs/chihuahua.glb', pug: 'models/dogs/pug.glb', schnauzer: 'models/dogs/schnauzer.glb', shihtzu: 'models/dogs/shihtzu.glb', cocker: 'models/dogs/cocker.glb', basset: 'models/dogs/basset.glb', sheepdog: 'models/dogs/sheepdog.glb' };   // Blender로 만든 강아지 모델(GLB): 시작 화면 5마리. 있으면 이 모델, 못 불러오면 코드로 만든 강아지 (tools/blender_dogs/make_dogs.py)
+const DOG_GLB = { bichon: 'models/dogs/bichon.glb', poodle: 'models/dogs/poodle.glb', pomeranian: 'models/dogs/pomeranian.glb', golden: 'models/dogs/golden.glb', corgi: 'models/dogs/corgi.glb', shiba: 'models/dogs/shiba.glb', dachshund: 'models/dogs/dachshund.glb', collie: 'models/dogs/collie.glb', jackrussell: 'models/dogs/jackrussell.glb', maltese: 'models/dogs/maltese.glb', yorkie: 'models/dogs/yorkie.glb', samoyed: 'models/dogs/samoyed.glb', chihuahua: 'models/dogs/chihuahua.glb', pug: 'models/dogs/pug.glb', schnauzer: 'models/dogs/schnauzer.glb', shihtzu: 'models/dogs/shihtzu.glb', cocker: 'models/dogs/cocker.glb', basset: 'models/dogs/basset.glb', sheepdog: 'models/dogs/sheepdog.glb', pugRex: 'models/dogs/pugRex.glb', frenchTri: 'models/dogs/frenchTri.glb', beagleStego: 'models/dogs/beagleStego.glb', schnauzerAnky: 'models/dogs/schnauzerAnky.glb' };   // Blender로 만든 강아지 모델(GLB): 시작 화면 5마리. 있으면 이 모델, 못 불러오면 코드로 만든 강아지 (tools/blender_dogs/make_dogs.py)
 // 실제 개 비율 모델(tools/ai3d/fit_real.py): 머리 뼈에서 잰 [머리 꼭대기 높이, 눈 앞쪽 거리, 눈 높이], 가슴 뼈에서 잰 등 높이, 목 굵기 → 모자·안경·등·목 장식 자리
-const DOG_REAL = { corgi: [.23, .2, .095, .28, .24], shiba: [.16, .17, .015, .2, .22], golden: [.16, .23, .015, .19, .21], jackrussell: [.17, .2, .04, .21, .17], collie: [.185, .21, .043, .23, .185], dachshund: [.2, .22, .07, .18, .18], pomeranian: [.24, .15, .06, .24, .285, .13], samoyed: [.28, .18, .067, .28, .335, .155], shihtzu: [.3, .2, .09, .25, .27], maltese: [.29, .2, .09, .25, .26], bichon: [.33, .21, .1, .25, .26], yorkie: [.28, .2, .086, .24, .27, .08], sheepdog: [.33, .25, .12, .28, .31], poodle: [.23, .17, .03, .2, .18], cocker: [.22, .19, .034, .22, .2], basset: [.2, .22, .07, .18, .18], chihuahua: [.125, .14, .02, .15, .125, .015], pug: [.18, .22, .04, .27, .24], schnauzer: [.22, .2, .08, .21, .2] };
+const DOG_SUIT = { pugRex: 1, frenchTri: 1, beagleStego: 1, schnauzerAnky: 1 };   // 공룡 옷을 입은 실제 개 모델: 염색은 옷에만
+const DOG_REAL = { corgi: [.23, .2, .095, .28, .24], shiba: [.16, .17, .015, .2, .22], golden: [.16, .23, .015, .19, .21], jackrussell: [.17, .2, .04, .21, .17], collie: [.185, .21, .043, .23, .185], dachshund: [.2, .22, .07, .18, .18], pomeranian: [.24, .15, .06, .24, .285, .13], samoyed: [.28, .18, .067, .28, .335, .155], shihtzu: [.3, .2, .09, .25, .27], maltese: [.29, .2, .09, .25, .26], bichon: [.33, .21, .1, .25, .26], yorkie: [.28, .2, .086, .24, .27, .08], sheepdog: [.33, .25, .12, .28, .31], poodle: [.23, .17, .03, .2, .18], cocker: [.22, .19, .034, .22, .2], basset: [.2, .22, .07, .18, .18], chihuahua: [.125, .14, .02, .15, .125, .015], pug: [.18, .22, .04, .27, .24], schnauzer: [.22, .2, .08, .21, .2], pugRex: [.24, .22, .04, .33, .28], frenchTri: [.24, .22, .04, .33, .28], beagleStego: [.23, .2, .04, .27, .22], schnauzerAnky: [.27, .2, .08, .27, .26] };
 
 // 안경 맞춤: [좌우, 위아래, 앞뒤, 크기 배율, 고개 돌린 각도] — 품종마다 눈 사이와 얼굴 깊이가 달라서
-const DOG_GLASS = { shiba: [0, -.03, .07, .85], pomeranian: [0, 0, -.04, 1], samoyed: [0, 0, -.08, 1], shihtzu: [.035, 0, 0, 1.15], maltese: [.035, 0, -.04, 1.25], bichon: [.035, 0, -.03, 1.25], yorkie: [.035, 0, -.04, 1.2], sheepdog: [.05, 0, -.02, 1.45], poodle: [0, 0, -.04, .85], cocker: [0, 0, -.04, 1], chihuahua: [0, 0, -.04, .8], pug: [0, 0, -.05, 1], schnauzer: [.245, -.075, -.085, 1.2, .75] };
+const DOG_GLASS = { shiba: [0, -.03, .07, .85], pomeranian: [0, 0, -.04, 1], samoyed: [0, 0, -.08, 1], shihtzu: [.035, 0, 0, 1.15], maltese: [.035, 0, -.04, 1.25], bichon: [.035, 0, -.03, 1.25], yorkie: [.035, 0, -.04, 1.2], sheepdog: [.05, 0, -.02, 1.45], poodle: [0, 0, -.04, .85], cocker: [0, 0, -.04, 1], chihuahua: [0, 0, -.04, .8], pug: [0, 0, -.05, 1], schnauzer: [.245, -.075, -.085, 1.2, .75], pugRex: [0, 0, -.05, 1], frenchTri: [0, 0, -.05, 1], schnauzerAnky: [.245, -.075, -.085, 1.2, .75] };
 
 function eyesSVG(mood, y, big) {
   const xs = [78, 122];
@@ -2029,15 +2033,76 @@ const World = (() => {
       const m = new T.Mesh(G, b.mat); m.castShadow = b.cast; m.receiveShadow = b.recv; m.userData.bk = true; b.box.add(m);
     }
   }
+  // ---------- 사실적인 그래픽 ('새 그래픽'이 켜져 있을 때) ----------
+  // 만화 재질의 끊긴 그늘 대신 부드러운 빛, 검은 테두리 없음, 표면마다 고운 얼룩과 요철, 잎이 달린 나무, 풀포기, 구름
+  let REAL = false, LEAFG = null, leafMap = null, tuftM = null;
+  const LEAF_C = { '#7FCB7A': '#93BC66', '#8FD694': '#A3CB74', '#6FBE6A': '#82AC5A', '#9ADB86': '#B0D480' };
+  function realShaders() {   // 이 게임의 모든 MeshToon 재질에 한 번에 적용된다 (셰이더를 처음 만들기 전에 고친다)
+    const L = T.ShaderLib.toon; if (L.real) return; L.real = true;
+    const scaleOf = 'vec3 rs = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));';
+    L.vertexShader = L.vertexShader.replace('void main() {', 'varying vec3 vRP;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\n' + scaleOf + ' vRP = transformed * rs;');
+    const noise = 'varying vec3 vRP;\nfloat rh(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\n'
+      + 'float rn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(rh(i), rh(i + vec3(1,0,0)), f.x), mix(rh(i + vec3(0,1,0)), rh(i + vec3(1,1,0)), f.x), f.y), mix(mix(rh(i + vec3(0,0,1)), rh(i + vec3(1,0,1)), f.x), mix(rh(i + vec3(0,1,1)), rh(i + vec3(1,1,1)), f.x), f.y), f.z); }\n';
+    L.fragmentShader = L.fragmentShader.replace('void main() {', (LOW_GFX ? '' : noise) + 'void main() {')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (LOW_GFX ? '' : 'float rA = rn(vRP * 2.3), rB = rn(vRP * 21.0), rW = 1.0 - .8 * smoothstep(.86, .97, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b))); diffuseColor.rgb *= 1.0 - rW * (.1 - .13 * rA - .09 * rB);\n')
+        + 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, .82);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#if defined(DOUBLE_SIDED) && defined(ALPHATEST)\nnormal = normalize(vNormal);\n#endif\n' + (LOW_GFX ? '' : 'normal = normalize(normal + (vec3(rn(vRP * 34.0), rn(vRP * 34.0 + 7.0), rn(vRP * 34.0 + 13.0)) - .5) * .16 * rW);'));
+  }
+  function leafSetup() {   // 잎 한 움큼: 공 겉면에 작은 잎 카드를 흩뿌린다. 법선은 바깥쪽이라 빛이 둥글게 받는다
+    const N = 64, P = [], Nn = [], U = [], I = []; let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, a = new T.Vector3(), b = new T.Vector3(), d = new T.Vector3();
+    for (let i = 0; i < N; i++) {
+      const y = 1 - 2 * (i + .5) / N, q = Math.sqrt(1 - y * y), t = i * 2.39996; d.set(Math.cos(t) * q, y, Math.sin(t) * q);
+      const R = .86 + r() * .2, s = .3 + r() * .12; a.set(r() - .5, r() - .5, r() - .5).cross(d).normalize(); b.crossVectors(d, a).addScaledVector(d, (r() - .5) * .9).normalize(); a.addScaledVector(d, (r() - .5) * .7).normalize();
+      for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push(...[0, 1, 2].map(k => d.getComponent(k) * R + a.getComponent(k) * (u * 2 - 1) * s + b.getComponent(k) * (v * 2 - 1) * s)); Nn.push(d.x, d.y, d.z); U.push(u, v); }
+      const o = i * 4; I.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    }
+    LEAFG = new T.BufferGeometry(); LEAFG.setAttribute('position', new T.Float32BufferAttribute(P, 3)); LEAFG.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); LEAFG.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); LEAFG.setIndex(I);
+    leafMap = canvasTex(256, (c, n) => {
+      for (let i = 0; i < 46; i++) {
+        const t = r() * 6.28, q = Math.sqrt(r()) * n * .4, x = n / 2 + Math.cos(t) * q, y = n / 2 + Math.sin(t) * q, l = 20 + r() * 14, k = 165 + r() * 90; c.save(); c.translate(x, y); c.rotate(r() * 6.28);
+        c.fillStyle = `rgb(${k * .93 | 0},${k | 0},${k * .84 | 0})`; c.beginPath(); c.moveTo(-l, 0); c.quadraticCurveTo(0, -l * .62, l, 0); c.quadraticCurveTo(0, l * .62, -l, 0); c.fill(); c.strokeStyle = 'rgba(60,80,40,.35)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-l, 0); c.lineTo(l, 0); c.stroke(); c.restore();
+      }
+    });
+  }
+  function plazaLeaves(g) {   // 광장 GLB의 둥근 초록 덤불마다 잎을 씌운다 (합쳐진 메시에서 덩어리를 찾아 크기를 잰다)
+    const add = []; g.updateMatrixWorld(true);
+    g.traverse(o => {
+      const c = o.isMesh && o.material.color; if (!c || o.material.transparent || !(c.g > c.r * 1.12 && c.g > c.b * 1.12)) return;
+      const p = o.geometry.attributes.position, ix = o.geometry.index, par = Array.from({ length: p.count }, (_, i) => i), f = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; }, at = {};
+      for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(3)).join(); if (k in at) par[f(i)] = f(at[k]); else at[k] = i; }
+      if (ix) for (let i = 0; i < ix.count; i += 3) { const a = f(ix.getX(i)); par[f(ix.getX(i + 1))] = a; par[f(ix.getX(i + 2))] = a; }
+      const box = {}; for (let i = 0; i < p.count; i++) (box[f(i)] = box[f(i)] || new T.Box3()).expandByPoint(new T.Vector3().fromBufferAttribute(p, i));
+      for (const b of Object.values(box)) { const s = b.getSize(new T.Vector3()).multiplyScalar(.5), m = b.getCenter(new T.Vector3()); if (Math.min(s.x, s.y, s.z) > .16 && Math.max(s.x, s.z) < 1.2) add.push([o, m, s]); }
+    });
+    for (const [o, m, s] of add) { const lf = new T.Mesh(LEAFG, leafMat('#7FA65A')); lf.position.copy(m); lf.scale.copy(s).multiplyScalar(1.02); lf.receiveShadow = true; o.add(lf); }
+  }
+  const leafMat = c => TMAT['leaf' + c] || (TMAT['leaf' + c] = new T.MeshToonMaterial({ color: c, gradientMap: grad, map: leafMap, alphaTest: .45, side: T.DoubleSide }));
+  function grassTufts(cv, W, H, X0, Z0) {   // 길·광장·모래가 아닌 잔디에만 풀포기를 심는다
+    if (!REAL || LOW_GFX) return;
+    const tex = canvasTex(128, (c, n) => { for (let i = 0; i < 26; i++) { const x = n * (.08 + .84 * ((i * 37) % 26) / 26), h = n * (.45 + ((i * 53) % 50) / 100), l = ((i * 29) % 40) - 20, k = 150 + (i * 31) % 100; c.fillStyle = `rgb(${k * .86 | 0},${k},${k * .6 | 0})`; c.beginPath(); c.moveTo(x - 3.4, n); c.quadraticCurveTo(x + l * .3, n - h * .6, x + l, n - h); c.quadraticCurveTo(x + l * .3 + 3, n - h * .5, x + 3.4, n); c.fill(); } });
+    const g = new T.BufferGeometry(), P = [], N = [], U = [], I = [];
+    for (let i = 0; i < 2; i++) { const c = Math.cos(i * 1.57 + .4) * .24, s = Math.sin(i * 1.57 + .4) * .24, o = i * 4; P.push(-c, 0, -s, c, 0, s, c, .3, s, -c, .3, -s); for (let k = 0; k < 4; k++) N.push(0, 1, 0); U.push(0, 0, 1, 0, 1, 1, 0, 1); I.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+    g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I);
+    const px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, M = new T.Matrix4(), Q = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), list = []; let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 9000 && list.length < 3200; i++) {
+      const x = X0 + r() * W, z = Z0 + r() * H, a = px[((Math.min(cv.height - 1, (z - Z0) / H * cv.height | 0)) * cv.width + Math.min(cv.width - 1, (x - X0) / W * cv.width | 0)) * 4 + 3];
+      if (a > 20 || OBS.some(o => x > o.x0 - .15 && x < o.x1 + .15 && z > o.z0 - .15 && z < o.z1 + .15)) continue;
+      const s = .6 + r() * .7; list.push(M.clone().compose(new T.Vector3(VX + x, 0, z), Q.setFromAxisAngle(Y, r() * 6.28), new T.Vector3(s, s * (.7 + r() * .5), s)));
+    }
+    const im = new T.InstancedMesh(g, new T.MeshToonMaterial({ color: '#A9CC80', gradientMap: grad, map: tex, alphaTest: .4, side: T.DoubleSide }), list.length); list.forEach((m, i) => im.setMatrixAt(i, m));
+    im.receiveShadow = true; im.castShadow = false; im.frustumCulled = false; villageG.add(im); tuftM = im;   // 느린 기기에서는 자동으로 숨긴다
+  }
   function mesh(geo, color, x, y, z, sx = 1, sy = 1, sz = 1, parent, o = {}) {
+    const leaf = REAL && !LOW_GFX && !o.mat && LEAF_C[color] && (geo === SPH || geo === CONE) && Math.min(sx, sy, sz) > .34;
     if (bakeOn) {   // 작은 장식은 면이 적은 모양으로 (눈으로는 차이가 없다)
       if (geo === SPH) geo = Math.max(sx, sy, sz) < .36 ? SPS || (SPS = new T.SphereGeometry(1, 12, 8)) : SPM || (SPM = new T.SphereGeometry(1, 20, 14));
       else if (geo === CYL && Math.max(sx, sz) < .16) geo = CYS || (CYS = new T.CylinderGeometry(1, 1, 1, 10));
     }
-    const m = new T.Mesh(geo, o.mat || toon(color));
+    const m = new T.Mesh(geo, o.mat || toon(leaf ? darker(LEAF_C[color], .74) : color));
     m.position.set(x, y, z); m.scale.set(sx, sy, sz);
     m.castShadow = o.cast !== false; m.receiveShadow = !!o.receive;
-    if (o.outline) { const ol = new T.Mesh(geo, o.ink || inkMat); ol.scale.setScalar(o.outline); if (bakeOn) ol.userData.st = true; m.add(ol); }
+    if (leaf) { const lf = new T.Mesh(LEAFG, leafMat(LEAF_C[color])); if (geo === CONE) { lf.scale.set(.8, .46, .8); lf.position.y = -.22; } if (bakeOn) lf.userData.st = true; m.add(lf); }
+    if (o.outline && !(REAL && (o.ink || inkMat) === inkMat)) { const ol = new T.Mesh(geo, o.ink || inkMat); ol.scale.setScalar(o.outline); if (bakeOn) ol.userData.st = true; m.add(ol); }
     if (bakeOn) m.userData.st = true;
     (parent || curParent || scene).add(m);
     return m;
@@ -2066,7 +2131,7 @@ const World = (() => {
     TEXS[name].push(t); return TEXS[k] = t;
   }
   const q4 = v => Math.max(.25, Math.round(v * 4) / 4);
-  const texToon = (name, color, rx = 1, ry = 1) => { const k = name + color + q4(rx) + 'x' + q4(ry); return TMAT[k] || (TMAT[k] = new T.MeshToonMaterial({ color, gradientMap: grad, map: texOf(name, q4(rx), q4(ry)) })); };
+  const texToon = (name, color, rx = 1, ry = 1) => { if (REAL && name === 'grass') color = '#A4CF84'; const k = name + color + q4(rx) + 'x' + q4(ry); return TMAT[k] || (TMAT[k] = new T.MeshToonMaterial({ color, gradientMap: grad, map: texOf(name, q4(rx), q4(ry)) })); };
   // 모서리가 둥근 상자: 상자를 잘게 나눠 꼭짓점을 안쪽 상자에서 r만큼 부풀린다 (가구·놀이기구용, 크기별로 한 번만 만든다)
   const RBG = {};
   function rgeo(w, h, d, r) {
@@ -2285,6 +2350,7 @@ const World = (() => {
       src.vcFixed = true;
       src.scene.traverse(o => { const c = o.isMesh && o.geometry.attributes.color; if (!c) return; for (let i = 0; i < c.array.length; i++) { const v = c.array[i]; c.array[i] = v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055; } c.needsUpdate = true; });
     }
+    const costume = breed in DOG_SUIT; if (costume && tint) pt.suitTint = tint;
     const g = cloneSkinned(src.scene), sub = group(0, -.15, 0, body); sub.scale.setScalar(1.05); sub.add(g);
     const own = [];
     g.traverse(o => {
@@ -2292,8 +2358,13 @@ const World = (() => {
       if (/^fur/i.test(o.material.name)) { const vc = !tint && !!o.geometry.attributes.color, m = petMat('puppy', tint || (vc ? '#FFFFFF' : '#FFFBF2')).clone(); m.skinning = !!o.isSkinnedMesh; m.vertexColors = vc; own.push(m); o.material = m; }   // 털: 다른 펫과 같은 보송한 털 재질, 두 가지 색 털은 정점 색(염색하면 한 색)
       else if (/^earfur/i.test(o.material.name) && tint) o.material = glbMat(o.material, tint);
       else if (/^ai_/i.test(o.material.name) && o.material.map) {   // AI로 만든 모델(tools/ai3d/fit_dog.py): 그림(텍스처)을 그대로 쓴다. 화면 출력이 선형이라 그림도 선형으로 읽어 색이 어두워지지 않게
-        const m = new T.MeshStandardMaterial({ map: o.material.map, emissiveMap: o.material.map, emissive: tint || '#FFFFFF', emissiveIntensity: tint ? .38 : .28, roughness: .78, metalness: 0, color: tint ? new T.Color(tint).lerp(new T.Color('#FFFFFF'), .2) : '#FFFFFF' });   // 염색하면 털 그림에 그 색이 확실히 보이게   // 그림자 쪽도 털 색이 살아 있게 그림을 약하게 스스로 빛내기
+        const dye = tint && !costume ? tint : null, m = new T.MeshStandardMaterial({ map: o.material.map, emissiveMap: o.material.map, emissive: dye || '#FFFFFF', emissiveIntensity: dye ? .38 : .28, roughness: .78, metalness: 0, color: dye ? new T.Color(tint).lerp(new T.Color('#FFFFFF'), .2) : '#FFFFFF' });   // 염색하면 털 그림에 그 색이 확실히 보이게   // 그림자 쪽도 털 색이 살아 있게 그림을 약하게 스스로 빛내기
         m.map.encoding = T.LinearEncoding; m.map.needsUpdate = true; m.skinning = !!o.isSkinnedMesh; own.push(m); o.material = m;
+      }
+      else if (/^cloth_/i.test(o.material.name)) {   // 공룡 옷: 보송한 천. 염색하면 강아지 털이 아니라 옷 색이 바뀐다
+        const c = o.material.color.clone().convertLinearToSRGB(); if (tint && /_1$/.test(o.material.name)) c.set(tint);
+        const m = new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .16, roughness: .95, metalness: 0, normalMap: furNormal(), normalScale: new T.Vector2(.55, .55) });
+        m.skinning = !!o.isSkinnedMesh; own.push(m); o.material = m;
       }
       else { const mc = o.material.color; if (mc && mc.b > .4 && mc.b > mc.r * 4) o.userData.ownGlasses = true; o.material = glbMat(o.material, null); if (o.isSkinnedMesh) o.material.skinning = true; }   // 덧붙인 눈동자·안경도 머리 뼈대를 따라 움직인다
       o.castShadow = true; o.receiveShadow = false;
@@ -2905,15 +2976,16 @@ const World = (() => {
     g.traverse(o => { if (o.isMesh) { if (!LOW_GFX) ensureUV(o.geometry); o.material = plazaMat(o.material); o.castShadow = !o.material.transparent; o.receiveShadow = true; } });
     const root = g.getObjectByName('PZ_root') || g, cols = Array.isArray(root.userData.colliders) ? root.userData.colliders : [];
     for (const [x, z, r] of cols) if ([x, z, r].every(Number.isFinite) && r > 0 && r < 2) OBS.push({ x0: x - r, x1: x + r, z0: z - 1.5 - r, z1: z - 1.5 + r });   // 모델 좌표는 분수 중심 기준
+    if (REAL && !LOW_GFX) plazaLeaves(g);
     villageG.add(g); dropY = 2.12;
     advSetup(root);
   }
   // 강아지 모델은 시작 화면 5마리만 바로 받고, 나머지 품종(펫·마을 친구)은 처음 보일 때 받는다(첫 로딩을 가볍게). 마을 친구는 다음에 마을에 올 때 새 모델로 보인다
-  const dogLoading = {};
+  const dogLoading = {}, dogFail = {};
   function wantDog(breed, L) {
     if (glbDogs[breed] || dogLoading[breed] || !DOG_GLB[breed] || !T.GLTFLoader || S.gfxOld) return;
     dogLoading[breed] = true;
-    (L || new T.GLTFLoader()).load(DOG_GLB[breed], g => { glbDogs[breed] = g; petKey = ''; try { refreshNpcs(breed); } catch (e) { console.warn(e && e.message); } clearTimeout(wantDog.t); wantDog.t = setTimeout(() => { try { picsArrived(); } catch (e) {} }, 300); }, undefined, e => console.warn(breed + ' 모델을 불러오지 못해 코드로 만든 강아지를 써요', e && e.message));
+    (L || new T.GLTFLoader()).load(DOG_GLB[breed], g => { glbDogs[breed] = g; petKey = ''; try { refreshNpcs(breed); } catch (e) { console.warn(e && e.message); } clearTimeout(wantDog.t); wantDog.t = setTimeout(() => { try { picsArrived(); } catch (e) {} }, 300); }, undefined, e => { dogFail[breed] = true; petKey = ''; try { refreshNpcs(breed); picsArrived(); } catch (q) {} console.warn(breed + ' 모델을 불러오지 못해 코드로 만든 강아지를 써요', e && e.message); });
   }
   function refreshNpcs(breed) {   // 마을 친구의 모델이 늦게 도착하면 그 자리에서 새 모습으로 바꾼다
     for (const [id, n] of Object.entries(npcs)) {
@@ -3156,6 +3228,7 @@ const World = (() => {
     if (PAPER_ON) return buildPaperPet(spId, hatId, form);   // 2D 종이인형 (?paper=0이면 아래 예전 3D 인형)
     const dogKey = PUPPY_ON && (npc ? (typeof npc === 'string' && DOG3[npc] ? npc : '') : DOG_OF[spId]);   // 펫은 강아지로(곰도 GLB 대신 비숑), 마을 친구는 자기 품종(npc = FRIENDS[id].breed)
     if (dogKey && DOG_GLB[dogKey] && !glbDogs[dogKey]) wantDog(dogKey);
+    const waiting = !!(dogKey && DOG_GLB[dogKey] && !glbDogs[dogKey] && dogLoading[dogKey] && !dogFail[dogKey]);   // 실제 개 모델을 받는 중: 만화 강아지를 잠깐 보였다 바꾸지 않고 기다린다
     const gDog = dogKey && DOG_GLB[dogKey] && glbDogs[dogKey] && !S.gfxOld ? dogKey : '';   // Blender 강아지 모델(GLB)이 있으면 그 모델로
     const nb = (spId === 'bear' && !!glbBear && !S.gfxOld && !dogKey) || !!gDog;   // 새 말랑 베어 또는 Blender 강아지(GLB)
     const dog = dogKey && !gDog ? DOG3[dogKey] : null;
@@ -3664,8 +3737,8 @@ const World = (() => {
       if (realFit) realWear(wear1, 'neck', 0, .06, realFit[5] || .05, .55, realFit[4] / nr, 0, ny, 0);
     }
     root.scale.setScalar(FORM_SCALE[form]);
-    root.traverse(o => { if (o.isMesh) o.userData.pet = true; });
-    root.userData.pet = true;
+    root.traverse(o => { if (o.isMesh) { o.userData.pet = true; if (waiting) o.visible = false; } });
+    root.userData.pet = true; pt.waiting = waiting;
     return pt;
   }
 
@@ -3939,7 +4012,7 @@ const World = (() => {
     const tex = new T.CanvasTexture(cv); tex.anisotropy = 4;
     const ground = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshToonMaterial({ map: tex, gradientMap: grad, alphaTest: .5 }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(VX + X0 + W / 2, .012, Z0 + H / 2); ground.receiveShadow = true;
-    villageG.add(ground);
+    villageG.add(ground); grassTufts(cv, W, H, X0, Z0);
     mesh(BOX, '', VX, -.15, 0, 150, .2, 150, null, { receive: true, cast: false, mat: texToon('grass', '#9ED98F', 40, 40) });
 
     bakeOn = true;
@@ -5152,7 +5225,7 @@ const World = (() => {
     steerFingers();
     // 3초 평균이 25프레임 아래면 해상도를 한 단계 낮춘다
     st.fpsT = (st.fpsT || 0) + dt; st.fpsN = (st.fpsN || 0) + 1;
-    if (st.fpsT > 3) { const pr = renderer.getPixelRatio(); if (st.fpsN / st.fpsT < 25 && pr > 1) renderer.setPixelRatio(Math.max(1, pr - .25)); st.fpsT = 0; st.fpsN = 0; }
+    if (st.fpsT > 3) { const pr = renderer.getPixelRatio(); if (st.fpsN / st.fpsT < 25 && pr > 1) renderer.setPixelRatio(Math.max(1, pr - .25)); else if (st.fpsN / st.fpsT < 22 && REAL && !st.lite) { st.lite = true; if (tuftM) tuftM.visible = false; sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } st.fpsT = 0; st.fpsN = 0; }
     if (st.area === 'obby' && ob) { for (let left = dt; left > 1e-4; left -= .02) obbyStep(Math.min(.02, left)); }
     else for (let left = dt; left > 1e-4; left -= .05) think(Math.min(.05, left), p);
     animate(Math.min(dt, .1), p);
@@ -5198,7 +5271,7 @@ const World = (() => {
       rainG.visible = raining && st.area === 'village';
       if (rainG.visible) { rainG.position.set(st.camX, 0, st.camZ); for (const d of rainG.children) { d.position.y -= dt * 12; if (d.position.y < 0) d.position.y += 9; } }
     }
-    hemi.intensity = (raining && st.area === 'village' ? .36 : .5) - .28 * st.night; sun.intensity = .55 - .47 * st.night; lamp.intensity = 1.3 * st.night;
+    hemi.intensity = (raining && st.area === 'village' ? .36 : REAL ? .46 : .5) - .28 * st.night; sun.intensity = (REAL ? .68 : .55) - (REAL ? .58 : .47) * st.night; lamp.intensity = 1.3 * st.night;
     if (skyMat) { skyMat.uniforms.bot.value.set(st.area === 'obby' ? '#8FCDF2' : '#FFF3DF'); skyMat.uniforms.night.value = Math.max(st.night, raining && st.area === 'village' ? .25 : 0); skyDome.position.copy(camera.position); }
     sun.color.setRGB(1, .95 - .13 * st.night, .86 + .14 * st.night);   // 낮: 따뜻한 햇빛, 밤: 기존 밤 설정과 이어지는 푸른 달빛
     scene.background.setRGB(.75 - .55 * st.night, .91 - .66 * st.night, 1 - .45 * st.night); scene.fog.color.copy(scene.background);
@@ -5412,6 +5485,11 @@ const World = (() => {
       camera = new T.PerspectiveCamera(38, 1, .1, 150);
       grad = new T.DataTexture(new Uint8Array([95, 175, 235]), 3, 1, T.LuminanceFormat);
       grad.minFilter = grad.magFilter = T.NearestFilter; grad.needsUpdate = true;
+      REAL = !S.gfxOld;
+      if (REAL) {   // 부드러운 빛: 뒤쪽은 어둡고 빛 쪽으로 갈수록 고르게 밝아진다
+        const n = 64, d = new Uint8Array(n); for (let i = 0; i < n; i++) d[i] = 255 * Math.pow(Math.max(0, Math.min(1, ((i + .5) / n * 2 - 1 + .25) / 1.25)), 1.1) * .98;
+        grad = new T.DataTexture(d, n, 1, T.LuminanceFormat); grad.minFilter = grad.magFilter = T.LinearFilter; grad.needsUpdate = true; realShaders(); leafSetup();
+      }
       gradSoft = new T.DataTexture(new Uint8Array([150, 205, 245]), 3, 1, T.LuminanceFormat);
       gradSoft.minFilter = gradSoft.magFilter = T.NearestFilter; gradSoft.needsUpdate = true;
       inkMat = new T.MeshBasicMaterial({ color: INK, side: T.BackSide });
@@ -5420,16 +5498,17 @@ const World = (() => {
       // 빛: 주변광 + 따뜻한 햇빛 (스톰 아일랜드처럼 빛을 더 밝게·여러 개로 하면 흰 털이 하얗게 날아가서 그대로 둔다)
       hemi = new T.HemisphereLight('#FFFFFF', '#D9C2B0', .5); scene.add(hemi);
       sun = new T.DirectionalLight('#FFF6E6', .55); sun.position.set(-8, 16, 10); sun.castShadow = true;
-      sun.shadow.mapSize.set(LOW_GFX ? 512 : 1024, LOW_GFX ? 512 : 1024);
+      sun.shadow.mapSize.set(LOW_GFX ? 512 : 1024, LOW_GFX ? 512 : 1024); if (REAL && !LOW_GFX) sun.shadow.mapSize.set(2048, 2048);
       Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 });
       sun.shadow.bias = -.0008; scene.add(sun);
       // 그라데이션 하늘: 위는 맑은 파랑, 지평선은 밝은 하늘색, 아래는 따뜻한 빛, 해 쪽은 은은하게 빛난다 (밤에는 남색)
       skyMat = new T.ShaderMaterial({
         uniforms: { top: { value: new T.Color('#86CDF6') }, mid: { value: new T.Color('#C9EDFF') }, bot: { value: new T.Color('#FFF3DF') }, sunDir: { value: new T.Vector3(-8, 16, 10).normalize() }, night: { value: 0 } },
         vertexShader: 'varying vec3 vP; void main() { vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; uniform vec3 sunDir; uniform float night; varying vec3 vP;'
+        fragmentShader: (REAL && !LOW_GFX ? '#define CLOUD\n' : '') + 'float ch(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float cn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(ch(i), ch(i + vec2(1.0, 0.0)), f.x), mix(ch(i + vec2(0.0, 1.0)), ch(i + vec2(1.0, 1.0)), f.x), f.y); }\n' + 'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; uniform vec3 sunDir; uniform float night; varying vec3 vP;'
           + 'void main() { float h = vP.y; vec3 c = h > 0.0 ? mix(mid, top, pow(clamp(h, 0.0, 1.0), 0.7)) : mix(mid, bot, clamp(-h * 3.0, 0.0, 1.0));'
           + 'float s = max(dot(vP, sunDir), 0.0); c += vec3(1.0, 0.9, 0.72) * (pow(s, 48.0) * 0.45 + pow(s, 5.0) * 0.1) * (1.0 - night);'
+          + '\n#ifdef CLOUD\nif (h > 0.02) { vec2 q = vP.xz / (h + 0.18) * 1.5; float f = cn(q) * .5 + cn(q * 2.1 + 3.0) * .27 + cn(q * 4.3 + 9.0) * .15 + cn(q * 8.7) * .08; float a = smoothstep(.5, .74, f) * smoothstep(.02, .2, h); c = mix(c, mix(vec3(.8, .85, .91), vec3(1.0), smoothstep(.52, .8, f)), a * .85); }\n#endif\n'
           + 'c = mix(c, vec3(0.14, 0.18, 0.4) + vec3(0.04, 0.05, 0.1) * h, night * 0.9); gl_FragColor = vec4(c, 1.0); }',
         side: T.BackSide, depthWrite: false, fog: false
       });
@@ -5689,7 +5768,9 @@ const World = (() => {
     snapshot() { if (!ok || !renderer) return null; placeBubble(); renderer.render(scene, camera); return renderer.domElement; },
     raceCancel() { if (race) { race.n.racing = false; st.run = false; race = null; } },
     // 내 펫을 표정·자세와 함께 사진으로 찍는다 (레슨 화면용, 같은 모습은 다시 찍지 않는다)
+    leafOn(c, cone) { if (!REAL || LOW_GFX || !LEAF_C[c]) return null; const m = new T.Mesh(LEAFG, leafMat(LEAF_C[c])); if (cone) { m.scale.set(.8, .46, .8); m.position.y = -.22; } return { m, core: darker(LEAF_C[c], .74) }; },   // 달리기 놀이의 나무·덤불에도 같은 잎을
     runKit(name, rx, ry) { return texOf(name, rx, ry); }, runGeo(w, h, d, r) { return rgeo(w, h, d, r); }, get lowGfx() { return LOW_GFX || S.gfxOld; },
+    petWait(sp) { const k = PUPPY_ON && DOG_OF[sp]; return !!(ok && k && DOG_GLB[k] && !glbDogs[k] && dogLoading[k] && !dogFail[k]); },
     petPic(q, mood, act, near = 2.2) {
       if (!ok || !q || !q.hatched) return '';
       const form = formOf(q.level), tint = dyeColor(q), dk = PUPPY_ON && DOG_OF[q.sp], key = [q.sp, q.hat, form, tint, q.back, q.neck, q.top, mood, act, near, dk && glbDogs[dk] ? 'g' : 'c'].join('|');
@@ -5697,6 +5778,7 @@ const World = (() => {
       if (!pr) this.portrait(Object.keys(FRIENDS)[0]);
       if (!pr) return '';
       const parts = buildPet(q.sp, q.hat, form, tint, q.back, q.neck, q.top);
+      if (parts.waiting) { if (parts.dispose) parts.dispose(); return ''; }
       parts.dirt.visible = false; parts.setFace(mood);
       if (act) poseLimbs(parts, 1, { act, k: .3, t: 0 });
       prScene.add(parts.root);
@@ -8587,7 +8669,7 @@ function advBoard() {
 /* ---------- 미션 카드 · 상호작용 버튼 ---------- */
 function advHidden() {
   return !advReady() || sproutMode() || $('#home').hidden || World.area() === 'obby' || !!talking || !!gameOn || !!round || !!scrim || !P() || !P().hatched
-    || !!document.querySelector('.adv-ov, .mini, .race-ui, .gate-wrap, .rest') || $('#room').classList.contains('duo');
+    || !!document.querySelector('.adv-ov, .mini, .race-ui, .gate-wrap, .rest, #rdResult') || $('#room').classList.contains('duo');
 }
 function renderAdv() {
   const el = $('#advCard'); if (!el) return;
@@ -11679,7 +11761,7 @@ function openRunner() {
   const BOX = new T3.BoxGeometry(1, 1, 1), CYL = new T3.CylinderGeometry(1, 1, 1, 18), CONE = new T3.ConeGeometry(1, 1, 16), SPH = new T3.SphereGeometry(1, 18, 14);
   const shade = !World.lowGfx;
   if (shade) { rd.shadowMap.enabled = true; rd.shadowMap.type = T3.PCFSoftShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.position.set(-5, 12, 4); sun.target.position.set(0, 0, -8); scene.add(sun.target); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 14, bottom: -22, near: 1, far: 40 }); }
-  const add = (geo, c, x, y, z, sx, sy, sz, parent = scene) => { const m = new T3.Mesh(geo, typeof c === 'string' ? mat(c) : c); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = shade; m.receiveShadow = shade; parent.add(m); return m; };
+  const add = (geo, c, x, y, z, sx, sy, sz, parent = scene) => { const m = new T3.Mesh(geo, typeof c === 'string' ? mat(c) : c); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = shade; m.receiveShadow = shade; parent.add(m); if (typeof c === 'string' && (geo === SPH || geo === CONE) && Math.min(sx, sy, sz) > .34) { const lf = World.leafOn(c, geo === CONE); if (lf) { m.material = mat(lf.core); m.add(lf.m); } } return m; };
   const tmat = (n, c, rx, ry) => mats[n + c] || (mats[n + c] = new T3.MeshToonMaterial({ color: c, gradientMap: World.gradMap, map: World.runKit(n, rx, ry) }));
   const box = (c, x, y, z, w, h, d, r, parent) => add(World.runGeo(w, h, d, r), c, x, y, z, 1, 1, 1, parent);
   add(BOX, tmat('grass', '#A8E39A', 12, 28), 0, -.3, -20, 40, .5, 90).castShadow = false;

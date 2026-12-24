@@ -56,6 +56,12 @@ child('maltese', 'shihtzu', 1.2, h=1.18, cx=.03, eyes=(.098, .81, .029)); child(
 child('yorkie', 'shihtzu', 1.3, h=1.15, cx=.03, eyes=(.088, .815, .028)); child('sheepdog', 'shihtzu', 1.6, h=1.45, cx=.03, eyes=(.095, .84, .024))
 child('samoyed', 'pomeranian', h=1.4); child('poodle', 'longhair', h=1.22, bake=True, eyes=(.061, .855, .02)); child('cocker', 'longhair', h=1.35, bake=True, eyes=(.061, .855, .018)); child('basset', 'dachshund', h=1.12)
 SPEC['chihuahua'].update(coat=True, bake=True); SPEC['schnauzer'].update(coat=True, bake=True); SPEC['pug'].update(coat=True, bake=True)
+# 공룡 옷 4종: 실제 개 모델에 천으로 된 공룡 옷을 입힌다 (모양, 옷 색, 배 색, 장식 색)
+DT = lambda y, z: [(y, z), (y + .18, z - .01), (y + .42, z + .06)]   # 공룡 꼬리 뼈대
+child('pugRex', 'pug', h=1.22, tail=DT(.51, .7), dock=(.42, .78), bake=True, suit=('trex', (104, 158, 84), (204, 218, 176), (214, 138, 62)))
+child('frenchTri', 'pug', h=1.24, tail=DT(.51, .7), dock=(.42, .78), bake=True, suit=('tri', (96, 130, 178), (208, 220, 232), (206, 128, 146)))
+child('beagleStego', 'jackrussell', h=1.32, tail=DT(.48, .63), dock=(.26, .67), hood=-.02, tilt=-.2, bake=True, suit=('stego', (206, 146, 62), (240, 218, 168), (74, 146, 170)))
+child('schnauzerAnky', 'schnauzer', h=1.3, tail=DT(.36, .6), dock=(.3, .64), tilt=-.05, puffy=.042, slim=.03, bake=True, suit=('anky', (156, 118, 86), (222, 202, 174), (104, 142, 92)))
 SPEC = SPEC[BREED]
 K = SPEC['h']
 
@@ -117,10 +123,11 @@ if SPEC.get('paint') == 'collie':   # 갈색 털 → 검정, 이마 줄·주둥�
     black = np.array([.115, .11, .12]) * (.55 + lum * 1.5); white = np.array([.93, .92, .9]) * (.8 + .4 * np.clip(lum, 0, .5))
     px_[..., :3] = np.clip(c * (1 - m) + m * (black * (1 - bl) + white * bl), 0, 1); img.pixels = px_.ravel().tolist(); img.update(); img.pack(); print('PAINT', img.name, W, H)
 if SPEC.get('coat'): RC.shape(dog, BREED)
-if SPEC.get('bake'): dog = RC.bake(dog, TRI_MAX, TEX_MAX); dog.name = 'real_dog'
+if SPEC.get('bake'): dog = RC.bake(dog, 8500 if SPEC.get('suit') else TRI_MAX, TEX_MAX); dog.name = 'real_dog'
 if SPEC.get('coat'): RC.paint(dog, BREED, SPEC.get('cx', 0), TEX_MAX)
 tris = sum(len(p.vertices) - 2 for p in dog.data.polygons)
 if tris > TRI_MAX: m = dog.modifiers.new('slim', 'DECIMATE'); m.ratio = TRI_MAX / tris; bpy.ops.object.modifier_apply(modifier=m.name)
+if SPEC.get('suit'): RC.suit(dog, SPEC, *SPEC['suit'])
 if SPEC.get('eyes'):   # 눈이 털 그림에 묻혀 안 보이는 모델: 까만 눈동자와 작은 빛을 얹는다
     E_ = SPEC['eyes']; ex, ez, er = E_[0], E_[-2], E_[-1]; add_ = []; c0 = SPEC.get('cx', 0)
     for sx in (-1, 1):
@@ -152,7 +159,7 @@ for i, s in enumerate(dog.material_slots):   # 게임은 털 그림(기본 색) 
         if max(img.size) > TEX_MAX: q = TEX_MAX / max(img.size); img.scale(int(img.size[0] * q), int(img.size[1] * q))
         t = nt.nodes.new('ShaderNodeTexImage'); t.image = img; nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
     else: b.inputs['Base Color'].default_value = col
-    mt.name = 'ai_%d' % i; print('MAT', mt.name, img and tuple(img.size))
+    mt.name = ('cloth_%d' if mt.name.startswith('suit') else 'ai_%d') % i; print('MAT', mt.name, img and tuple(img.size))
 
 # ---------- 2. 관절 자리 ----------
 Fj, Bj = SPEC['F'], SPEC['B']; ymid = (Fj[3][0] + Bj[3][0]) / 2
