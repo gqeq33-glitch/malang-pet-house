@@ -1501,10 +1501,11 @@ function sndBus(ctx) {
   const len = Math.floor(ctx.sampleRate * 1.3), ir = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let last = 0; for (let i = 0; i < len; i++) { const k = i / len; last += (Math.random() * 2 - 1 - last) * (.5 - .42 * k); d[i] = last * Math.pow(1 - k, 2.6); } }
   rev.buffer = ir;
+  const musicRev = mk(1), revM = ctx.createConvolver(), revMOut = mk(.5); revM.buffer = ir; musicRev.connect(revM); revM.connect(revMOut); revMOut.connect(music);   // 음악의 울림: 음악 음량을 함께 따라간다
   music.connect(comp); fx.connect(comp); revIn.connect(rev); rev.connect(revOut); revOut.connect(comp);
   const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), nd = noise.getChannelData(0);
   for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  return { ctx, comp, music, fx, revIn, noise };
+  return { ctx, comp, music, musicRev, fx, revIn, noise };
 }
 function sndTone(b, { type = 'sine', f, f2 = 0, t, d, vol = .2, a = .008, to, rev = 0, lp = 0, det = 0, bp = 0 }) {
   const ctx = b.ctx, o = ctx.createOscillator(), g = ctx.createGain();
@@ -1528,26 +1529,11 @@ function sndNoise(b, { t, d, vol = .1, hp = 0, lp = 0, to, f2 = 0 }) {
 const sndFreq = n => 440 * Math.pow(2, (n - 69) / 12);   // 미디 음 번호 → 주파수
 // 악기
 const SND_INST = {
-  mallet(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { f, t, d: Math.min(1.4, d + .5), vol: v, a: .004, to, rev: .35 }); sndTone(b, { f: f * 4, t, d: .16, vol: v * .16, a: .002, to }); },
-  pluck(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { type: 'triangle', f, t, d: Math.min(.7, d + .2), vol: v, a: .003, to, rev: .2 }); sndTone(b, { type: 'sawtooth', f, t, d: .16, vol: v * .4, a: .002, to, lp: f * 4.5 }); },
   bell(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { f, t, d: Math.min(2, d + 1), vol: v, a: .003, to, rev: .5 }); sndTone(b, { f: f * 2.01, t, d: .7, vol: v * .3, a: .002, to, rev: .4 }); sndTone(b, { f: f * 3.02, t, d: .25, vol: v * .12, a: .002, to }); },
   // 장난감 피아노처럼 또렷하고 밝은 소리
   toy(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { type: 'square', f, t, d: Math.min(.55, d + .12), vol: v * .55, a: .003, to, lp: f * 3.2 }); sndTone(b, { f: f * 2, t, d: .22, vol: v * .4, a: .002, to, rev: .2 }); },
-  // 클래식 악기: 바이올린(활로 긋는 소리), 피아노, 쳄발로, 금관, 하프
-  violin(b, m, t, d, v, to) { const f = sndFreq(m), lp = Math.min(3600, f * 4); sndTone(b, { type: 'sawtooth', f, t, d: d + .18, vol: v * .5, a: .05, to, rev: .38, lp, det: 5 }); sndTone(b, { type: 'sawtooth', f, t, d: d + .15, vol: v * .32, a: .06, to, lp, det: -6 }); sndTone(b, { f, t, d: d + .2, vol: v * .4, a: .04, to, rev: .3 }); },
-  piano(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { f, t, d: Math.min(1.8, d + .9), vol: v, a: .003, to, rev: .3 }); sndTone(b, { type: 'triangle', f: f * 2, t, d: .5, vol: v * .18, a: .002, to }); sndTone(b, { f: f * 3, t, d: .2, vol: v * .06, a: .002, to }); },
-  harpsi(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { type: 'sawtooth', f, t, d: Math.min(1, d + .35), vol: v * .45, a: .002, to, rev: .25, lp: Math.min(5000, f * 5) }); sndTone(b, { type: 'square', f: f * 2, t, d: .15, vol: v * .12, a: .001, to, lp: Math.min(6000, f * 6) }); },
-  brass(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { type: 'sawtooth', f, t, d: d + .12, vol: v * .55, a: .03, to, rev: .28, lp: Math.min(3000, f * 3) }); sndTone(b, { type: 'square', f, t, d: d + .08, vol: v * .16, a: .035, to, lp: Math.min(2000, f * 2) }); },
-  horn(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { type: 'triangle', f, t, d: d + .25, vol: v, a: .14, to, rev: .5, lp: Math.min(1800, f * 3) }); sndTone(b, { type: 'sawtooth', f, t, d: d + .2, vol: v * .25, a: .16, to, lp: Math.min(1200, f * 2) }); },
-  flute(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { f, t, d: d + .12, vol: v, a: .045, to, rev: .42 }); sndTone(b, { type: 'triangle', f: f * 2, t, d: d * .7, vol: v * .07, a: .05, to }); },
-  oboe(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { type: 'square', f, t, d: d + .1, vol: v * .3, a: .03, to, rev: .32, lp: Math.min(2800, f * 3.5) }); sndTone(b, { type: 'sawtooth', f, t, d: d + .08, vol: v * .18, a: .035, to, lp: Math.min(2000, f * 2) }); },
-  harp(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { f, t, d: Math.min(1.6, d + 1), vol: v, a: .002, to, rev: .45 }); sndTone(b, { type: 'triangle', f: f * 2, t, d: .3, vol: v * .2, a: .002, to }); },
   soft(b, m, t, d, v, to) { const f = sndFreq(m); sndTone(b, { f, t, d: d + .4, vol: v, a: .05, to, rev: .5 }); sndTone(b, { type: 'triangle', f, t, d: d + .2, vol: v * .25, a: .06, to, lp: 1400 }); }
 };
-// 현악 합주: 톱니파 두 개를 살짝 어긋나게 겹쳐 오케스트라 현처럼
-function sndStrings(b, ms, t, d, v, to) { for (const m of ms) for (const det of [-8, 7]) sndTone(b, { type: 'sawtooth', f: sndFreq(m), t, d, vol: v / 2, a: Math.min(.25, d / 4), to, rev: .45, lp: 1700, det }); }
-// 합창 '아—': 모음 울림(약 750·1150Hz) 두 갈래로 거른 톱니파를 겹친다
-function sndChoir(b, ms, t, d, v, to) { for (const m of ms) for (const [det, bp] of [[-9, 750], [8, 1150]]) sndTone(b, { type: 'sawtooth', f: sndFreq(m), t, d, vol: v, a: Math.min(.4, d / 3), to, rev: .6, det, bp }); }
 function sndPad(b, ms, t, d, v, to) { for (const m of ms) for (const det of [-6, 6]) sndTone(b, { type: 'triangle', f: sndFreq(m), t, d, vol: v / 2, a: Math.min(.5, d / 3), to, rev: .4, lp: 1300, det }); }
 // 효과음: 아이가 놀라지 않도록 부드럽게. 틀렸을 때도 거슬리는 소리를 내지 않는다
 const SND_FX = {
@@ -1571,7 +1557,7 @@ const SND_FX = {
   night(b, t) { SND_INST.soft(b, 72, t, .3, .1, b.fx); SND_INST.soft(b, 67, t + .28, .6, .1, b.fx); },
   chirp(b, t) { const f = 2400 + Math.random() * 900; for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) sndTone(b, { f, f2: f * 1.28, t: t + i * .11, d: .07, vol: .035, a: .006, rev: .4 }); }
 };
-const SFX_GAIN = 1.7, MUSIC_GAIN = 1.35, SND_VOL = [.45, .75, 1];   // 작게, 보통, 크게
+const SFX_GAIN = 1.7, MUSIC_GAIN = 1.75, SND_VOL = [.45, .75, 1];   // 작게, 보통, 크게
 let sndB = null;
 function sndReady() {
   AC = AC || new (window.AudioContext || window.webkitAudioContext)();
@@ -2344,6 +2330,88 @@ const World = (() => {
   }
   // Blender 강아지(GLB): 한 덩어리 몸 + 뼈대 동작(idle·walk·run·jump·happy·sit·wave·sleep), 표정은 눈 크기·혀로
   const DOG_CLIP_ALIAS = { dance: 'happy', surprised: 'jump', sad: 'sit' };
+  /* 강아지 걸음(실제 개의 걸음새). 모델에 든 걷기 동작은 속도가 정해져 있어 발이 미끄러졌다.
+     여기서는 실제로 움직인 거리만큼만 발을 옮긴다: 느리면 걷기, 보통은 속보, 빠르면 질주로 이어지고, 발은 땅에 붙은 채 몸이 지나간다.
+     좌표: y 앞(-)·뒤(+), z 위. 각도는 도 단위, x 숙이기·y 갸웃·z 돌리기 */
+  function dogGait(pt, g, fur) {
+    const D = Math.PI / 180, TAU = Math.PI * 2, sk = fur.skeleton, B = {}, M = new T.Matrix4(), V0 = new T.Vector3(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), AX = [new T.Vector3(1, 0, 0), new T.Vector3(0, 0, -1), new T.Vector3(0, 1, 0)];
+    sk.bones.forEach((b, i) => { M.copy(sk.boneInverses[i]).invert(); const e = { b, p: new T.Vector3(), w: new T.Quaternion(), q: new T.Quaternion(), clip: b.quaternion.clone() }; M.decompose(e.p, e.w, V0); e.wi = e.w.clone().invert(); B[b.name] = e; });
+    const LEGS = ['FL', 'FR', 'BL', 'BR'], need = ['root', 'spine', 'chest', 'neck', 'head', 'tail', 'tail2', 'earL', 'earR', ...LEGS.flatMap(l => ['up' + l, 'low' + l, 'foot' + l])];
+    if (need.some(n => !B[n])) return null;
+    for (const n of need) { const e = B[n], pa = B[e.b.parent && e.b.parent.name]; e.pw = pa ? pa.w.clone() : new T.Quaternion(); e.pi = e.pw.clone().invert(); }
+    const at = e => [-e.p.z, e.p.y], J = {};
+    for (const l of LEGS) { const ps = ['up', 'low', 'foot'].map(k => at(B[k + l])), d = V0.set(0, 1, 0).applyQuaternion(B['foot' + l].w), k = Math.max(.01, (ps[2][1] - .02) / Math.max(.3, -d.y)); ps.push([ps[2][0] - d.z * k, ps[2][1] + d.y * k]); J[l] = ps; }
+    const L = (J.FL[0][1] + J.BL[0][1]) / 2, B0 = at(B.root), B1 = at(B.chest), rootY = B.root.p.y, rootClip = B.root.b.position.clone(), mix = T.MathUtils.lerp, clamp = T.MathUtils.clamp, smooth = T.MathUtils.smoothstep;
+    const rot = (p, a, c) => { const y = p[0] - c[0], z = p[1] - c[1], s = Math.sin(a), k = Math.cos(a); return [c[0] + y * k - z * s, c[1] + y * s + z * k]; };
+    const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
+    const turnB = (n, x, y, z) => { const e = B[n]; q1.setFromAxisAngle(AX[2], z * D).multiply(q2.setFromAxisAngle(AX[1], y * D)).multiply(q2.setFromAxisAngle(AX[0], x * D)); e.q.copy(e.pi).multiply(q1).multiply(e.w); };
+    const nudge = (n, x, y, z) => { const e = B[n]; q1.setFromAxisAngle(AX[2], z * D).multiply(q2.setFromAxisAngle(AX[1], y * D)).multiply(q2.setFromAxisAngle(AX[0], x * D)); q2.copy(e.pi).multiply(q1).multiply(e.pw); e.b.quaternion.premultiply(q2); };
+    const OFF = { BL: [0, 0, 0], FL: [.25, .5, .45], BR: [.5, .5, .12], FR: [.75, 1, .57] };   // 걷기 · 속보(대각선 두 발씩) · 질주(뒷발로 밀고 앞발로 받기)
+    const m = { ph: Math.random(), v: 0, om: 0, w: 0, air: 0, eat: 0, vy: 0, dip: 0, dv: 0, wasAir: false, px: null, pz: 0, py: 0, pf: 0, sc: 0, n: 0, t: Math.random() * 9, gy: 0, gx: 0, gz: 0, ty: 0, tx: 0, tz: 0, look: 1, roll: 0, wag: 0 };
+    const F = { FL: [0, 0, 0], FR: [0, 0, 0], BL: [0, 0, 0], BR: [0, 0, 0] };
+    m.before = () => { for (const n in B) B[n].b.quaternion.copy(B[n].clip); B.root.b.position.copy(rootClip); };
+    m.after = dt => {
+      for (const n in B) B[n].clip.copy(B[n].b.quaternion); rootClip.copy(B.root.b.position);
+      dt = Math.min(dt, .1); if (dt <= 0) return;
+      const o = pt.mv || {}, p = pt.root.position, face = pt.root.rotation.y;
+      if (!(m.n++ % 40)) m.sc = Math.max(.05, g.getWorldScale(V0).y);
+      if (m.px === null) { m.px = p.x; m.pz = p.z; m.py = p.y; m.pf = face; }
+      let v = Math.hypot(p.x - m.px, p.z - m.pz) / dt; if (v > 16) v = 0; if (o.speed !== undefined) v = o.speed; if (o.ride) v = 0;
+      let om = wrap(face - m.pf) / dt; if (Math.abs(om) > 25 || o.ride) om = 0;
+      const vy = clamp((p.y - m.py) / dt, -12, 12); m.px = p.x; m.pz = p.z; m.py = p.y; m.pf = face;
+      const e = k => 1 - Math.exp(-dt * k);
+      m.v += (v / m.sc - m.v) * e(14); m.om += (om - m.om) * e(10); m.t += dt;
+      const r = m.v / L, air = !!o.air && !o.ride, busy = Math.max(r, Math.min(2.2, Math.abs(m.om) * .55));
+      // 착지하면 다리가 몸무게를 받아 살짝 눌렸다 펴진다
+      if (m.wasAir && !air) m.dv -= clamp(-m.vy, 1, 6) * .3 * L; m.wasAir = air; m.vy += (vy - m.vy) * e(18);
+      m.dv += (-240 * m.dip - 20 * m.dv) * dt; m.dip = clamp(m.dip + m.dv * dt, -.28 * L, .06 * L);
+      m.w += ((busy > .35 && !air ? 1 : 0) - m.w) * e(busy > .35 ? 16 : 9); m.air += ((air ? 1 : 0) - m.air) * e(16); m.eat += ((o.eat ? 1 : 0) - m.eat) * e(8);
+      // 걸음새: 속도에 맞춰 보폭과 빠르기를 정한다
+      const k1 = smooth(r, 1.9, 3.2), k2 = smooth(r, 5, 6.8), duty = mix(mix(.63, .47, k1), .3, k2);
+      let S = L * mix(mix(Math.min(.95, .3 + .25 * r), 1.12, k1), 1.42, k2), P = S / (duty * Math.max(.2, busy) * L);
+      P = clamp(P, .25, .95); S = Math.min(m.v * duty * P, 1.55 * L); m.ph = (m.ph + dt / P) % 1;
+      const w = m.w, up = L * mix(mix(.13, .2, k1), .28, k2), ph = m.ph, cyc = TAU * ph, c2 = Math.cos(2 * (cyc - Math.PI * duty)), flex = 7 * k2 * Math.cos(cyc - TAU * .95) * w, sway = 2.4 * (1 - k2) * Math.sin(cyc) * w;
+      let dz = (-L * mix(.012, .035, k1) * (1 - k2) * c2 + .085 * L * k2 * Math.cos(cyc - TAU * .93) - .03 * L * k1) * w, pitch = -5 * k2 * Math.cos(cyc - TAU * .25) * w - flex * .5, spn = flex, ch = flex * .4, neck = 0, head = 0, tail = 0;
+      for (const l of LEGS) {
+        const fr = l[0] === 'F', a = OFF[l], u0 = (ph + mix(mix(a[0], a[1], k1), a[2], k2)) % 1, f = F[l];
+        if (u0 < duty) { const u = u0 / duty; f[0] = -S / 2 + S * u; f[1] = 0; f[2] = 20 * Math.max(0, (u - .72) / .28) ** 2; }
+        else {   // 발을 들어 앞으로: 떼고 디딜 때 땅과 같은 속도가 되게 이어 준다
+          const u = (u0 - duty) / (1 - duty), u2 = u * u, u3 = u2 * u, t = S * (1 - duty) / duty * .4;
+          f[0] = (2 * u3 - 3 * u2 + 1) * S / 2 + (u3 - 2 * u2 + u) * t - (-2 * u3 + 3 * u2) * S / 2 + (u3 - u2) * t; f[1] = up * Math.sin(Math.PI * Math.pow(u, .85)); f[2] = (fr ? 52 : 30) * Math.sin(Math.PI * u) * (1 - .4 * u) + 20 * (1 - u) ** 2;
+        }
+        // 공중: 뛰어오를 때 앞발을 접고 뒷발은 뒤로, 내려올 때 앞발을 뻗는다
+        const rise = clamp(m.vy / 3, -1, 1) * .5 + .5, A = fr ? [mix(-.3, -.12, rise) * L, mix(.08, .34, rise) * L, mix(4, 58, rise)] : [mix(-.12, .42, rise) * L, mix(.26, .12, rise) * L, mix(16, 34, rise)];
+        for (let i = 0; i < 3; i++) f[i] = mix(f[i] * w, A[i], m.air);
+      }
+      const rise = clamp(m.vy / 3, -1, 1); pitch = mix(pitch, rise > 0 ? -13 * rise : -9 * rise, m.air); dz = dz * (1 - m.air) + m.dip;
+      dz -= .05 * L * m.eat; ch += 9 * m.eat; neck += (46 + 4 * Math.sin(m.t * 5)) * m.eat; head += (12 + 7 * Math.sin(m.t * 15)) * m.eat;
+      neck -= (pitch + spn + ch * (1 - m.eat)) * .75 + (w * (1 - k1) * 2.2 * Math.sin(2 * cyc)); neck += 9 * k2 * w; head -= 7 * k2 * w; tail -= (6 * k1 + 10 * k2) * w + 12 * m.air;
+      const yaw = clamp(m.om * 7, -24, 24) * Math.max(w, .5); m.roll += (clamp(m.om * m.v * .55, -7, 7) * w - m.roll) * e(8);
+      const W = clamp(Math.max(w, m.air, m.eat, Math.abs(m.dip) / (.02 * L)), 0, 1);
+      if (W > .002) {
+        const rp = pitch * D, body = rp + spn * D;
+        turnB('root', pitch, -m.roll, 0); turnB('spine', spn, 0, sway); turnB('chest', ch, 0, -sway * 1.6 + yaw * .15); turnB('neck', neck, 0, yaw * .35 + sway * .6); turnB('head', head, m.roll * .6, yaw * .5);
+        const wg = 13 * Math.sin(m.t * (k1 > .5 ? 15 : 11)) - yaw * .5; turnB('tail', tail, 0, wg); turnB('tail2', 0, 0, wg * .9);
+        const er = (5 * k1 * Math.sin(2 * cyc) + 10 * k2 * Math.cos(cyc)) * w - 12 * m.air * rise; turnB('earL', 0, er, 0); turnB('earR', 0, -er, 0);
+        for (const l of LEGS) {
+          const ps = J[l], f = F[l]; let bd = body, h = rot(ps[0], rp + spn * D, B0); if (l[0] === 'F') { h = rot(rot(ps[0], ch * D, B1), body, B0); bd += ch * D; }
+          h[1] += dz; const a3 = f[2] * D, toe = [ps[3][0] + f[0], ps[3][1] + f[1]], tg = rot([toe[0] + ps[2][0] - ps[3][0], toe[1] + ps[2][1] - ps[3][1]], a3, toe);
+          const l1 = len(ps[0], ps[1]), l2 = len(ps[1], ps[2]), dd = clamp(len(h, tg), Math.abs(l1 - l2) * 1.02, (l1 + l2) * .999), th = ang(h, tg), c1 = Math.acos(clamp((l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd), -1, 1));
+          const sg = (ps[2][0] - ps[0][0]) * (ps[1][1] - ps[0][1]) - (ps[2][1] - ps[0][1]) * (ps[1][0] - ps[0][0]) > 0 ? 1 : -1, g1 = th + sg * c1, kn = [h[0] + l1 * Math.cos(g1), h[1] + l1 * Math.sin(g1)], hk = [h[0] + dd * Math.cos(th), h[1] + dd * Math.sin(th)];
+          const a1 = g1 - ang(ps[0], ps[1]), a2 = ang(kn, hk) - ang(ps[1], ps[2]); turnB('up' + l, wrap(a1 - bd) / D, 0, 0); turnB('low' + l, wrap(a2 - a1) / D, 0, 0); turnB('foot' + l, wrap(a3 - a2) / D, 0, 0);
+        }
+        for (const n of need) B[n].b.quaternion.slerp(B[n].q, W);
+        V0.set(0, rootY + dz, B.root.p.z); B.root.b.position.lerp(V0, W);
+      }
+      // 가만히 있을 때: 가끔 휙 다른 곳을 보고 잠시 머문다. 기쁘면 꼬리를 더 흔든다
+      if ((m.look -= dt) < 0) { const calm = Math.random() < .4; m.look = 1.2 + Math.random() * 3.2; m.ty = calm ? 0 : (Math.random() - .5) * 56; m.tx = calm ? 0 : (Math.random() - .6) * 16; m.tz = Math.random() < .25 ? (Math.random() - .5) * 26 : 0; }
+      const asleep = pt.curClip === 'sleep', q = asleep || o.eat || air ? 0 : 1 - .8 * w, ge = e(7); m.gy += (m.ty * q - m.gy) * ge; m.gx += (m.tx * q - m.gx) * ge; m.gz += ((o.tilt || 0) + m.tz * q - m.gz) * ge; m.wag += ((o.glad ? 1 : 0) - m.wag) * e(5);
+      if (Math.abs(m.gy) + Math.abs(m.gx) + Math.abs(m.gz) > .05) { nudge('neck', m.gx * .4, 0, m.gy * .4); nudge('head', m.gx * .6, m.gz, m.gy * .6); }
+      if (m.wag > .01) { const wg = 24 * m.wag * Math.sin(m.t * 17); nudge('tail', 0, 0, wg); nudge('chest', 0, 0, -wg * .06); }
+    };
+    m.info = () => ({ v: m.v, r: m.v / L, L, ph: m.ph, w: m.w, sc: m.sc });
+    return m;
+  }
   function glbDogInto(pt, body, tint, breed) {
     const src = glbDogs[breed];
     if (!src.vcFixed) {   // glTF 정점 색은 선형 값이라, 다른 펫 색(그대로 쓰는 값)과 맞추려고 한 번만 sRGB로 바꾼다
@@ -2380,8 +2448,10 @@ const World = (() => {
     if (src.animations && src.animations.length) {
       const mixer = new T.AnimationMixer(g), acts = {};
       for (const c of src.animations) acts[c.name.toLowerCase()] = mixer.clipAction(c);
-      pt.mixer = mixer; pt.acts = acts; pt.curClip = null;
+      pt.mixer = mixer; pt.acts = acts; pt.curClip = null; pt.mv = {};
+      const gait = fur && dogGait(pt, g, fur); if (gait) { const tick = mixer.update.bind(mixer); mixer.update = dt => { gait.before(); tick(dt); gait.after(dt); return mixer; }; pt.gait = gait; }
       pt.playClip = (name, fade = .22) => {
+        if (gait) { if (name === 'walk' || name === 'run' || name === 'jump' || name === 'surprised') name = 'idle'; fade = name === 'sit' || name === 'sleep' || pt.curClip === 'sit' || pt.curClip === 'sleep' ? .5 : .3; }   // 걷기·뛰기·점프는 dogGait가 직접 움직인다
         if (!acts[name]) name = DOG_CLIP_ALIAS[name] && acts[DOG_CLIP_ALIAS[name]] ? DOG_CLIP_ALIAS[name] : 'idle'; if (pt.curClip === name || !acts[name]) return;
         const a = acts[name], prev = pt.curClip && acts[pt.curClip];
         a.reset(); a.setLoop(name === 'jump' ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = true; a.enabled = true; a.setEffectiveWeight(1);
@@ -2909,7 +2979,8 @@ const World = (() => {
     if (walking && !riding) return st.run || st.area === 'obby' ? 'run' : 'walk';
     const pp = typeof P === 'function' ? P() : null;
     if (pp && pp.asleep) return 'sleep';
-    if (st.eatT > 0) return 'happy';
+    if (st.eatT > 0) return pet && pet.gait ? 'idle' : 'happy';
+    if (pet && pet.gait && !riding && !st.at && !talking && st.stillT > 7 && st.area !== 'obby') return 'sit';   // 한참 가만히 있으면 앉는다
     return 'idle';
   }
   const GLB_FACE = { normal: ['open', 'w'], happy: ['happy', 'open'], love: ['heart', 'open'], eat: ['happy', 'open'], sleep: ['closed', 'sleep'], sad: ['sad', 'sad'], surprise: ['surprised', 'o'], talk: ['open', 'open'], curious: ['open', 'o'], think: ['open', 'flat'], excited: ['star', 'open'] };
@@ -3183,6 +3254,7 @@ const World = (() => {
   /* 블록 인형처럼 몸·팔·다리가 따로 움직인다. 목표 자세를 정하고 부드럽게 따라간다
      o: walk 걷는 중, run 달리는 중, cyc 걸음 위상, air 공중, act 동작 이름, k 동작 시간, t 시간, ride 탈것 */
   function poseLimbs(pt, dt, o = {}) {
+    if (pt.gait) { pt.mv.air = !!o.air; pt.mv.speed = o.speed; pt.mv.glad = o.act === 'talk'; if (o.act === 'talk') o = { ...o, act: null }; }
     if (pt.mixer && pt.playClip) {   // 뼈대 동작이 있는 모델(GLB): 마을 친구·둘이 놀기·말랑 달리기에서도 진짜로 걷고 뛴다
       pt.playClip(o.air ? 'jump' : o.walk ? (o.run ? 'run' : 'walk') : o.act === 'talk' ? 'happy' : pt.acts[o.act] ? o.act : 'idle'); pt.mixer.update(dt); return;
     }
@@ -4251,10 +4323,10 @@ const World = (() => {
         if (d > .05) { const sp = Math.min(d, .9 * dt); n.x += ex / d * sp; n.z += ez / d * sp; n.faceGoal = Math.atan2(ex, ez); n.walk = true; } else { n.walk = false; n.faceGoal = 0; }
       }
       n.face = turn(n.face, n.faceGoal, dt * 6);
-      const cyc = n.t * 8, s = n.walk ? Math.cos(cyc * 2) * .04 : Math.sin(n.t * 2.2) * .02;
-      p.root.position.set(VX + n.x, n.walk ? Math.abs(Math.sin(cyc)) * .12 : (n.talking ? Math.abs(Math.sin(n.t * 5)) * .05 : 0), n.z);
-      p.root.rotation.set(0, n.face, n.walk ? Math.sin(cyc) * .06 : 0);
-      p.body.scale.set(1 + s, 1 - s, 1 + s); p.body.rotation.x = LOOK_UP;
+      const cyc = n.t * 8, s = p.gait ? 0 : n.walk ? Math.cos(cyc * 2) * .04 : Math.sin(n.t * 2.2) * .02;
+      p.root.position.set(VX + n.x, p.gait ? 0 : n.walk ? Math.abs(Math.sin(cyc)) * .12 : (n.talking ? Math.abs(Math.sin(n.t * 5)) * .05 : 0), n.z);
+      p.root.rotation.set(0, n.face, n.walk && !p.gait ? Math.sin(cyc) * .06 : 0);
+      p.body.scale.set(1 + s, 1 - s, 1 + s); p.body.rotation.x = p.gait ? 0 : LOOK_UP;
       if (n.jumpT > 0) { n.jumpT -= dt; p.root.position.y += Math.sin((1 - n.jumpT / .6) * Math.PI) * .8; }
       poseLimbs(p, dt, { walk: n.walk, run: !!(n.fleeing || n.racing), cyc, t: n.t, air: n.jumpT > 0, act: n.talking ? 'talk' : null });
       if (p.footL) { p.footL.position.y = p.footBase + (n.walk ? Math.max(0, Math.sin(cyc)) * .1 : 0); p.footR.position.y = p.footBase + (n.walk ? Math.max(0, -Math.sin(cyc)) * .1 : 0); }
@@ -4737,9 +4809,9 @@ const World = (() => {
     const gap = Math.hypot(d.x - st.x, d.z - st.z);
     if (gap > DUO_LEASH) { const k = (gap - DUO_LEASH) / gap; d.x += (st.x - d.x) * k; d.z += (st.z - d.z) * k; }
     d.face = turn(d.face, d.faceGoal, dt * 9);
-    const cyc = d.t * 11.5, sq = d.walk ? Math.cos(cyc * 2) * .05 : Math.sin(d.t * 2.4) * .02;
-    p.root.position.set(d.x, d.walk ? Math.abs(Math.sin(cyc)) * .14 : 0, d.z);
-    p.root.rotation.set(0, d.face, d.walk ? Math.sin(cyc) * .07 : 0); p.body.rotation.x = LOOK_UP; p.body.scale.set(1 + sq, 1 - sq, 1 + sq);
+    const cyc = d.t * 11.5, sq = p.gait ? 0 : d.walk ? Math.cos(cyc * 2) * .05 : Math.sin(d.t * 2.4) * .02;
+    p.root.position.set(d.x, d.walk && !p.gait ? Math.abs(Math.sin(cyc)) * .14 : 0, d.z);
+    p.root.rotation.set(0, d.face, d.walk && !p.gait ? Math.sin(cyc) * .07 : 0); p.body.rotation.x = p.gait ? 0 : LOOK_UP; p.body.scale.set(1 + sq, 1 - sq, 1 + sq);
     poseLimbs(p, dt, { walk: d.walk, run: true, cyc, t: d.t });
     if (p.footL) { p.footL.position.y = p.footBase + (d.walk ? Math.max(0, Math.sin(cyc)) * .12 : 0); p.footR.position.y = p.footBase + (d.walk ? Math.max(0, -Math.sin(cyc)) * .12 : 0); }
     placeTag(d.tag, d.x, 2.6, d.z); placeTag(d.tag1, st.x, 2.6, st.z);
@@ -4767,9 +4839,9 @@ const World = (() => {
       let goal = near ? Math.atan2(dx, dz) : 0;
       if (q.walk) { const sp = Math.min(d, 1.1 * dt); q.x += ex / d * sp; q.z += ez / d * sp; goal = Math.atan2(ex, ez); }
       q.face = turn(q.face, goal, dt * 6);
-      const cyc = q.t * 8, p = q.parts, sq = q.walk ? Math.cos(cyc * 2) * .04 : Math.sin(q.t * 2.2) * .02;
-      p.root.position.set(VX + q.x, q.walk ? Math.abs(Math.sin(cyc)) * .12 : 0, q.z);
-      p.root.rotation.set(0, q.face, q.walk ? Math.sin(cyc) * .06 : 0); p.body.rotation.x = LOOK_UP; p.body.scale.set(1 + sq, 1 - sq, 1 + sq);
+      const cyc = q.t * 8, p = q.parts, sq = p.gait ? 0 : q.walk ? Math.cos(cyc * 2) * .04 : Math.sin(q.t * 2.2) * .02;
+      p.root.position.set(VX + q.x, q.walk && !p.gait ? Math.abs(Math.sin(cyc)) * .12 : 0, q.z);
+      p.root.rotation.set(0, q.face, q.walk && !p.gait ? Math.sin(cyc) * .06 : 0); p.body.rotation.x = p.gait ? 0 : LOOK_UP; p.body.scale.set(1 + sq, 1 - sq, 1 + sq);
       poseLimbs(p, dt, { walk: q.walk, cyc, t: q.t });
       placeTag(q.tag, VX + q.x, 2.6, q.z);
     }
@@ -4788,10 +4860,10 @@ const World = (() => {
       c.t += dt;
       if (d > .3) { const sp = Math.min(d, (d > 2.5 ? 4.6 : 2.2) * dt); c.x += ex / d * sp; c.z += ez / d * sp; c.face = turn(c.face, Math.atan2(ex, ez), dt * 8); c.walk = true; }
       else { c.walk = false; c.face = turn(c.face, Math.atan2(st.x - c.x, st.z - c.z), dt * 4); }
-      const cyc = c.t * 9, sq = c.walk ? Math.cos(cyc * 2) * .04 : Math.sin(c.t * 2.2) * .02;
-      let y = c.walk ? Math.abs(Math.sin(cyc)) * .12 : 0;
+      const cyc = c.t * 9, sq = p.gait ? 0 : c.walk ? Math.cos(cyc * 2) * .04 : Math.sin(c.t * 2.2) * .02;
+      let y = c.walk && !p.gait ? Math.abs(Math.sin(cyc)) * .12 : 0;
       if (c.jumpT > 0) { c.jumpT -= dt; y += Math.sin((1 - c.jumpT / .6) * Math.PI) * .6; }
-      p.root.position.set(c.x, y, c.z); p.root.rotation.set(0, c.face, c.walk ? Math.sin(cyc) * .06 : 0); p.body.rotation.x = LOOK_UP; p.body.scale.set(1 + sq, 1 - sq, 1 + sq);
+      p.root.position.set(c.x, y, c.z); p.root.rotation.set(0, c.face, c.walk && !p.gait ? Math.sin(cyc) * .06 : 0); p.body.rotation.x = p.gait ? 0 : LOOK_UP; p.body.scale.set(1 + sq, 1 - sq, 1 + sq);
       poseLimbs(p, dt, { walk: c.walk, run: d > 2.5, cyc, t: c.t, air: c.jumpT > 0 });
       if (p.footL) { p.footL.position.y = p.footBase + (c.walk ? Math.max(0, Math.sin(cyc)) * .1 : 0); p.footR.position.y = p.footBase + (c.walk ? Math.max(0, -Math.sin(cyc)) * .1 : 0); }
       if (p.earL) { const sw = Math.sin(c.t * 2.5) * .06; p.earL.rotation.z = p.earBase + sw; p.earR.rotation.z = -p.earBase - sw; }
@@ -5044,11 +5116,18 @@ const World = (() => {
     rideKind = ok && kind && RIDE3[kind] && (st.area === 'village' || st.area === 'land') ? kind : null; rideLast = null;   // 집 안(좁은 실내)에서는 타지 않는다
     if (rideKind) { rideG = buildRide(rideKind); rideG.scale.setScalar(RIDE_SCALE); scene.add(rideG); }
   }
+  // 출발은 서서히, 방향이 크게 다르면 몸을 먼저 돌리고, 도착할 때는 속도를 줄인다 (강아지가 갑자기 미끄러지듯 움직이지 않게)
+  function easeGo(dt, a, left = 9) {
+    if (!pet || !pet.gait || rideKind) return 1;
+    st.go = Math.min(1, Math.max(.25, st.go || 0) + dt * 3.2);
+    return st.go * Math.max(.3, Math.min(1, .75 + .75 * Math.cos(a - st.face))) * Math.min(1, .3 + left * .8);
+  }
   function think(dt, p) {
+    if (!st.driving && !st.path.length) st.go = 0;
     if (race) return;
     if ((drive.x || drive.z) && p.hatched && !p.asleep && !bathing && !talking && st.area !== 'obby') {
       // 아이가 직접 조종하면 자동 걷기·가구 자리는 바로 풀고 그쪽으로 달린다
-      const l = Math.min(1, Math.hypot(drive.x, drive.z)), a = Math.atan2(drive.x, drive.z), sp = (2.2 + 3.4 * l) * dt * (rideKind ? RIDE3[rideKind].mul : 1) * (st.speedMul ?? 1);
+      const l = Math.min(1, Math.hypot(drive.x, drive.z)), a = Math.atan2(drive.x, drive.z), sp = (2.2 + 3.4 * l) * dt * (rideKind ? RIDE3[rideKind].mul : 1) * (st.speedMul ?? 1) * easeGo(dt, a);
       st.path = []; st.mode = 'idle'; st.arrive = null; st.at = null; st.lift = 0; st.idleT = 6; st.driving = true; st.run = l > .55;
       let nx = st.x + Math.sin(a) * sp, nz = st.z + Math.cos(a) * sp;
       if (st.area === 'village') { [nx, nz] = clampVillage(nx - VX, nz); nx += VX; }
@@ -5062,7 +5141,7 @@ const World = (() => {
     st.stillT = st.mode === 'idle' && !st.path.length ? (st.stillT || 0) + dt : 0;   // 멈춘 지 얼마나 됐나(마을 카메라가 살짝 다가간다)
     const free = !st.noAuto && p.hatched && !p.asleep && !bathing && !gameOn && !scrim && !talking && !document.querySelector('.mini, .race-ui') && !hide && st.mode === 'idle' && !st.trick && st.eatT <= 0;
     if (st.mode === 'walk' && st.path.length) {
-      const [tx, tz] = st.path[0], dx = tx - st.x, dz = tz - st.z, d = Math.hypot(dx, dz), sp = (st.run ? 5 : 2.4) * dt * (rideKind ? RIDE3[rideKind].mul : 1) * (st.speedMul ?? 1);
+      const [tx, tz] = st.path[0], dx = tx - st.x, dz = tz - st.z, d = Math.hypot(dx, dz), sp = (st.run ? 5 : 2.4) * dt * (rideKind ? RIDE3[rideKind].mul : 1) * (st.speedMul ?? 1) * easeGo(dt, Math.atan2(dx, dz), st.path.length > 1 ? 9 : d);
       if (d <= sp) {
         st.x = tx; st.z = tz; st.path.shift();
         if (!st.path.length) { st.mode = 'idle'; st.idleT = rand(2.5, 5); st.faceGoal = 0; const cb = st.arrive; st.arrive = null; cb && cb(); }
@@ -5129,14 +5208,16 @@ const World = (() => {
       else rz = Math.sin(t * 1.6) * .03;
       ry = 0;
     } else {
-      if (walking && !rideKind) {
+      const real = !!pet.gait;   // 뼈대로 걷는 강아지: 몸을 통째로 튀기거나 눌러 찌그러뜨리지 않는다
+      if (real) { /* dogGait */ }
+      else if (walking && !rideKind) {
         if (pet.quad) { y += Math.abs(Math.sin(cyc)) * .055; rx = Math.sin(cyc * 2) * .045; rz = Math.sin(cyc) * .02; const s = Math.cos(cyc * 2) * .035; sx = 1 + s; sy = 1 - s; }   // 강아지: 통통 튀며 앞뒤로 살짝 흔들리는 종종걸음
         else { y += Math.abs(Math.sin(cyc)) * .09; rz = Math.sin(cyc) * .035; const s = Math.cos(cyc * 2) * .05; sx = 1 + s; sy = 1 - s; }
       }
       else { const s = Math.sin(t * 2.4) * .02; sx = 1 - s; sy = 1 + s; if (pet.quad && !st.trick) { const tilt = Math.max(0, Math.sin(t * .7)) ** 6; rz = Math.sin(t * .35) > 0 ? tilt * .14 : -tilt * .14; } }   // 강아지 대기: 가끔 고개를 갸웃
       if (p.asleep && st.at === 'bed') { rz = 1.4; y += .1; sy = 1 + Math.sin(t * 1.3) * .03; ry = 0; }
       if (st.at === 'bath') rz = Math.sin(t * 2) * .07;
-      if (st.eatT > 0) rx = Math.max(0, Math.sin(t * 14)) * .25;
+      if (st.eatT > 0 && !real) rx = Math.max(0, Math.sin(t * 14)) * .25;
       if (st.trick) {
         st.trickT += dt; const k = st.trickT;
         if (st.trick === 'spin') { ry += k / .8 * Math.PI * 2; y += Math.sin(Math.min(1, k / .8) * Math.PI) * .5; }
@@ -5155,11 +5236,13 @@ const World = (() => {
           ry += k * k * 16; y += Math.sin(Math.min(1, k / 1.8) * Math.PI) * 1.5;
           if (st.formHold !== null && k > .9) { st.formHold = null; $('#flash').classList.remove('go'); void room.offsetWidth; $('#flash').classList.add('go'); renderPet(); st.transformCb && st.transformCb(); st.transformCb = null; }
         }
+        if (real) { rx = rz = 0; sx = sy = 1; if (st.trick === 'dance') { ry = st.face + Math.sin(k * 4.5) * .5; y = st.lift + Math.abs(Math.sin(k * 6)) * .22; } else if (st.trick === 'spin') y = st.lift; else if (st.trick === 'clap' || st.trick === 'think' || st.trick === 'explain' || st.trick === 'curious') { ry = st.face; y = st.lift; } }
         if (k >= TRICK_LEN[st.trick]) { if (TRICK_FACE[st.trick] && pet.setFace) pet.setFace(st.mood); st.trick = null; }
       }
       const wave = st.trick === 'wave' ? Math.sin(st.trickT * 12) * .5 + .9 : 0;
       const inAir = st.area === 'obby' && ob ? !ob.ground : false;
-      if (st.area === 'obby' && st.obSq) { sy *= 1 + st.obSq; sx *= 1 - st.obSq * .45; }   // 뛸 때 쭉, 닿을 때 꾹
+      if (st.area === 'obby' && st.obSq) { sy *= 1 + st.obSq; sx *= 1 - st.obSq * .45; } if (real) sx = sy = 1;   // 뛸 때 쭉, 닿을 때 꾹
+      if (real) { const mv = pet.mv; mv.air = inAir || (!!st.trick && y - st.lift > .05); mv.ride = !!rideKind || st.at === 'bed'; mv.eat = st.eatT > 0; mv.glad = st.mood === 'happy' || st.mood === 'love' || !!st.trick && st.trick !== 'sad'; mv.tilt = st.trick === 'curious' || st.trick === 'think' ? 20 * Math.min(1, st.trickT * 3) : 0; }
       if (pet.mixer) { pet.playClip(petClip(walking, inAir, rideKind)); pet.mixer.update(dt); }   // 곰 GLB: 실제 애니메이션
       else poseLimbs(pet, dt, { walk: walking, run: st.run || st.area === 'obby', cyc, t, air: inAir, act: st.trick, k: st.trickT, ride: rideKind, eat: st.eatT > 0 });
       if (pet.footL && !pet.mixer) { pet.footL.position.y = pet.footBase + (walking && !rideKind ? Math.max(0, Math.sin(cyc)) * .05 : 0); pet.footR.position.y = pet.footBase + (walking && !rideKind ? Math.max(0, -Math.sin(cyc)) * .05 : 0); }
@@ -5211,7 +5294,7 @@ const World = (() => {
       heroPlay(heroAct > 0 ? 'interact-right' : HERO_TRICK[st.trick] || (hf.walk ? (hd > 2.5 ? 'sprint' : 'walk') : 'idle'));
       hero.mixer.update(dt);
     } else hf.on = false;
-    pet.root.position.set(hOn ? pf.x : st.x, y, hOn ? pf.z : st.z); pet.root.rotation.set(rx, ry, rz); pet.body.scale.set(sx, sy, sx); pet.body.rotation.x = pet.isEgg || (p.asleep && st.at === 'bed') ? 0 : LOOK_UP + (walking && st.run && !rideKind ? .22 : 0);
+    pet.root.position.set(hOn ? pf.x : st.x, y, hOn ? pf.z : st.z); pet.root.rotation.set(rx, ry, rz); pet.body.scale.set(sx, sy, sx); pet.body.rotation.x = pet.isEgg || (p.asleep && st.at === 'bed') ? 0 : pet.gait ? 0 : LOOK_UP + (walking && st.run && !rideKind ? .22 : 0);
   }
 
   function loop(now) {
@@ -8049,108 +8132,118 @@ function openPhoto(i) {
   });
 }
 
-/* ---------- 배경음악: 이 게임을 위해 쓴 곡을 WebAudio 악기로 연주한다. 장면마다 곡이 다르다 ----------
-   tonic = 으뜸음 미디 번호. chords = 마디별 [근음, 'M'|'m']. mel = 8분음표 칸마다 으뜸음 기준 반음 수, null = 이어서 또는 쉼 */
+/* ---------- 배경음악: 이 게임을 위해 새로 쓴 어쿠스틱 곡 6개. 통기타·피아노·칼림바·콘트라베이스·쉐이커 ----------
+   tonic = 으뜸음 미디 번호. chords = 마디별 [근음, 종류]. mel = 8분음표 칸마다 으뜸음 기준 반음 수, null = 이어서 또는 쉼 */
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const CHORDS = { M: [0, 4, 7], m: [0, 3, 7], M7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10] };
 const MUSIC_TUNES = {
-  // 클래식 편곡(저작권이 끝난 곡을 이 게임용으로 직접 옮겨 적음). half: 한 마디에 코드 둘
-  house: { name: '🏠 우리 집 · 파헬벨 캐논', bpm: 100, tonic: 62, half: true, lead: 'violin', comp: 'harp', bass: 'pedal', perc: 0, orch: true, sparkle: true, level: .9, scale: MAJOR,
-    chords: [[0, 'M'], [7, 'M'], [9, 'm'], [4, 'm'], [5, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [9, 'm'], [4, 'm'], [5, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [9, 'm'], [4, 'm'], [5, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [9, 'm'], [4, 'm'], [5, 'M'], [0, 'M'], [5, 'M'], [7, 'M']],
-    mel: [16, null, null, null, 14, null, null, null, 12, null, null, null, 11, null, null, null, 9, null, null, null, 7, null, null, null, 9, null, null, null, 11, null, null, null, 12, null, 16, null, 19, null, 17, null, 16, null, 12, null, 16, null, 14, null, 12, null, 9, null, 12, null, 7, null, 5, null, 9, null, 7, null, 5, null, 24, null, 26, 24, 23, null, 24, 23, 21, null, 23, 21, 19, null, 21, 19, 17, null, 19, 17, 16, null, 17, 16, 17, null, 19, 17, 14, null, 16, 14, 16, 14, 12, 14, 14, 12, 11, 12, 12, 11, 9, 11, 11, 9, 7, 9, 9, 11, 12, 14, 16, 14, 16, 19, 17, 19, 21, 19, 19, null, 14, 11] },
-  village: { name: '🏘️ 말랑 마을 · 모차르트 반짝반짝 변주곡', bpm: 112, tonic: 60, half: true, lead: 'piano', comp: 'alberti', compInst: 'piano', bass: 'pedal', perc: 0, orch: true, sparkle: true, level: .9, scale: MAJOR,
-    chords: [[0, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [0, 'M'], [2, 'm'], [0, 'M'], [7, 'M'], [0, 'M'], [2, 'm'], [0, 'M'], [7, 'M'], [0, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [0, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [0, 'M']],
-    mel: [0, null, 0, null, 7, null, 7, null, 9, null, 9, null, 7, null, null, null, 5, null, 5, null, 4, null, 4, null, 2, null, 2, null, 0, null, null, null, 7, null, 7, null, 5, null, 5, null, 4, null, 4, null, 2, null, null, null, 7, null, 7, null, 5, null, 5, null, 4, null, 4, null, 2, null, null, null, 0, null, 0, null, 7, null, 7, null, 9, null, 9, null, 7, null, null, null, 5, null, 5, null, 4, null, 4, null, 2, null, 2, null, 0, null, null, null, 12, 14, 12, 11, 19, 21, 19, 17, 21, 19, 21, 24, 19, 17, 16, 14, 17, 19, 17, 16, 16, 14, 16, 12, 14, 16, 14, 11, 12, null, null, null] },
-  obby: { name: '🌀 점프 코스 · 비발디 봄', bpm: 150, tonic: 64, lead: 'violin', comp: 'alberti', compInst: 'harpsi', bass: 'walk', perc: 0, orch: true, timp: true, sparkle: true, level: .82, scale: MAJOR,
-    chords: [[0, 'M'], [0, 'M'], [0, 'M'], [0, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [0, 'M']],
-    mel: [4, null, 4, null, 4, null, 2, 0, 7, null, null, null, null, null, 7, 5, 4, null, 4, null, 4, null, 2, 0, 7, null, null, null, null, null, 7, 5, 4, null, 5, null, 7, null, 5, null, 2, null, -1, null, -5, null, null, null, 4, null, 5, null, 7, null, 5, null, 2, null, -1, null, 2, null, null, null, 12, 14, 12, 14, 12, 14, 12, 11, 9, 11, 9, 11, 9, 11, 9, 7, 11, 12, 11, 12, 11, 12, 11, 9, 12, null, 16, null, 19, null, null, null, 17, 16, 14, 12, 12, 11, 9, 7, 7, 9, 11, 12, 16, 14, 12, 11, 14, null, 11, null, 7, null, 11, null, 12, null, null, null, null, null, null, null] },
-  learn: { name: '📚 영어 공부', bpm: 88, tonic: 67, lead: 'mallet', comp: 'pad', bass: 'soft', perc: 0, sparkle: false, level: .5, scale: MAJOR,
-    chords: [[0, 'M'], [5, 'M'], [9, 'm'], [7, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M']],
-    mel: [12, null, null, 9, 7, null, 9, null, 9, null, null, 12, 9, null, 5, null, 12, null, null, 16, 12, null, 9, null, 11, null, 14, null, 7, null, null, null, 12, null, 16, null, 19, null, 16, null, 17, null, null, 16, 12, null, 9, null, 14, null, 11, null, 7, null, null, null, 12, null, null, null, 7, null, null, null] },
-  game: { name: '🎮 영어 게임 · 베토벤 환희의 송가', bpm: 120, tonic: 62, half: true, lead: 'brass', comp: 'strings', bass: 'walk', perc: 0, orch: true, timp: true, sparkle: true, level: .88, scale: MAJOR,
-    chords: [[0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M'], [7, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [0, 'M'], [7, 'M'], [9, 'm'], [0, 'M'], [7, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M'], [7, 'M'], [7, 'M'], [0, 'M']],
-    mel: [16, null, 16, null, 17, null, 19, null, 19, null, 17, null, 16, null, 14, null, 12, null, 12, null, 14, null, 16, null, 16, null, null, 14, 14, null, null, null, 16, null, 16, null, 17, null, 19, null, 19, null, 17, null, 16, null, 14, null, 12, null, 12, null, 14, null, 16, null, 14, null, null, 12, 12, null, null, null, 14, null, 14, null, 16, null, 12, null, 14, null, 16, 17, 16, null, 12, null, 14, null, 16, 17, 16, null, 14, null, 12, null, 14, null, 7, null, null, null, 16, null, 16, null, 17, null, 19, null, 19, null, 17, null, 16, null, 14, null, 12, null, 12, null, 14, null, 16, null, 14, null, null, 12, 12, null, null, null] },
-  sleep: { name: '🌙 잠자는 시간', bpm: 56, tonic: 60, lead: 'soft', comp: 'pad', bass: 'none', perc: 0, sparkle: false, noLift: true, level: .4, scale: MAJOR,
-    chords: [[0, 'M'], [5, 'M'], [0, 'M'], [7, 'M']],
-    mel: [7, null, null, null, 4, null, null, null, 9, null, null, null, 5, null, null, null, 7, null, null, null, 12, null, null, null, 7, null, 5, null, 2, null, null, null] }
+  house: { name: '🏠 우리 집 · 포근한 거실', bpm: 92, tonic: 65, lead: 'piano', alt: 'guitar', comp: 'finger', perc: 1, swing: .14, level: .95, scale: MAJOR,
+    chords: [[0, 'M7'], [4, 'm7'], [5, 'M7'], [7, '7'], [0, 'M7'], [9, 'm7'], [2, 'm7'], [7, '7'], [5, 'M7'], [4, 'm7'], [2, 'm7'], [0, 'M7'], [5, 'M7'], [9, 'm7'], [2, 'm7'], [7, '7']],
+    mel: [7, null, null, 9, 7, null, 4, null, 11, null, null, 9, 7, null, null, null, 9, null, null, 7, 9, null, 12, null, 11, null, 7, null, null, null, null, null, 7, null, null, 9, 7, null, 12, null, 16, null, null, 14, 12, null, null, null, 14, null, 12, null, 9, null, 5, null, 7, null, null, null, null, null, null, null, null, null, 9, 12, 16, null, null, 14, 14, null, null, 12, 11, null, null, null, null, null, 5, 9, 14, null, null, 12, 12, null, null, 11, 7, null, null, null, null, null, 9, 12, 17, null, null, 16, 16, null, null, 14, 12, null, 9, null, 14, null, null, 12, 9, null, 12, null, 11, null, null, null, 7, null, null, null] },
+  village: { name: '🏘️ 말랑 마을 · 햇살 산책길', bpm: 106, tonic: 62, lead: 'kalimba', alt: 'piano', comp: 'strum', perc: 2, swing: .06, level: .95, scale: MAJOR,
+    chords: [[0, 'M'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M'], [4, 'm7'], [5, 'M'], [7, 'M'], [9, 'm7'], [4, 'm7'], [5, 'M'], [0, 'M'], [2, 'm7'], [7, 'M'], [5, 'M'], [7, 'M']],
+    mel: [12, null, 7, 9, 12, null, 16, null, 16, null, null, 14, 12, null, 9, null, 9, null, 12, 14, 17, null, 16, null, 14, null, null, null, null, null, null, null, 12, null, 7, 9, 12, null, 16, null, 19, null, null, 16, 14, null, 11, null, 12, null, 14, null, 12, null, 9, null, 11, null, 14, null, null, null, null, null, 16, null, null, 16, 16, null, 14, 12, 14, null, null, null, 11, null, 7, null, 12, null, null, 12, 12, null, 11, 9, 7, null, null, null, null, null, 4, 5, 9, null, null, 9, 14, null, 12, null, 11, null, null, 12, 14, null, null, null, 17, null, 16, 14, 12, null, 14, null, 14, null, null, 11, 7, null, null, null] },
+  obby: { name: '🌀 점프 코스 · 폴짝폴짝', bpm: 126, tonic: 67, lead: 'guitar', alt: 'kalimba', comp: 'strum', perc: 3, swing: 0, level: .92, scale: MAJOR,
+    chords: [[0, 'M'], [7, 'M'], [9, 'm'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [7, 'M'], [5, 'M'], [7, 'M'], [4, 'm'], [9, 'm'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
+    mel: [7, null, 7, 9, 12, null, 7, null, 11, null, null, 9, 7, null, 2, null, 9, null, 9, 11, 12, null, 16, null, 12, null, null, 9, 5, null, null, null, 7, null, 7, 9, 12, null, 14, null, 14, null, null, 11, 14, null, 16, null, 17, null, 16, null, 12, null, 9, null, 14, null, null, null, 11, null, 7, null, 9, null, 12, null, 17, null, 16, 14, 14, null, 11, null, 7, null, 11, null, 16, null, null, 14, 11, null, 7, null, 12, null, null, null, 9, null, null, null, 9, null, 12, null, 17, null, 16, 14, 14, null, 16, null, 19, null, 17, null, 16, null, null, 14, 12, null, 7, null, 12, null, null, null, null, null, null, null] },
+  learn: { name: '📚 영어 공부 · 조용한 책상', bpm: 72, tonic: 65, lead: 'piano', comp: 'roll', perc: 0, swing: 0, level: .85, scale: MAJOR,
+    chords: [[0, 'M7'], [5, 'M7'], [9, 'm7'], [7, '7'], [0, 'M7'], [5, 'M7'], [2, 'm7'], [7, '7']],
+    mel: [7, null, null, null, 11, null, null, null, 9, null, null, null, null, null, null, null, 7, null, null, null, 12, null, null, null, 11, null, null, null, null, null, null, null, 7, null, null, null, 12, null, null, null, 16, null, null, null, null, null, null, null, 14, null, null, null, 9, null, null, null, 7, null, null, null, null, null, null, null] },
+  game: { name: '🎮 영어 게임 · 살랑살랑 보사노바', bpm: 112, tonic: 60, lead: 'piano', alt: 'kalimba', comp: 'bossa', perc: 2, swing: 0, level: .92, scale: MAJOR,
+    chords: [[0, 'M7'], [9, 'm7'], [2, 'm7'], [7, '7'], [4, 'm7'], [9, 'm7'], [2, 'm7'], [7, '7'], [5, 'M7'], [4, 'm7'], [2, 'm7'], [0, 'M7'], [5, 'M7'], [4, 'm7'], [2, 'm7'], [7, '7']],
+    mel: [null, 7, 11, null, 12, null, 11, 7, 9, null, null, 7, 4, null, null, null, null, 5, 9, null, 12, null, 9, 5, 7, null, null, null, null, null, null, null, null, 7, 11, null, 14, null, 11, 7, 12, null, null, 9, 7, null, null, null, 14, null, 12, null, 9, null, 5, null, 11, null, null, null, 7, null, null, null, 16, null, null, 12, 9, null, 12, null, 14, null, null, 11, 7, null, null, null, 12, null, null, 9, 5, null, 9, null, 11, null, null, 7, 4, null, null, null, 16, null, null, 17, 16, null, 12, null, 14, null, null, 16, 14, null, 11, null, 12, null, 14, null, 17, null, 14, null, 11, null, null, null, 14, null, null, null] },
+  sleep: { name: '🌙 잠자는 시간 · 자장가', bpm: 58, tonic: 60, lead: 'kalimba', comp: 'roll', perc: 0, swing: 0, level: .7, scale: MAJOR,
+    chords: [[0, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [2, 'm7'], [7, 'M']],
+    mel: [7, null, null, null, 4, null, null, null, 9, null, null, null, 5, null, null, null, 7, null, null, null, 12, null, null, null, 11, null, null, null, 7, null, null, null, 12, null, null, null, 7, null, null, null, 9, null, null, null, 12, null, null, null, 9, null, null, null, 5, null, null, null, 7, null, null, null, null, null, null, null] }
 };
-// 음계에서 3도 위 화음 음
-function musicThird(tune, m) { const sc = tune.scale, o = Math.floor(m / 12), d = ((m % 12) + 12) % 12, i = sc.indexOf(d); return i < 0 ? null : (i + 2 >= sc.length ? o + 1 : o) * 12 + sc[(i + 2) % sc.length]; }
-const LEGATO = new Set(['soft', 'violin', 'brass']);   // 길게 이어 부르는 악기
 const MUSIC_LITE = (navigator.hardwareConcurrency || 8) <= 4;   // 저사양 기기에서는 장식 음을 줄인다
+// 악기 소리를 한 번만 만들어 두고 다시 쓴다(소리 파일 없음). 기타·베이스는 줄이 떨리는 방식을 그대로 계산한다(카플러스-스트롱)
+const SMP_SR = 32000, SMP = new Map();
+const SMP_MAKE = {
+  string(f, sec, { bright, damp, body, pick, soft }) {   // 뜯은 줄: 줄 길이만큼의 잡음이 돌며 점점 부드러워진다
+    const n = Math.floor(sec * SMP_SR), y = new Float32Array(n), P = SMP_SR / f - soft, N = Math.floor(P), fr = P - N, c = (1 - fr) / (1 + fr), line = new Float32Array(N);
+    let seed = 7 + Math.round(f * 13), lp = 0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1;
+    for (let i = 0; i < N; i++) { lp += (rnd() - lp) * bright; line[i] = lp; }
+    const ex = line.slice(), k = Math.max(1, Math.floor(N * pick)); let mean = 0; for (let i = 0; i < N; i++) { line[i] = ex[i] - ex[(i + k) % N] * .85; mean += line[i] / N; } for (let i = 0; i < N; i++) line[i] -= mean;
+    const g = Math.pow(.001, 1 / (f * damp)); let j = 0, prev = 0, ax = 0, ay = 0;
+    for (let i = 0; i < n; i++) { const x = line[j]; y[i] = x; const av = g * ((1 - soft) * x + soft * prev); prev = x; ay = c * av + ax - c * ay; ax = av; line[j] = ay; if (++j >= N) j = 0; }
+    for (const [bf, q, amt] of body) {   // 나무 울림통
+      const w = 2 * Math.PI * bf / SMP_SR, r = Math.exp(-w / (2 * q)), a1 = 2 * r * Math.cos(w), a2 = -r * r, gn = (1 - r) * 2 * amt; let y1 = 0, y2 = 0;
+      for (let i = 0; i < n; i++) { const o = gn * y[i] + a1 * y1 + a2 * y2; y2 = y1; y1 = o; y[i] += o; }
+    }
+    return y;
+  },
+  bars(f, sec, parts, thump) {   // 피아노·칼림바: 배음마다 따로 사그라든다
+    const n = Math.floor(sec * SMP_SR), y = new Float32Array(n);
+    for (const [ratio, amp, tau, det] of parts) for (const d of det ? [-det, det] : [0]) {
+      const fq = f * ratio * Math.pow(2, d / 1200); if (fq > SMP_SR * .42) continue;
+      const w = 2 * Math.PI * fq / SMP_SR, k = 2 * Math.cos(w), dc = Math.exp(-1 / (tau * SMP_SR)); let s1 = -Math.sin(w), s2 = -Math.sin(2 * w), e = amp / (det ? 2 : 1);
+      for (let i = 0; i < n; i++) { const o = k * s1 - s2; s2 = s1; s1 = o; y[i] += o * e; e *= dc; }
+    }
+    let seed = 99, lp = 0; for (let i = 0; i < SMP_SR * .05; i++) { seed = (seed * 16807) % 2147483647; lp += ((seed / 1073741823.5 - 1) - lp) * .12; y[i] += lp * thump * Math.exp(-i / (SMP_SR * .009)); }
+    return y;
+  }
+};
+const SMP_INST = {
+  guitar: f => SMP_MAKE.string(f, 2.6, { bright: .8, soft: .16, damp: 3.6 * Math.pow(220 / f, .25), pick: .17, body: [[105, 4, .25], [205, 5, .3], [410, 4, .2]] }),
+  bass: f => SMP_MAKE.string(f, 1.8, { bright: .3, soft: .4, damp: 1.5, pick: .28, body: [[160, 4, .35]] }),
+  piano: f => { const t = 2.1 * Math.pow(262 / f, .45); return SMP_MAKE.bars(f, 3, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => [n * Math.sqrt(1 + .0004 * n * n), Math.pow(n, -1.25) * (.35 + Math.abs(Math.sin(n * Math.PI / 7.3))), t / (1 + .5 * (n - 1)), .9]), .5); },
+  kalimba: f => SMP_MAKE.bars(f, 1.8, [[1, 1, .55, .6], [2.01, .16, .35, 0], [5.4, .2, .09, 0], [8.9, .05, .03, 0]], .55)
+};
+function smpBuf(b, inst, m) {   // 두 반음마다 하나만 만들고 나머지는 재생 속도로 맞춘다
+  const base = Math.round(m / 2) * 2, key = inst + base; let bf = SMP.get(key);
+  if (!bf) {
+    const y = SMP_INST[inst](440 * Math.pow(2, (base - 69) / 12)), n = y.length; let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(y[i]));
+    const fi = Math.floor(SMP_SR * .002), fo = Math.floor(SMP_SR * .25); for (let i = 0; i < n; i++) y[i] = y[i] / pk * Math.min(1, i / fi, (n - i) / fo);
+    bf = b.ctx.createBuffer(1, n, SMP_SR); bf.getChannelData(0).set(y); SMP.set(key, bf);
+  }
+  return [bf, Math.pow(2, (m - base) / 12)];
+}
+function smpPlay(b, inst, m, t, d, v, { rev = .2, pan = 0, lp = 0, rel = .18 } = {}) {
+  const [bf, rate] = smpBuf(b, inst, m), c = b.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = bf; s.playbackRate.value = rate;
+  t = Math.max(t, c.currentTime); g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + d); g.gain.setTargetAtTime(.0001, t + d, rel / 3);
+  let out = g; s.connect(g);
+  if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; out.connect(f); out = f; }
+  if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; out.connect(p); out = p; }
+  out.connect(b.music); if (rev && b.musicRev) { const r = c.createGain(); r.gain.value = rev; out.connect(r); r.connect(b.musicRev); }
+  s.start(t); s.stop(t + d + rel * 2.5);
+}
+// 화음의 윗소리: 늘 같은 높이(기타 가운데 줄) 안에서 골라 화음이 부드럽게 이어진다
+function chordVoice(tune, [root, kind]) { return CHORDS[kind].slice(kind.length > 1 || kind === '7' ? 1 : 0).map(x => { let m = tune.tonic + root + x; while (m > 67) m -= 12; while (m < 56) m += 12; return m; }).sort((x, y) => x - y); }
 // 한 칸(8분음표)을 연주한다. 실시간과 시험용 렌더링이 같은 코드를 쓴다
 function musicStep(b, tune, step, t, dur, human = true, lite = MUSIC_LITE) {
-  const span = tune.half ? 4 : 8, bars = tune.chords.length * span / 8;   // half: 한 마디(8칸)에 코드 둘
-  const n = tune.mel.length, s8 = step % 8, bar = Math.floor(step / 8), [root, kind] = tune.chords[Math.floor(step / span) % tune.chords.length], cycle = Math.floor(step / n), inChord = step % span;
-  const base = tune.tonic + (!tune.noLift && cycle % 2 ? 2 : 0);   // 한 바퀴 돌면 조를 올려 더 밝게
-  const triad = [root, root + (kind === 'm' ? 3 : 4), root + 7], out = b.music, lv = tune.level;
-  const jit = () => (human ? Math.random() * .006 : 0), vel = x => x * lv * (human ? .92 + Math.random() * .12 : 1);
-  const swing = step % 2 && tune.swing ? dur * tune.swing : 0, at = t + swing + jit();
-  const barIn = bar % bars, partB = bars >= 16 && barIn >= 8, endOf = (barIn + 1) % 8 === 0;
-  const m = tune.mel[step % n];
-  if (m !== null) {
-    let len = 1; while (len < 6 && tune.mel[(step + len) % n] === null) len++;
-    const accent = s8 % 4 === 0 ? 1 : s8 % 2 === 0 ? .85 : .75;
-    SND_INST[tune.lead](b, base + m, at, dur * len * (LEGATO.has(tune.lead) ? .95 : .7), vel(.22 * accent), out);
-    if (tune.sparkle) SND_INST.bell(b, base + m + 12, at, dur * .6, vel(.05 * accent), out);   // 실로폰을 겹쳐 또렷하게
-    if (partB && !lite) { const h = musicThird(tune, m); if (h !== null) SND_INST[tune.orch ? 'oboe' : tune.lead](b, base + h, at + .004, dur * len * (tune.orch ? .9 : .6), vel(.1), out); }
-    if (tune.orch && partB && !lite) SND_INST.violin(b, base + m - 12, at + .008, dur * len * .95, vel(.1), out);   // 첼로
-    if (tune.orch && partB && !lite && base + m + 12 <= 96) SND_INST.flute(b, base + m + 12, at + .006, dur * len * .9, vel(.075), out);
+  const n = tune.mel.length, bars = n / 8, s8 = step % 8, bar = Math.floor(step / 8), barIn = bar % bars, cycle = Math.floor(step / n), chord = tune.chords[barIn], lv = tune.level;
+  const at = t + (step % 2 ? dur * tune.swing : 0), R = human ? Math.random : () => .5, late = k => R() * k, vel = x => x * lv * (.86 + R() * .24);
+  const partB = barIn >= 8, calm = cycle % 3 === 2 && !partB, V = chordVoice(tune, chord);   // calm: 세 바퀴째 앞부분은 가락을 쉬고 반주만
+  // 가락: 한 바퀴마다 악기를 바꿔 지루하지 않게
+  const m = tune.mel[step % n], lead = cycle % 2 && tune.alt ? tune.alt : tune.lead;
+  if (m !== null && !calm) {
+    let len = 1; while (len < 8 && tune.mel[(step + len) % n] === null) len++;
+    const hi = tune.tonic + m, acc = s8 % 4 === 0 ? 1 : s8 % 2 ? .78 : .88;
+    smpPlay(b, lead, hi, at + late(.012), Math.min(2.4, dur * len * .98), vel((lead === 'guitar' ? .5 : .34) * acc), { rev: .34, pan: .08 });
+    if (partB && !lite && lead === 'piano' && len >= 3) smpPlay(b, 'piano', V[V.length - 1] + (V[V.length - 1] + 12 < hi ? 12 : 0), at + .01, dur * len, vel(.1), { rev: .3 });
   }
-  const arpUp = [0, 1, 2, 1], tr = i => triad[i];
-  if (tune.comp === 'pad') { if (s8 === 0) sndPad(b, triad.map(x => base + x - 12), t, dur * 8.3, vel(.07), out); if (tune.bass === 'soft' && s8 % 2 === 1) SND_INST.mallet(b, base + tr(s8 === 1 ? 1 : 2), at, dur, vel(.045), out); }
-  else if (tune.comp === 'arp') SND_INST.mallet(b, base + tr(arpUp[s8 % 4]) - (s8 % 4 === 2 ? 0 : 12) + 0, at, dur, vel(.085), out);
-  else if (tune.comp === 'harp') {
-    // 하프: 코드마다 위로 굴러 올라가는 분산 화음
-    const up = [triad[0], triad[1], triad[2], triad[0] + 12, triad[1] + 12, triad[2] + 12, triad[0] + 24, triad[2] + 12];
-    if (!lite || inChord % 2 === 0) SND_INST.harp(b, base + up[inChord] - 12, at, dur * 2, vel(.075), out);
+  let root = tune.tonic + chord[0]; while (root > 48) root -= 12; while (root < 37) root += 12;
+  const gtr = (x, k, v, d = 2) => smpPlay(b, 'guitar', x, at + late(.008) + k, dur * d, vel(v), { rev: .22, pan: -.22 }), low = (x, v, d) => smpPlay(b, 'bass', x, at + late(.006), dur * d, vel(v), { rev: .05, lp: 900 });
+  if (tune.comp === 'finger') {   // 손가락으로 뜯기
+    const pat = [null, 0, 2, 1, null, 2, 1, 2][s8]; if (s8 % 4 === 0) gtr(s8 ? root + 19 : root + 12, 0, .2, 3.6); if (pat !== null && !(lite && s8 === 7)) gtr(V[pat % V.length], 0, s8 % 2 ? .13 : .16, 2.6);
+  } else if (tune.comp === 'strum') {   // 가볍게 쓸어내리기: 쿵 - 챠 - 쿵챠챠
+    const w = [.15, 0, .12, .07, 0, .08, .13, .07][s8], up = s8 % 2; if (w) (up ? [...V].reverse().slice(0, 2) : [...V, V[0] + 12]).forEach((x, i) => gtr(x, i * .011, w * (1 - i * .08), up ? .9 : 1.7));
+  } else if (tune.comp === 'bossa') {   // 보사노바 기타
+    if ((barIn % 2 ? [0, 0, 1, 0, 1, 0, 0, 1] : [1, 0, 0, 1, 0, 0, 1, 0])[s8]) V.forEach((x, i) => gtr(x, i * .004, .12, 1.5));
+  } else if (s8 === 0 || s8 === 4) [root + 12, ...V].slice(0, s8 ? 3 : 4).forEach((x, i) => smpPlay(b, 'guitar', s8 ? x + (i ? 0 : 7) : x, at + i * dur * .5, dur * 4, vel(s8 ? .07 : .1), { rev: .4, pan: -.15 }));   // roll: 천천히 굴리기
+  // 콘트라베이스
+  if (tune.comp !== 'roll') {
+    const next = tune.tonic + tune.chords[(barIn + 1) % bars][0]; let nr = next; while (nr > 48) nr -= 12; while (nr < 37) nr += 12;
+    if (s8 === 0) low(root, .27, 2.7); else if (s8 === 4) low(root + 7 > 50 ? root - 5 : root + 7, .2, 2.4); else if (s8 === 7 && barIn % 4 === 3) low(nr + (nr > root ? -2 : 2), .15, .9); else if (s8 === 3 && tune.perc > 1) low(root, .13, .8);
   }
-  else if (tune.comp === 'alberti') SND_INST[tune.compInst || 'piano'](b, base + tr([0, 2, 1, 2][s8 % 4]) - 12, at, dur, vel(.07), out);   // 고전파 알베르티 베이스: 도-솔-미-솔
-  else if (tune.comp === 'strings') { if (inChord === 0) sndStrings(b, triad.map(x => base + x - 12), t, dur * span * 1.05, vel(lite ? .05 : .065), out); }
-  else if (tune.comp === 'strum' && s8 % 2 === 1) triad.forEach((x, i) => SND_INST.pluck(b, base + x - 12, at + i * .01, dur * .7, vel(.055), out));
-  // 오케스트라: 현악 합주·호른이 화음을 길게 받치고, 콘트라베이스가 바닥을 깔며, 큰 대목마다 심벌즈가 울린다
-  if (tune.orch) {
-    const big = partB ? 1.5 : 1;
-    if (inChord === 0) {
-      sndStrings(b, [...triad.map(x => base + x), base + root + 12], t, dur * span * 1.05, vel((lite ? .02 : .03) * big), out);
-      if (partB && !lite) {
-        for (const x of [root, triad[1], triad[2]]) SND_INST.brass(b, base + x - 12, at, dur * span * .8, vel(.06), out);   // 트롬본
-        sndChoir(b, triad.map(x => base + x), t, dur * span * 1.05, vel(.032), out);   // 합창
-      }
-      if (!lite) for (const x of [triad[1], triad[2]]) SND_INST.horn(b, base + x - 12, t, dur * span * .95, vel(.045), out);
-      sndTone(b, { type: 'sawtooth', f: sndFreq(base + root - 24 - (root > 6 ? 12 : 0)), t, d: dur * span * .95, vol: vel(.075), a: .05, to: out, lp: 360, rev: .3 });
-    }
-    if (partB && s8 === 0) sndTone(b, { f: 75, f2: 42, t: at, d: .9, vol: vel(.38), a: .004, to: out, lp: 220, rev: .5 });   // 큰북
-    if ((barIn === 0 || barIn === 8) && s8 === 0) sndNoise(b, { t: at, d: 2, vol: vel(.09), hp: 4500, to: out });   // 쨍
-    if (endOf && s8 >= 4 && !lite) sndNoise(b, { t: at, d: dur * 1.2, vol: vel(.012 + (s8 - 4) * .008), hp: 6000, to: out });   // 스르르 커지는 심벌 롤
-  }
-  // 통통 튀는 베이스
-  const bassAt = (x, v, k = 1) => { sndTone(b, { f: sndFreq(base + x - 24), t: at, d: dur * .9 * k, vol: vel(v), a: .006, to: out, lp: 650 }); sndTone(b, { type: 'triangle', f: sndFreq(base + x - 12), t: at, d: .1, vol: vel(v * .25), a: .004, to: out }); };
-  if (tune.bass === 'pedal') { if (inChord === 0) bassAt(root, .2, span * .9); }   // 첼로처럼 코드마다 길게
-  else if (tune.bass === 'walk') { if (s8 % 2 === 0) bassAt([root, root + 12, root + 7, root + 12][s8 / 2], .2); }
-  else if (tune.bass === 'octave') { bassAt(s8 % 2 ? root + 12 : root, .17); }
-  // 팀파니: 마디 첫 박에 둥, 네 마디 끝에는 두르르 굴리기
-  if (tune.timp || tune.orch) {
-    const tf = sndFreq(base + root - 24 + (root > 6 ? -12 : 0));
-    if (s8 === 0 || (tune.orch && partB && s8 === 4)) sndTone(b, { f: tf * 1.02, f2: tf, t: at, d: .6, vol: vel(tune.orch && partB ? .32 : .26), a: .004, to: out, lp: 500, rev: .2 });
-    if (endOf && s8 >= 4 && !lite) for (let k = 0; k < 2; k++) sndTone(b, { f: tf, t: at + k * dur / 2, d: .2, vol: vel(.08 + s8 * .012), a: .003, to: out, lp: 450 });
-  }
-  // 드럼: 쿵 짝, 찰랑. 큰 소리가 나지 않게 낮춘다
-  if (tune.perc >= 1) {
-    if (s8 % 4 === 0) sndTone(b, { f: 140, f2: 55, t: at, d: .13, vol: vel(.24), a: .003, to: out });
-    if (s8 % 4 === 2) sndNoise(b, { t: at, d: .09, vol: vel(.1), hp: 1400, lp: 6500, to: out });   // 손뼉 느낌
-  }
-  if (tune.perc >= 2) { sndNoise(b, { t: at, d: .035, vol: vel(s8 % 2 ? .05 : .028), hp: 7000, to: out }); }
-  if (tune.perc >= 3 && !lite) sndNoise(b, { t: at + dur / 2, d: .03, vol: vel(.026), hp: 8000, to: out });
-  // 뒷부분에는 반짝이는 분산 화음을 얹는다
-  if (tune.sparkle && partB && !lite) SND_INST.bell(b, base + tr(s8 % 3) + 24, at + dur / 2, dur * .4, vel(.03), out);
-  // 네 번째·여덟 번째 마디 끝: 위로 올라가는 짧은 연결음
-  if (tune.sparkle && endOf && s8 >= 4) {
-    const run = tune.scale, idx = (s8 - 4) * 2;
-    for (const k of [0, 1]) SND_INST.bell(b, base + 12 + run[(idx + k) % run.length], at + k * dur / 2, dur * .4, vel(.05 + idx * .004), out);
-    if (tune.perc >= 1 && !lite) sndTone(b, { f: 240 - idx * 12, f2: 100, t: at, d: .09, vol: vel(.14), a: .003, to: out });
+  // 타악기: 작은 쉐이커와 나무 상자
+  if (tune.perc && !(calm && barIn < 4)) {
+    if (tune.perc > 1 || s8 % 2 === 0) sndNoise(b, { t: at + late(.006), d: s8 % 2 ? .05 : .075, vol: vel(s8 % 4 === 2 ? .06 : .035), hp: 5200, lp: 11000, to: b.music });
+    if (tune.perc > 1 && s8 % 4 === 0) sndTone(b, { f: 96, f2: 58, t: at, d: .16, vol: vel(.12), a: .004, to: b.music, lp: 300 });
+    if (s8 % 4 === 2) { sndNoise(b, { t: at, d: .06, vol: vel(tune.perc > 2 ? .07 : .04), hp: 900, lp: 3200, to: b.music }); sndTone(b, { type: 'triangle', f: 330, f2: 250, t: at, d: .05, vol: vel(.035), a: .002, to: b.music }); }
   }
 }
-const ORCH_BOOST = 1.25;   // 오케스트라 곡은 전체 음량을 한 단계 더 크게 (압축기가 찢어지는 소리를 막는다)
 const Music = (() => {
   let timer = 0, step = 0, next = 0, tuneKey = '', started = false, nextChirp = 0, forced = null;
   const off = () => !S || S.music === false || document.hidden || restOpen || $('#home').hidden;
@@ -8170,7 +8263,7 @@ const Music = (() => {
     if (off()) { sndB.music.gain.setTargetAtTime(.0001, AC.currentTime, .08); next = 0; return; }
     const key = scene(), tune = MUSIC_TUNES[key], dur = 60 / tune.bpm / 2;
     if (key !== tuneKey) { tuneKey = key; step = 0; next = AC.currentTime + .35; sndB.music.gain.setValueAtTime(.0001, AC.currentTime); }
-    sndB.music.gain.setTargetAtTime(MUSIC_GAIN * vol * (tune.orch ? ORCH_BOOST : 1) * (speaking() ? .22 : 1), AC.currentTime, speaking() ? .06 : .35);
+    sndB.music.gain.setTargetAtTime(MUSIC_GAIN * vol * (speaking() ? .22 : 1), AC.currentTime, speaking() ? .06 : .35);
     if (!next || next < AC.currentTime) next = AC.currentTime + .05;
     while (next < AC.currentTime + .3) { musicStep(sndB, tune, step, next, dur); step++; next += dur; }
     // 마을의 작은 새소리
@@ -11863,11 +11956,11 @@ function openRunner() {
     }
     // 줄 바꾸기는 부드럽게, 달릴 때 통통 튄다
     g.x += (RUN_LANES[g.lane] - g.x) * Math.min(1, dt * 13);
-    const cyc = g.t * (g.run ? 11.5 : 3), bob = g.run && g.y === 0 ? Math.abs(Math.sin(cyc)) * .16 : 0;
+    const cyc = g.t * (g.run ? 11.5 : 3), bob = g.run && g.y === 0 && !parts.gait ? Math.abs(Math.sin(cyc)) * .16 : 0;
     parts.root.position.set(g.x, g.y + bob, 0);
-    parts.root.rotation.set(0, Math.PI + (RUN_LANES[g.lane] - g.x) * -.22, Math.sin(cyc) * (g.run ? .06 : .02));
+    parts.root.rotation.set(0, Math.PI + (RUN_LANES[g.lane] - g.x) * -.22, parts.gait ? 0 : Math.sin(cyc) * (g.run ? .06 : .02));
     parts.root.visible = g.inv <= 0 || Math.floor(g.t * 12) % 2 === 0;
-    World.poseLimbs(parts, dt, { walk: g.run && g.y === 0, run: true, cyc, t: g.t, air: g.y > .05 });
+    World.poseLimbs(parts, dt, { walk: g.run && g.y === 0, run: true, cyc, t: g.t, air: g.y > .05, speed: g.run ? Math.min(6, g.speed || 6) : 0 });
     if (parts.footL) { const f = g.run && g.y === 0 ? Math.sin(cyc) * .14 : 0; parts.footL.position.y = parts.footBase + Math.max(0, f); parts.footR.position.y = parts.footBase + Math.max(0, -f); }
     if (parts.wingL) { const f = Math.sin(g.t * 16) * .35; parts.wingL.rotation.y = parts.wingBase + f; parts.wingR.rotation.y = -parts.wingBase - f; }
     if (parts.flame) parts.flame.scale.set(1, .7 + Math.abs(Math.sin(g.t * 22)) * .6, 1);

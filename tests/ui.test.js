@@ -83,7 +83,7 @@ test('문장 기차·보물찾기·오늘의 미션이 연결되어 있다', () 
 });
 const vmx = require('node:vm');
 function musicData() {
-  const a = html.indexOf('const MAJOR = ['), b = html.indexOf('// 음계에서 3도 위 화음 음', a), c = {};
+  const a = html.indexOf('const MAJOR = ['), b = html.indexOf('const MUSIC_LITE', a), c = {};
   vmx.createContext(c); vmx.runInContext(html.slice(a, b) + ';this.T = MUSIC_TUNES;', c); return c.T;
 }
 const mod12 = x => ((x % 12) + 12) % 12;
@@ -97,32 +97,33 @@ test('음악: 길이가 맞고 음이 조성 안에 있으며, 강박은 코드�
     t.mel.forEach((m, i) => {
       if (m === null) return;
       assert.ok(t.scale.includes(mod12(m)), `${k} ${i}번째 음 ${m}이 조성 밖이에요`);
-      if (i % 4 === 0) { const [r, q] = t.chords[Math.floor(i / span)], tri = [r, r + (q === 'm' ? 3 : 4), r + 7].map(mod12); strong++; if (tri.includes(mod12(m))) good++; }
+      if (i % 4 === 0) { const [r, q] = t.chords[Math.floor(i / span)], tri = [r, r + (q[0] === 'm' ? 3 : 4), r + 7, ...({ M7: [r + 11], m7: [r + 10], 7: [r + 10] }[q] || [])].map(mod12); strong++; if (tri.includes(mod12(m))) good++; }
     });
     assert.equal(good, strong, k + ' 강박 음이 코드와 맞지 않아요');
-    for (const [r, q] of t.chords) { assert.ok(t.scale.includes(mod12(r)), k); assert.ok(t.scale.includes(mod12(r + (q === 'm' ? 3 : 4))), k + ' 코드 음'); assert.ok(t.scale.includes(mod12(r + 7)) || r === 11, k + ' 코드 5음'); }
+    for (const [r, q] of t.chords) { assert.ok(t.scale.includes(mod12(r)), k); assert.ok(t.scale.includes(mod12(r + (q[0] === 'm' ? 3 : 4))), k + ' 코드 음'); assert.ok(t.scale.includes(mod12(r + 7)) || r === 11, k + ' 코드 5음'); }
     const notes = t.mel.filter(m => m !== null).map(m => t.tonic + m);
     assert.ok(Math.min(...notes) >= 55 && Math.max(...notes) <= 90, k + ' 음역');
     assert.ok(t.bpm >= 50 && t.bpm <= 150, k + ' 빠르기');
   }
 });
-test('음악: 놀이 곡 4개는 화려한 클래식 편곡이고, 클래식 악기와 반주가 모두 만들어져 있다', () => {
-  const T = musicData();
-  const want = { house: ['파헬벨 캐논', 'violin', 'harp'], village: ['모차르트', 'piano', 'alberti'], obby: ['비발디 봄', 'violin', 'alberti'], game: ['베토벤 환희의 송가', 'brass', 'strings'] };
-  for (const [k, [nm, lead, comp]] of Object.entries(want)) { assert.ok(T[k].name.includes(nm), k); assert.equal(T[k].lead, lead, k); assert.equal(T[k].comp, comp, k); }
-  for (const k of ['violin', 'piano', 'harpsi', 'brass', 'harp']) assert.ok(html.includes('\n  ' + k + '(b, m, t, d, v, to) {'), k);
-  for (const k of ["tune.comp === 'harp'", "tune.comp === 'alberti'", "tune.comp === 'strings'", "tune.bass === 'pedal'", 'function sndStrings(']) assert.ok(html.includes(k), k);
-  assert.ok(!/marimba|ocarina|SND_INST\.uke/.test(html), '쓰지 않는 악기는 남기지 않는다');
-  // 웅장한 오케스트라: 놀이 곡 4개 모두 현악·호른·콘트라베이스·플루트·오보에·팀파니·심벌즈를 겹친다
-  for (const k of ['house', 'village', 'obby', 'game']) assert.equal(T[k].orch, true, k + ' 오케스트라');
-  for (const k of ['learn', 'sleep']) assert.ok(!T[k].orch, k + '는 조용하게');
-  for (const k of ['horn', 'flute', 'oboe']) assert.ok(html.includes('\n  ' + k + '(b, m, t, d, v, to) {'), k);
-  const orch = html.slice(html.indexOf('  if (tune.orch) {'), html.indexOf('  // 통통 튀는 베이스'));
-  assert.ok(orch.includes('SND_INST.horn') && orch.includes('sndStrings') && orch.includes('sndNoise') && orch.includes("type: 'sawtooth'"), '현악·호른·콘트라베이스·심벌즈');
-  assert.ok(orch.includes('if (!lite)'), '저사양 기기는 호른을 뺀다');
-  assert.ok(html.includes('if (tune.timp || tune.orch) {'));
-  // 더 웅장하게: 뒷부분에 합창·트롬본·큰북·첼로, 앞부분은 작게 시작해 커진다
-  for (const k of ['function sndChoir(', "fl.type = 'bandpass'", 'const big = partB ? 1.5 : 1;', 'tune.orch ? ORCH_BOOST : 1', '// 트롬본', '// 합창', '// 큰북', '// 첼로']) assert.ok(html.includes(k), k);
+test('음악: 여섯 곡 모두 어쿠스틱 악기로 연주하고, 악기 음정이 정확하다', () => {   // 12-24 사용자 요청으로 클래식 오케스트라 편곡을 바꿈
+  const T = musicData(), a = html.indexOf('const SMP_SR = 32000'), b = html.indexOf('function smpBuf(', a), c = {};
+  vmx.createContext(c); vmx.runInContext(html.slice(a, b) + ';this.I = SMP_INST;', c);
+  for (const [k, t] of Object.entries(T)) { for (const i of [t.lead, t.alt].filter(Boolean)) assert.ok(c.I[i], k + ' 악기 ' + i); assert.ok(html.includes("tune.comp === '" + t.comp + "'") || t.comp === 'roll', k + ' 반주'); }
+  for (const [i, m] of [['guitar', 56], ['guitar', 72], ['bass', 42], ['piano', 72], ['kalimba', 76]]) {
+    const f = 440 * Math.pow(2, (m - 69) / 12), y = c.I[i](f), pow = cents => { const w = 2 * Math.PI * f * Math.pow(2, cents / 1200) / 32000; let r = 0, q = 0; for (let n = 0; n < 16000; n++) { const h = .5 - .5 * Math.cos(2 * Math.PI * n / 16000); r += y[4000 + n] * h * Math.cos(w * n); q += y[4000 + n] * h * Math.sin(w * n); } return r * r + q * q; };
+    assert.ok(pow(0) > pow(25) && pow(0) > pow(-25), i + ' ' + m + ' 음정'); assert.ok(y.every(Number.isFinite), i);
+  }
+  assert.ok(!/function sndChoir|ORCH_BOOST/.test(html), '쓰지 않는 오케스트라 소리는 남기지 않는다');
+});
+test('강아지 걸음: 움직인 거리만큼 발을 딛고, 몸을 통째로 튀기지 않는다', () => {
+  assert.ok(html.includes('function dogGait(pt, g, fur) {') && html.includes('mixer.update = dt => { gait.before(); tick(dt); gait.after(dt);'));
+  const G = html.slice(html.indexOf('function dogGait('), html.indexOf('function glbDogInto('));
+  assert.ok(G.includes('S = Math.min(m.v * duty * P'), '보폭은 실제 속도에서 나온다');
+  assert.ok(html.includes('if (real) { /* dogGait */ }') && html.includes('? 0 : pet.gait ? 0 : LOOK_UP'), '몸 기울임·튀기기 없음');
+  assert.ok(html.includes('* easeGo(dt, a);') && html.includes('function easeGo('), '출발·도착은 부드럽게');
+  const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '..', 'www', 'models', 'dogs');
+  for (const f of fs.readdirSync(dir)) { const d = fs.readFileSync(path.join(dir, f)), j = JSON.parse(d.subarray(20, 20 + d.readUInt32LE(12))), n = new Set(j.skins[0].joints.map(i => j.nodes[i].name)); for (const k of ['root', 'spine', 'chest', 'neck', 'head', 'tail', 'tail2', 'earL', 'earR', ...['FL', 'FR', 'BL', 'BR'].flatMap(l => ['up' + l, 'low' + l, 'foot' + l])]) assert.ok(n.has(k), f + ' ' + k); }
 });
 test('게임에서 부르는 효과음이 모두 만들어져 있다', () => {
   const fx = html.slice(html.indexOf('const SND_FX = {'), html.indexOf('const SND_VOL'));
@@ -138,7 +139,7 @@ test('소리: 외부 파일을 쓰지 않고, 영어 음성은 효과음 설정�
 });
 test('음악: 놀이 곡은 16마디 이상이고 밝은 장조이며 장면마다 다르다', () => {
   const T = musicData();
-  for (const k of ['house', 'village', 'obby', 'game']) { assert.ok(T[k].mel.length >= 128, k); assert.ok(T[k].scale.includes(4) && !T[k].scale.includes(3), k + ' 장조'); assert.ok(T[k].bpm >= 100, k); assert.ok(T[k].sparkle, k); }
+  for (const k of ['house', 'village', 'obby', 'game']) { assert.ok(T[k].mel.length >= 128, k); assert.ok(T[k].scale.includes(4) && !T[k].scale.includes(3), k + ' 장조'); assert.ok(T[k].bpm >= 90, k); assert.ok(T[k].perc >= 1 && T[k].alt, k + ' 리듬과 악기 바꾸기'); }
   const mels = Object.values(T).map(x => x.mel.join());
   assert.equal(new Set(mels).size, mels.length);
   assert.ok(html.includes('function openSoundTest'));
