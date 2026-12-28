@@ -43,6 +43,7 @@
 - 전신 기준 그림: `tools/ai3d/refs_full/` (Meshy 그림 생성, 같은 라이선스).
 - 받은 GLB는 `tools/ai3d/fit_dog.py`가 16,000 삼각형으로 줄이고 뼈대·동작 8개를 붙여 내보냅니다(`node tools/ai3d/import_all.js`).
 - 2026-12-23(v88)에 이 방식의 모델은 모두 아래 실사 모델로 바뀌었습니다. 지금 게임에는 Meshy 모델이 없습니다.
+- 2026-12-28(v95): 포근이(비숑)만 다시 Meshy 모델을 바탕으로 만들었습니다. 원본 `tools/ai3d/cute/bichon_src.glb`(위 12-17 모델, **CC BY 4.0**, 출처 표시 필요) → `tools/ai3d/cute_dog.py`가 다리 길이·털 무늬·뼈대·동작 11개·표정 판 7개를 새로 만듭니다. 시작 화면 사진은 `tools/ai3d/shoot_cute.js`로 찍습니다.
 
 ## 실제 개 비율 강아지 모델 (2026-12-23, v87·v88)
 

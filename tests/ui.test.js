@@ -807,3 +807,17 @@ test('내 코스 만들기: 자유 글 없이 공유, 내가 깨야 코드가 �
   for (let i = 0; i < 30; i++) { const a = picks(['tag', 'saga'], i % 2, new Date(2027, 0, 1 + i)); assert.equal(a.length, 3); assert.equal(new Set(a.map(x => x[0])).size, 3); assert.equal(a[0][0], 'tag'); assert.ok(a.some(x => ['english', 'enggames', 'saga'].includes(x[0]))); }
   assert.equal(picks(['constructor'], true).length, 3);
 });
+
+test('귀여운 포근이: 표정 판 7개가 실제로 있고, 기분·깜빡임에 이어지며, 누르기 판정이 되고, 성격이 있다', () => {
+  const j = readGlb('dogs/bichon.glb').json, names = j.nodes.map(n => n.name), parts = ['MB_eyeSleep', 'MB_eyeHappy', 'MB_eyeSad', 'MB_eyeWide', 'MB_mouthOpen', 'MB_mouthO', 'MB_mouthSad'];
+  for (const n of parts) { const o = j.nodes.find(q => q.name === n); assert.ok(o && o.mesh !== undefined && o.skin !== undefined, n); assert.ok(j.accessors[j.meshes[o.mesh].primitives[0].indices].count > 60, n + ' 면이 너무 적다'); }
+  for (const a of ['dance', 'beg', 'lie']) assert.ok(j.animations.some(x => x.name === a), '동작 ' + a);
+  for (const m of j.meshes) for (const p of m.primitives) assert.equal(j.accessors[p.attributes.WEIGHTS_0].componentType, 5126, '무게는 소수여야 three r128에서 눌렀는지 알 수 있다');
+  const face = Function('return ' + html.match(/const DOG_FACE = (\{[^}]+\})/)[1])();
+  for (const m of ['normal', 'happy', 'love', 'eat', 'excited', 'sleep', 'sad', 'surprise', 'talk', 'curious', 'think']) { assert.ok(face[m], m); for (const [i, k] of face[m].entries()) if (k) assert.ok(names.includes((i ? 'MB_mouth' : 'MB_eye') + k), m + ' ' + k); }
+  assert.ok(new Set(['normal', 'love', 'sleep', 'sad', 'surprise'].map(m => face[m].join())).size === 5, '기분마다 얼굴이 다르다');
+  assert.ok(html.includes("shut ? 'Sleep'"), '깜빡일 때 감은 눈'); assert.ok(html.includes('if (o.isSkinnedMesh) o.skeleton.dispose();'), '펫을 바꿀 때 뼈대 그림을 지운다');
+  const t = Function(html.slice(html.indexOf('const TEMPER = {'), html.indexOf('function patPet() {')) + 'return TEMPER')();
+  assert.ok(Object.keys(t.bear.acts).length >= 8 && t.bear.pat.length >= 4 && t.bear.teach.length >= 4, '포근이 성격');
+  assert.ok(html.includes("k === 'beg' && p.hunger < 45 ? 5") && html.includes('cool[act] = now +'), '배고픔에 따라 바뀌고 같은 행동을 되풀이하지 않는다');
+});

@@ -233,3 +233,16 @@
 - [Pocket Camp Complete 리뷰 (GamesHub)](https://www.gameshub.com/news/features/animal-crossing-pocket-camp-complete-review-2647664/)
 - [Pocket Camp Complete (Nintendo)](https://nintendo.com/us/whatsnew/mobilenews-animal-crossing-pocket-camp-complete-is-now-available)
 - [Cute Pocket Puppy 3D](https://apps.apple.com/us/app/-/id941112254)
+
+## PHASE 1 진행 기록
+
+### 2026-12-28 포근이(비숑) 시제품, v95
+
+- 사용자 결정: **귀엽게 통일**. 포근이 한 마리를 먼저 완성하고, 마음에 들면 나머지에 적용한다.
+- 모델: 12-17에 Meshy로 만든 둥근 비숑을 바탕으로 `tools/ai3d/cute_dog.py`가 다시 만든다. 삼각형 약 1.6만 개, 1.18MB로 목표(1.5만·1MB)를 조금 넘는다.
+- 표정: 감은 눈·웃는 눈·슬픈 눈·놀란 눈, 벌린 입·동그란 입·처진 입. 표정 8가지 모두 보통 얼굴과 화소가 달라진다.
+- 동작 3개 추가: 춤, 조르기, 깨어 있는 눕기. 마시기와 공 물어오기는 아직 없다.
+- 성격: `TEMPER.bear`. 영어 단어를 알려 주고, 배고프면 조르며, 방금 한 행동은 잠시 쉰다. 다른 펫은 아직 예전과 같다.
+- 함께 고친 것: 펫을 바꿀 때 쌓이던 텍스처(P1). 세 바퀴를 바꿔도 25개로 일정하다.
+- 속도(CPU 4배 저속, 집): 이전 31~32fps, 새 모델 30~48fps. 측정할 때마다 차이가 커서 더 빨라졌다고 볼 수는 없다. 마을은 약 13fps로 아직 느리다.
+- 증거: `audit-shots/phase1-pogeun.jpg`. 실제 휴대폰: NOT VERIFIED
