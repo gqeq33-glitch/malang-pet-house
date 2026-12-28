@@ -995,13 +995,13 @@ Object.assign(SPECIES, {
   }
 });
 const SPECIES_ORDER = ['bear', 'bunny', 'dragon', 'fox', 'kitten', 'puppy', 'otter', 'hamster', 'penguin', 'squirrel', 'turtle', 'sheep', 'trex', 'tri', 'stego', 'anky'];
-const START_SPECIES = ['dragon', 'fox', 'turtle', 'puppy', 'bear'];   // 첫 화면 5종: 말티푸·포메라니안·골든 리트리버·웰시코기·비숑 (사진 dog_1~dog_5 순서). 나머지는 친구들 메뉴에서 데려온다
+const START_SPECIES = ['dragon', 'fox', 'bunny', 'kitten', 'bear'];   // 첫 화면 5종: 꼬미·노을이·몽글이·나비·포근이 (사진 dog_1~dog_5 순서). 나머지는 친구들 메뉴에서 데려온다
 /* ---------- 사진 캐릭터: www/assets/characters/의 PNG가 있으면 사진을, 없으면 지금 그림(SVG)을 쓴다 ----------
-   강아지: dog_1~dog_5.png (상태별 dog_1_idle·_happy·_eat·_sleep.png가 있으면 그걸 먼저), 어린이: kid_idle·kid_happy·kid_talk.png
+   강아지: dog_1~dog_7.png (상태별 dog_1_idle·_happy·_eat·_sleep.png가 있으면 그걸 먼저), 어린이: kid_idle·kid_happy·kid_talk.png
    파일은 게임과 같은 곳(로컬)에서만 읽는다(CSP img-src 'self'). 없거나 깨지면 조용히 그림으로 돌아간다.
    사진을 넣은 뒤 node tools/make_char_list.js 로 목록(list.json)을 만들어야 게임이 불러온다 */
 const CHAR_DIR = 'assets/characters/';
-const DOG_IMG = { dragon: 'dog_1', fox: 'dog_2', turtle: 'dog_3', puppy: 'dog_4', bear: 'dog_5' };
+const DOG_IMG = { dragon: 'dog_1', fox: 'dog_2', bunny: 'dog_3', kitten: 'dog_4', bear: 'dog_5', puppy: 'dog_6', turtle: 'dog_7' };
 const KID_IMG = { idle: 'kid_idle', happy: 'kid_happy', talk: 'kid_talk' };
 const picOK = new Map();   // 주소 → true(있음)
 let picTimer = 0;
@@ -1066,15 +1066,15 @@ const PUPPY_ON = (() => { try { return new URLSearchParams(location.search).get(
 const HERO_ON = (() => { try { return new URLSearchParams(location.search).get('hero') === '1'; } catch (e) { return false; } })();   // 2026-12-17 사용자 결정: 사람 주인공을 없애고 펫이 주인공. ?hero=1일 때만 예전 사람 주인공
 const PAPER_ON = (() => { try { return new URLSearchParams(location.search).get('paper') === '1'; } catch (e) { return false; } })();
 const DOG_OF = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua', puppy: 'corgi', otter: 'dachshund', hamster: 'shiba', penguin: 'collie', squirrel: 'yorkie', turtle: 'golden', sheep: 'samoyed', trex: 'pugRex', tri: 'frenchTri', stego: 'beagleStego', anky: 'schnauzerAnky' };   // 펫 16종 → 강아지 품종 (공룡 4종은 공룡 옷 입은 강아지)
-const DOG_START = ['bichon', 'poodle', 'pomeranian', 'golden', 'corgi'];   // 시작 화면 5마리(바로 받기)
+const DOG_START = ['bichon', 'poodle', 'pomeranian', 'maltese', 'chihuahua'];   // 시작 화면 5마리(바로 받기)
 const DOG_GLB = { bichon: 'models/dogs/bichon.glb', poodle: 'models/dogs/poodle.glb', pomeranian: 'models/dogs/pomeranian.glb', golden: 'models/dogs/golden.glb', corgi: 'models/dogs/corgi.glb', shiba: 'models/dogs/shiba.glb', dachshund: 'models/dogs/dachshund.glb', collie: 'models/dogs/collie.glb', jackrussell: 'models/dogs/jackrussell.glb', maltese: 'models/dogs/maltese.glb', yorkie: 'models/dogs/yorkie.glb', samoyed: 'models/dogs/samoyed.glb', chihuahua: 'models/dogs/chihuahua.glb', pug: 'models/dogs/pug.glb', schnauzer: 'models/dogs/schnauzer.glb', shihtzu: 'models/dogs/shihtzu.glb', cocker: 'models/dogs/cocker.glb', basset: 'models/dogs/basset.glb', sheepdog: 'models/dogs/sheepdog.glb', pugRex: 'models/dogs/pugRex.glb', frenchTri: 'models/dogs/frenchTri.glb', beagleStego: 'models/dogs/beagleStego.glb', schnauzerAnky: 'models/dogs/schnauzerAnky.glb' };   // Blender로 만든 강아지 모델(GLB): 시작 화면 5마리. 있으면 이 모델, 못 불러오면 코드로 만든 강아지 (tools/blender_dogs/make_dogs.py)
 // 실제 개 비율 모델(tools/ai3d/fit_real.py): 머리 뼈에서 잰 [머리 꼭대기 높이, 눈 앞쪽 거리, 눈 높이], 가슴 뼈에서 잰 등 높이, 목 굵기 → 모자·안경·등·목 장식 자리
 const DOG_SUIT = { pugRex: 1, frenchTri: 1, beagleStego: 1, schnauzerAnky: 1 };   // 공룡 옷을 입은 실제 개 모델: 염색은 옷에만
-const DOG_REAL = { corgi: [.23, .2, .095, .28, .24], shiba: [.16, .17, .015, .2, .22], golden: [.16, .23, .015, .19, .21], jackrussell: [.17, .2, .04, .21, .17], collie: [.185, .21, .043, .23, .185], dachshund: [.2, .22, .07, .18, .18], pomeranian: [.24, .15, .06, .24, .285, .13], samoyed: [.28, .18, .067, .28, .335, .155], shihtzu: [.3, .2, .09, .25, .27], maltese: [.29, .2, .09, .25, .26], bichon: [.635, .36, .176, .2, .25], yorkie: [.28, .2, .086, .24, .27, .08], sheepdog: [.33, .25, .12, .28, .31], poodle: [.23, .17, .03, .2, .18], cocker: [.22, .19, .034, .22, .2], basset: [.2, .22, .07, .18, .18], chihuahua: [.125, .14, .02, .15, .125, .015], pug: [.18, .22, .04, .27, .24], schnauzer: [.22, .2, .08, .21, .2], pugRex: [.24, .22, .04, .33, .28], frenchTri: [.24, .22, .04, .33, .28], beagleStego: [.23, .2, .04, .27, .22], schnauzerAnky: [.27, .2, .08, .27, .26] };
+const DOG_REAL = { corgi: [.4, .3, .156, .22, .3, .07], shiba: [.16, .17, .015, .2, .22], golden: [.16, .23, .015, .19, .21], jackrussell: [.17, .2, .04, .21, .17], collie: [.185, .21, .043, .23, .185], dachshund: [.2, .22, .07, .18, .18], pomeranian: [.46, .34, .128, .2, .36, .13], samoyed: [.28, .18, .067, .28, .335, .155], shihtzu: [.3, .2, .09, .25, .27], maltese: [.49, .26, .146, .19, .22], bichon: [.635, .36, .176, .2, .25], yorkie: [.28, .2, .086, .24, .27, .08], sheepdog: [.33, .25, .12, .28, .31], poodle: [.53, .28, .155, .2, .23], cocker: [.22, .19, .034, .22, .2], basset: [.2, .22, .07, .18, .18], chihuahua: [.35, .25, .125, .17, .235, .06], pug: [.18, .22, .04, .27, .24], schnauzer: [.22, .2, .08, .21, .2], pugRex: [.24, .22, .04, .33, .28], frenchTri: [.24, .22, .04, .33, .28], beagleStego: [.23, .2, .04, .27, .22], schnauzerAnky: [.27, .2, .08, .27, .26] };
 
 // 안경 맞춤: [좌우, 위아래, 앞뒤, 크기 배율, 고개 돌린 각도] — 품종마다 눈 사이와 얼굴 깊이가 달라서
-const DOG_CUTE = { bichon: { hat: .95, neckY: 0 } };   // 머리가 둥근 귀여운 모델: 모자 크기, 목 장식 높이
-const DOG_GLASS = { shiba: [0, -.03, .07, .85], pomeranian: [0, 0, -.04, 1], samoyed: [0, 0, -.08, 1], shihtzu: [.035, 0, 0, 1.15], maltese: [.035, 0, -.04, 1.25], bichon: [0, 0, -.02, 1.56], yorkie: [.035, 0, -.04, 1.2], sheepdog: [.05, 0, -.02, 1.45], poodle: [0, 0, -.04, .85], cocker: [0, 0, -.04, 1], chihuahua: [0, 0, -.04, .8], pug: [0, 0, -.05, 1], schnauzer: [.245, -.075, -.085, 1.2, .75], pugRex: [0, 0, -.05, 1], frenchTri: [0, 0, -.05, 1], schnauzerAnky: [.245, -.075, -.085, 1.2, .75] };
+const DOG_CUTE = { bichon: { hat: .95, neckY: 0 }, poodle: { hat: .85, neckY: 0 }, maltese: { hat: .8, neckY: 0 }, pomeranian: { hat: .75, neckY: 0, bowX: .1 }, corgi: { hat: .7, neckY: .03, bowX: .1 }, chihuahua: { hat: .6, neckY: .03, bowX: .1 } };   // 머리가 둥근 귀여운 모델: 모자 크기, 목 장식 높이
+const DOG_GLASS = { shiba: [0, -.03, .07, .85], pomeranian: [0, .015, -.015, 1.35], samoyed: [0, 0, -.08, 1], shihtzu: [.035, 0, 0, 1.15], maltese: [0, .02, -.05, 1.45], bichon: [0, 0, -.02, 1.56], corgi: [0, .015, -.01, 1.4], yorkie: [.035, 0, -.04, 1.2], sheepdog: [.05, 0, -.02, 1.45], poodle: [0, .02, -.05, 1.5], cocker: [0, 0, -.04, 1], chihuahua: [0, .015, -.01, 1.15], pug: [0, 0, -.05, 1], schnauzer: [.245, -.075, -.085, 1.2, .75], pugRex: [0, 0, -.05, 1], frenchTri: [0, 0, -.05, 1], schnauzerAnky: [.245, -.075, -.085, 1.2, .75] };
 
 function eyesSVG(mood, y, big) {
   const xs = [78, 122];
@@ -3785,10 +3785,11 @@ const World = (() => {
         if (hatId === 'glasses') {
           const g = DOG_GLASS[gDog] || [0, 0, 0, 1], k = .1 / ex * g[3], yaw = g[4] || 0, dep = (zAt(ex, ey) + .05) * k; h.scale.setScalar(k); h.rotation.y = yaw;
           h.position.set(hp.x + g[0] - Math.sin(yaw) * dep, hp.y + real[2] * 1.05 + g[1] - ey * k, hp.z + real[1] * 1.05 + .03 + g[2] - Math.cos(yaw) * dep);
-          if (DOG_CUTE[gDog]) { h.visible = false; pt.glbRoot.traverse(o => { if (o.userData.ownGlasses) { o.material = toon('#FF7FA6').clone(); o.material.skinning = true; } }); }   // 귀여운 모델: 쓰고 있던 안경테를 분홍색으로
+          if (DOG_CUTE[gDog]) { pt.glbRoot.traverse(o => { if (o.userData.ownGlasses) { h.visible = false; o.material = toon('#FF7FA6').clone(); o.material.skinning = true; } }); }   // 귀여운 모델: 쓰고 있던 안경테를 분홍색으로
           else pt.glbRoot.traverse(o => { if (o.userData.ownGlasses) o.visible = false; });   // 비숑의 원래 안경 위에 겹쳐 쓰지 않는다
         }
-        else { const small = ['ribbon', 'flower'].includes(hatId), big = DOG_CUTE[gDog]; h.scale.setScalar(big ? big.hat : small ? .62 : .55); h.position.set(hp.x + h.position.x * (big ? .7 : .3), hp.y + real[0] * 1.05 - (big ? small ? .07 : .05 : small ? 0 : .02), hp.z + .02); }
+        else { const small = ['ribbon', 'flower'].includes(hatId), big = DOG_CUTE[gDog]; pt.glbRoot.traverse(o => { if (o.name === 'MB_bow') o.visible = false; });   // 모자를 쓰면 원래 리본은 벗는다
+          h.scale.setScalar(big ? big.hat : small ? .62 : .55); h.position.set(hp.x + h.position.x * (big ? small && big.bowX || .7 : .3), hp.y + real[0] * 1.05 - (big ? small ? big.bowX ? 0 : .07 : .05 : small ? 0 : .02), hp.z + (big && small ? .1 : .02)); }
         pt.glbHead.attach(h);
       }
       else if (gDog && pt.glbHead && hatId === 'glasses') { body.updateMatrixWorld(true); pt.glbHead.attach(h); }   // 안경은 얼굴 자리 그대로, 머리만 따라가게
@@ -3834,7 +3835,7 @@ const World = (() => {
       body.updateMatrixWorld(true); const bp = body.worldToLocal(b.getWorldPosition(new T.Vector3())), g = group(bp.x + tx, bp.y + ty, bp.z + tz, body), inn = group(-ox, -oy, -oz, g);
       list.forEach(o => inn.add(o)); g.rotation.x = rot; g.scale.setScalar(k); body.updateMatrixWorld(true); b.attach(g);
     };
-    if (realFit && back) { const up = /angel|bat|fairy|balloon/.test(back); realWear(wear0, 'chest', 0, realFit[3] * 1.05, .22, up ? 0 : Math.PI / 2, up ? .8 : .7, 0, up ? .68 : .5, back === 'balloon' ? 0 : -R * .92 + .2); }
+    if (realFit && back) { const up = /angel|bat|fairy|balloon/.test(back), bz0 = -R * .92 + .18; if (back === 'cape' && DOG_CUTE[gDog]) realWear(wear0, 'chest', 0, realFit[3] + .07, .04, 1.32, .56, 0, .9, bz0); else realWear(wear0, 'chest', 0, realFit[3] * 1.05 + (DOG_CUTE[gDog] && !up ? .06 : 0), DOG_CUTE[gDog] && !up ? -.08 : .22, up ? 0 : Math.PI / 2, up ? .8 : .7, 0, up ? .68 : .5, back === 'balloon' ? 0 : -R * .92 + .2); }
     const wear1 = body.children.length;
     // 목 장식 (있으면 변신 목도리 대신 이걸 둔다)
     if (neck) {
@@ -6122,6 +6123,31 @@ const TEMPER = {
     acts: { walk: 3, room: 1, look: 2, curious: 1.6, think: 1.2, wave: 1, lie: 1, beg: .7, dance: .4, ball: .5, teach: 1.6 }, rest: [4, 7],
     teach: ['Apple! 사과는 애플이야.', 'Sun! 해님은 썬~', 'Good job! 참 잘했어!', 'Star! 별은 스타야.', 'Dog! 나는 도그지, 멍!', 'Happy! 기분 좋다는 말이야.'],
     pat: ['음~ 거기 좋아.', '고마워, 마음이 포근해졌어.', '머리털이 폭신하지?', 'Thank you! 고마워라는 뜻이야.', '네 손 참 따뜻하다.'], patDo: ['beg', 'wave', 'cheer', 'jump']
+  },
+  bunny: {   // 몽글이: 애교쟁이. 새 단어를 같이 배우자고 조르고 손을 자주 흔든다
+    acts: { walk: 2.4, room: .8, look: 1.6, curious: 1.2, wave: 2, lie: .8, beg: 1.8, dance: .8, ball: .6, cheer: 1, teach: 1 }, rest: [3, 6],
+    teach: ['Hug! 안아 줘는 허그~', 'Love! 사랑은 러브야.', 'Cake! 케이크 좋아!', 'White! 내 털은 화이트~', 'Friend! 우리는 프렌드야.'],
+    pat: ['히히, 더 쓰다듬어 줘~', '내 리본 예쁘지?', 'I love you! 사랑해!', '나 오늘도 귀엽지?', '옆에 꼭 붙어 있을래.'], patDo: ['wave', 'beg', 'dance', 'cheer']
+  },
+  dragon: {   // 꼬미: 호기심 많은 탐험가. 이 방 저 방 돌아다니고 공을 좋아한다
+    acts: { walk: 3, room: 3, look: 1.4, curious: 2.4, think: .8, wave: .6, lie: .4, beg: .6, dance: .6, ball: 2.2, jump: 1, teach: .7 }, rest: [2, 4.5],
+    teach: ['Go! 출발은 고!', 'Map! 지도는 맵이야.', 'Find! 찾아보자, 파인드!', 'Box! 상자 속에 뭐가 있을까?', 'Run! 달려는 런!'],
+    pat: ['헤헤, 간지러워!', '우리 어디 탐험 갈까?', "Let's go! 가 보자!", '방금 뭔가 반짝였어!', '킁킁, 보물 냄새가 나.'], patDo: ['jump', 'cheer', 'curious', 'celebrate']
+  },
+  fox: {   // 노을이: 노래와 춤을 좋아하는 무대 체질
+    acts: { walk: 2, room: .9, look: 1.4, curious: .8, wave: 1.2, lie: .6, beg: .6, dance: 3, ball: .6, cheer: 1.6, teach: 1.3 }, rest: [3, 5.5],
+    teach: ['Sing! 노래해는 싱~', 'Dance! 춤추자, 댄스!', 'La la la! 같이 불러!', 'Music! 음악은 뮤직이야.', 'Clap! 박수는 클랩, 짝짝!'],
+    pat: ['랄랄라~ 기분 최고!', '내 갈기 풍성하지?', 'One more time! 한 번 더!', '이 순간을 노래로 만들래.', '오늘 무대는 여기야!'], patDo: ['dance', 'cheer', 'wave', 'dance']
+  },
+  kitten: {   // 나비: 겁이 조금 있지만 용기를 내는 꼬마. 두리번거리고 깜짝 놀란다
+    acts: { walk: 2, room: .8, look: 3, curious: 2.2, think: 1.2, surprise: 1.2, wave: .8, lie: 1.4, beg: 1, dance: .3, ball: .5, teach: .9 }, rest: [3.5, 6.5],
+    teach: ['Ear! 큰 귀는 이어야.', 'Milk! 우유는 밀크~', 'Brave! 용감해는 브레이브!', 'Small! 나는 스몰, 작지?', 'Hello! 안녕은 헬로.'],
+    pat: ['앗, 깜짝이야! …헤헤.', '네 옆이면 안 무서워.', "I'm brave! 나는 용감해!", '귀 뒤쪽이 제일 좋아.', '천둥 치면 꼭 안아 줘.'], patDo: ['surprise', 'beg', 'wave', 'cheer']
+  },
+  puppy: {   // 멍실이: 먹는 것과 공을 좋아하는 명랑한 친구
+    acts: { walk: 3, room: 1.4, look: 1.4, curious: 1, wave: 1, lie: 1, beg: 2, dance: 1.4, ball: 2, jump: .6, teach: .7 }, rest: [2.5, 5],
+    teach: ['Ball! 공은 볼이야.', 'Rice! 밥은 라이스~', 'Yummy! 맛있다는 말!', 'Short! 내 다리는 쇼트!', 'Play! 놀자, 플레이!'],
+    pat: ['엉덩이 씰룩씰룩~', '간식 있어? 킁킁.', "Let's play! 놀자!", '다리는 짧아도 빨라!', '너 만나서 신난다!'], patDo: ['dance', 'jump', 'beg', 'cheer']
   }
 };
 function patPet() {
@@ -8011,7 +8037,7 @@ function openParent() {
     <p class="msub" style="margin:0">기록은 이 기기에만 있어요. 앱을 지우거나 폰을 바꾸기 전에 백업 코드를 만들어 메모장·메일 등에 보관해 주세요.</p>
     <div class="backup"><div class="row"><button class="candy" id="bkOut">💾 백업 코드 만들기</button><button class="candy" id="bkIn">📥 백업 코드로 되살리기</button></div></div>
     <h4>개인정보처리방침</h4>
-    <div class="pin-row"><button class="candy" id="privOpen">📄 개인정보처리방침 보기</button></div><p id="aiCredit" style="margin:6px 2px 0;font-size:12px;opacity:.75">강아지 3D 모델은 Sketchfab 원본을 고쳐 만들었어요(모두 CC BY 4.0): “corgi dog” leijiaoshou · “Animated Dog, Shiba Inu” quander · “Labrador Dog” kenchoo(원작 all of life) · “Jack Russell” FainoDS(잭러셀·보더콜리) · “Dog Dachshund - Tacskó” PAndras(닥스훈트·바셋) · “pomeranian” vicente betoret ferrero(포메라니안·사모예드) · “Shih Tzu” vicente betoret ferrero(시추·말티즈·요크셔테리어·쉽독) · “Shih Tzu Model” GerardoA400(말티푸·코커) · “Chihuahua” kenchoo(원작 Stephengury) · “Pug 3d model” iRahulRajput · “Perro Schnauzer scan model” Juan Fernando Leoro · 비숑(포근이)은 Meshy AI로 만듦, CC BY 4.0 (meshy.ai)</p>
+    <div class="pin-row"><button class="candy" id="privOpen">📄 개인정보처리방침 보기</button></div><p id="aiCredit" style="margin:6px 2px 0;font-size:12px;opacity:.75">강아지 3D 모델은 Sketchfab 원본을 고쳐 만들었어요(모두 CC BY 4.0): “corgi dog” leijiaoshou · “Animated Dog, Shiba Inu” quander · “Labrador Dog” kenchoo(원작 all of life) · “Jack Russell” FainoDS(잭러셀·보더콜리) · “Dog Dachshund - Tacskó” PAndras(닥스훈트·바셋) · “pomeranian” vicente betoret ferrero(포메라니안·사모예드) · “Shih Tzu” vicente betoret ferrero(시추·말티즈·요크셔테리어·쉽독) · “Shih Tzu Model” GerardoA400(말티푸·코커) · “Chihuahua” kenchoo(원작 Stephengury) · “Pug 3d model” iRahulRajput · “Perro Schnauzer scan model” Juan Fernando Leoro · 비숑·말티푸·포메라니안·말티즈·치와와·웰시코기는 Meshy AI로 만든 모델을 고침, CC BY 4.0 (meshy.ai)</p>
     <p class="fine" style="margin-top:14px;text-align:left">광고, 결제, 온라인 채팅은 없어요. 놀이 기록은 이 기기에만 저장돼요.<br>이 메뉴를 열 때 푸는 곱셈 문제는 아이가 실수로 설정을 바꾸지 않게 돕는 장치일 뿐, 보안 인증이 아니에요. 아이가 답을 알면 열 수 있어요. 확실한 시간 관리는 기기의 보호자 기능(안드로이드 패밀리 링크, 아이폰 스크린 타임)을 함께 사용해 주세요.</p>
   </div>`, body => body.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -9466,7 +9492,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
-  { v: '5.1', date: '12월 28일', items: ['🐶 포근이가 더 동글동글 귀여워졌어요! 눈을 깜빡이고, 웃고, 놀라고, 잘 때는 눈을 감아요', '💗 포근이만의 성격이 생겼어요. 혼자 놀 때 영어 단어를 알려 주고, 배고프면 두 발로 졸라요', '👓 하트 안경을 쓰면 포근이 안경이 분홍색으로 바뀌어요'] },
+  { v: '5.1', date: '12월 28일', items: ['🐶 포근이·몽글이·꼬미·노을이·나비·멍실이가 더 동글동글 귀여워졌어요! 눈을 깜빡이고, 웃고, 놀라고, 잘 때는 눈을 감아요', '💗 여섯 친구마다 성격이 달라요. 꼬미는 탐험, 노을이는 춤, 몽글이는 애교, 나비는 조심조심!', '🎀 첫 화면에서 몽글이와 나비도 바로 만날 수 있어요. 느긋이와 멍실이는 친구들 메뉴에 있어요'] },
   { v: '5.0', date: '12월 24일', items: ['🔨 내 코스 만들기! 블록을 놓아 나만의 점프 코스를 만들고, 끝까지 가면 코드로 친구에게 줘요', '📅 오늘의 코스: 날마다 새 점프 코스가 나와요. 친구와 같은 코스로 겨뤄 봐요', '🔤 영어 문: 단어를 듣고 맞는 그림으로 뛰어요', '🐶 강아지들이 진짜 개처럼 걷고 뛰어요. 새 음악 6곡도 들어 봐요'] },
   { v: '4.13', date: '12월 10일', items: ['🐶 첫 친구 다섯이 강아지가 됐어요! 포근이는 안경 쓴 비숑 선생님, 몽글이는 리본 단 말티즈, 꼬미는 민트 뿔 토이 푸들, 노을이는 털 공 포메라니안, 나비는 큰 귀 장모 치와와', '🐾 네 발로 걷고 뛰고, 꼬리를 흔들어요. 이름과 레벨, 옷은 그대로예요'] },
   { v: '4.12', date: '12월 7일', items: ['🧒 하나·소라·준·민이 그림책 속 아이처럼 새로 태어났어요! 이어진 몸, 얼굴에 그린 큰 눈과 표정, 한 덩어리 머리카락', '🦖 공룡 친구 4종! 아기 티라노 티노, 트리케라톱스 뿌뿌, 스테고사우루스 판판, 안킬로사우루스 단단 (친구들 메뉴에서 만나요)'] },

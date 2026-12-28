@@ -44,6 +44,7 @@
 - 받은 GLB는 `tools/ai3d/fit_dog.py`가 16,000 삼각형으로 줄이고 뼈대·동작 8개를 붙여 내보냅니다(`node tools/ai3d/import_all.js`).
 - 2026-12-23(v88)에 이 방식의 모델은 모두 아래 실사 모델로 바뀌었습니다. 지금 게임에는 Meshy 모델이 없습니다.
 - 2026-12-28(v95): 포근이(비숑)만 다시 Meshy 모델을 바탕으로 만들었습니다. 원본 `tools/ai3d/cute/bichon_src.glb`(위 12-17 모델, **CC BY 4.0**, 출처 표시 필요) → `tools/ai3d/cute_dog.py`가 다리 길이·털 무늬·뼈대·동작 11개·표정 판 7개를 새로 만듭니다. 시작 화면 사진은 `tools/ai3d/shoot_cute.js`로 찍습니다.
+- 2026-12-28(v96): 꼬미(푸들)·노을이(포메라니안)·멍실이(코기)도 같은 방법으로 만들었습니다. 원본은 `tools/ai3d/cute/{poodle,pomeranian,corgi}_src.glb`(12-17~12-23 Meshy 모델, **CC BY 4.0**)입니다. 몽글이(말티즈)는 푸들 원본, 나비(치와와)는 코기 원본의 모양과 색을 바꿔 만들었습니다. 실행: `python tools/ai3d/cute_dog.py <품종>`.
 
 ## 실제 개 비율 강아지 모델 (2026-12-23, v87·v88)
 
