@@ -797,3 +797,13 @@ test('사실적인 그래픽: 모든 펫이 실제 개 모델, 부드러운 빛,
   assert.ok(html.includes('.rest, #rdResult'), '놀이 결과창 버튼을 모험 카드가 덮지 않는다');
   assert.ok(html.includes('REAL && !st.lite'), '느리면 풀과 그림자를 줄인다');
 });
+
+test('내 코스 만들기: 자유 글 없이 공유, 내가 깨야 코드가 나오고, 보호자가 끄면 주고받기가 사라진다', () => {
+  const m = html.slice(html.indexOf('function openCourses()'), html.indexOf('/* ---------- 감정 표현 ---------- */'));
+  assert.ok(m.includes('S.parent.palsOff') && m.includes("off ? '' : c.best ?"), '보호자 설정과 완주 조건');
+  assert.ok(!/<input/.test(m), '이름을 직접 쓰는 칸이 없다'); assert.ok(!/fetch\(|XMLHttpRequest|WebSocket/.test(m), '서버로 보내지 않는다');
+  assert.ok(html.includes('delete c.best; } persist(); openMaker(i);'), '코스를 고치면 다시 깨야 한다');
+  const pk = html.slice(html.indexOf('const PLAY_TOP = {'), html.indexOf('function openPlayMenu()')), picks = new Function(pk + ';return playPicks;')();
+  for (let i = 0; i < 30; i++) { const a = picks(['tag', 'saga'], i % 2, new Date(2027, 0, 1 + i)); assert.equal(a.length, 3); assert.equal(new Set(a.map(x => x[0])).size, 3); assert.equal(a[0][0], 'tag'); assert.ok(a.some(x => ['english', 'enggames', 'saga'].includes(x[0]))); }
+  assert.equal(picks(['constructor'], true).length, 3);
+});

@@ -966,3 +966,37 @@ test('강아지 교체 안전망: 모르는 종 아이디는 기기 저장에서
   assert.equal(r.data.pets.length, 1, '모르는 종(maltese)의 펫은 빠진다');
   assert.ok(strict(save({ pets: [pet({ sp: 'maltese' })] })).err, '백업 복원은 거부');
 });
+
+// ---------- 만든 점프 코스: 코드·저장·오늘의 코스 ----------
+function courseLab() {
+  const box = {}; vm.createContext(box);
+  vm.runInContext(`${html.split('\n').find(l => l.startsWith('const hashStr = '))}\n${html.slice(html.indexOf('const CB_TYPES = ['), html.indexOf('function courseBox()'))}
+    this.lab = { cbBuild, cbRead, cbCode, cbRandom, cbLen, dayCourse, CB_WORDS, CB_LEN };`, box);
+  return box.lab;
+}
+test('코스 코드: 만든 코스가 그대로 돌아오고, 바뀐 코드·긴 코스·이상한 글자는 거부한다', () => {
+  const L = courseLab(), c = { r: '010202320', n: [1, 7] };
+  assert.deepEqual(plain(L.cbRead(L.cbCode(c)).c), c);
+  assert.ok(L.cbRead(L.cbCode(c).replace('202', '212')).err, '블록을 바꾸면 거부');
+  assert.ok(L.cbRead(L.cbCode({ r: '610'.repeat(16), n: [0, 0] })).err, '너무 긴 코스');
+  for (const t of ['', null, 'MALANGF1.abc', 'MALANGC1.<img src=x>-00.a', L.cbCode({ r: '010', n: [0, 0] }), L.cbCode({ r: '010202320', n: [9, 0] })]) assert.ok(L.cbRead(t).err, String(t));
+});
+test('오늘의 코스: 1년 내내 같은 날은 같은 코스, 뛸 수 있는 간격, 영어 문과 체크포인트가 있다', () => {
+  const L = courseLab(), seen = new Set();
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(2027, 0, 1 + i), g = L.dayCourse(d); assert.deepEqual(plain(g), plain(L.dayCourse(new Date(2027, 0, 1 + i, 20))));
+    seen.add(g.r); assert.ok(!L.cbRead(L.cbCode(g)).err, g.r); assert.ok(/^(?:...)*8/.test(g.r) && /^(?:...)*9/.test(g.r), g.r);
+    const C = L.cbBuild(g.r, 'x', () => 0), P = C.plats.filter(p => !p.jelly && p.quiz !== 0);
+    for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k], gap = (a.z - a.d / 2) - (b.z + b.d / 2); assert.ok(gap >= 1.6 && gap <= 2.31, `${g.r} ${k} ${gap}`); assert.ok(b.y - a.y <= (a.pad ? 3 : .5) + 1e-9, `${g.r} 높이 ${k}`); }
+  }
+  assert.ok(seen.size > 350);
+  for (const w of L.CB_WORDS) assert.ok(w.length === 3 && w[1] !== w[2], w[0]);
+});
+test('만든 코스 저장: 정상은 남고, 이상한 코스·글자는 백업에서 거부하고 기기 저장은 고쳐 읽는다', () => {
+  const courses = { mine: [{ r: '010202', n: [0, 1], best: 12.3 }], got: [], day: { k: '2026-12-28', best: 20 }, days: 3 };
+  const ok = saveGuard(save({ courses, recent: ['tag'] }), cat, { now: 5000 }); assert.equal(ok.err, undefined); assert.deepEqual(plain(ok.data.courses), courses); assert.deepEqual(plain(ok.data.recent), ['tag']);
+  for (const bad of [{ mine: [{ r: '0x', n: [0, 1] }] }, { mine: [{ r: '010', n: [0, 99] }] }, { got: 'x' }, { memo: '글자' }, { day: { k: '<b>', best: 1 } }]) {
+    assert.ok(saveGuard(save({ courses: bad }), cat, { now: 5000 }).err, JSON.stringify(bad));
+    const f = saveGuard(save({ courses: bad }), cat, { repair: true, now: 5000 }); assert.equal(f.err, undefined); assert.deepEqual(plain(f.data.courses.mine), []); assert.equal(f.data.courses.memo, undefined);
+  }
+});
