@@ -808,9 +808,11 @@ test('내 코스 만들기: 자유 글 없이 공유, 내가 깨야 코드가 �
   assert.equal(picks(['constructor'], true).length, 3);
 });
 
-test('귀여운 여섯 마리: 표정 판 7개가 실제로 있고, 기분·깜빡임에 이어지며, 누르기 판정이 되고, 성격이 있다', () => {
-  const cute = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua', puppy: 'corgi' };
-  for (const breed of Object.values(cute)) {
+test('귀여운 강아지 23마리: 표정 판 7개가 실제로 있고, 기분·깜빡임에 이어지며, 누르기 판정이 되고, 성격이 있다', () => {
+  const cute = { bear: 'bichon', bunny: 'maltese', dragon: 'poodle', fox: 'pomeranian', kitten: 'chihuahua', puppy: 'corgi', turtle: 'golden', hamster: 'shiba', penguin: 'collie', squirrel: 'yorkie', sheep: 'samoyed', otter: 'dachshund', trex: 'pugRex', tri: 'frenchTri', stego: 'beagleStego', anky: 'schnauzerAnky' };
+  const kit = html.match(/const DOG_CUTE = \{([^\n]*)\};/)[1];
+  for (const breed of [...Object.values(cute), 'jackrussell', 'shihtzu', 'cocker', 'basset', 'sheepdog', 'pug', 'schnauzer']) {
+  assert.ok(kit.includes(breed + ': { hat:'), breed + ' 모자 크기');
   const j = readGlb('dogs/' + breed + '.glb').json, names = j.nodes.map(n => n.name), parts = ['MB_eyeSleep', 'MB_eyeHappy', 'MB_eyeSad', 'MB_eyeWide', 'MB_mouthOpen', 'MB_mouthO', 'MB_mouthSad'];
   for (const n of parts) { const o = j.nodes.find(q => q.name === n); assert.ok(o && o.mesh !== undefined && o.skin !== undefined, n); assert.ok(j.accessors[j.meshes[o.mesh].primitives[0].indices].count > 60, n + ' 면이 너무 적다'); }
   for (const a of ['dance', 'beg', 'lie']) assert.ok(j.animations.some(x => x.name === a), '동작 ' + a);
@@ -824,7 +826,9 @@ test('귀여운 여섯 마리: 표정 판 7개가 실제로 있고, 기분·깜�
   const t = Function(html.slice(html.indexOf('const TEMPER = {'), html.indexOf('function patPet() {')) + 'return TEMPER')();
   for (const sp in cute) assert.ok(Object.keys(t[sp].acts).length >= 8 && t[sp].pat.length >= 4 && t[sp].teach.length >= 4 && t[sp].patDo.length >= 3, sp + ' 성격');
   const top = sp => Object.entries(t[sp].acts).filter(([k]) => k !== 'walk').sort((a, b) => b[1] - a[1])[0][0];
-  assert.ok(new Set(Object.keys(cute).map(top)).size >= 4, '펫마다 좋아하는 행동이 다르다');
+  for (const b of ['pugRex', 'frenchTri', 'beagleStego', 'schnauzerAnky']) { const g = readGlb('dogs/' + b + '.glb'), n = g.json.nodes.map(x => x.name); assert.ok(g.size < 1.4e6, b + ' 크기 ' + g.size); assert.ok(n.includes('MB_suit') && n.includes('MB_deco'), b + ' 옷 장식'); assert.equal((g.json.materials.find(m => m.name === 'ai_suit') || { extras: { base: [] } }).extras.base.length, 3, b + ' 옷만 염색'); }
+  assert.ok(html.includes('m.color.setRGB(c.r / suitB[0]'), '공룡 옷 염색은 옷 색만 바꾼다');
+  assert.ok(new Set(Object.keys(cute).map(top)).size >= 6, '펫마다 좋아하는 행동이 다르다');
   assert.equal(new Set(Object.keys(cute).flatMap(sp => t[sp].pat)).size, Object.keys(cute).reduce((n, sp) => n + t[sp].pat.length, 0), '말이 서로 겹치지 않는다');
   assert.ok(html.includes("k === 'beg' && p.hunger < 45 ? 5") && html.includes('cool[act] = now +'), '배고픔에 따라 바뀌고 같은 행동을 되풀이하지 않는다');
 });
