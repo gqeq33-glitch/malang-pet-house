@@ -828,3 +828,12 @@ test('귀여운 여섯 마리: 표정 판 7개가 실제로 있고, 기분·깜�
   assert.equal(new Set(Object.keys(cute).flatMap(sp => t[sp].pat)).size, Object.keys(cute).reduce((n, sp) => n + t[sp].pat.length, 0), '말이 서로 겹치지 않는다');
   assert.ok(html.includes("k === 'beg' && p.hunger < 45 ? 5") && html.includes('cool[act] = now +'), '배고픔에 따라 바뀌고 같은 행동을 되풀이하지 않는다');
 });
+
+test('마을 속도: 화면 밖 친구는 쉬고, 색만 다른 재질은 합쳐 그리고, 매 장면 화면 크기를 다시 읽지 않는다', () => {
+  assert.ok(html.includes("if (!seen(p, VX + n.x, n.z)) { n.tag.hidden = true; continue; }") && html.includes('if (!seen(p, VX + q.x, q.z))'), '화면 밖 친구');
+  assert.match(html, /const mix = plain \? null : mixMat\(m\.material\)/); assert.match(html, /joinDecor\(o\)/);
+  for (const n of ['houseG', 'villageG', 'obbyG', 'landG']) assert.ok(html.includes(n + ' = still(new T.Group())'), n);
+  for (const fn of ['placeBubble', 'placeTag', 'screen', 'animateVillage']) { const i = html.indexOf('  function ' + fn + '('), body = html.slice(i, html.indexOf('\n  }\n', i)); assert.ok(i > 0 && !/clientWidth|offsetWidth|clientHeight|offsetHeight/.test(body), fn); }
+  assert.ok(!/glassMat = [^;]*mix/.test(html), '밤에 색이 바뀌는 창문은 합치지 않는다');
+  assert.ok(html.includes('if (st.lite) renderer.shadowMap.needsUpdate = (st.shF = !st.shF);'), '느린 기기는 그림자를 두 장면에 한 번');
+});

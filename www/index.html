@@ -2011,7 +2011,17 @@ const World = (() => {
   let SPH, BOX, CYL, CONE, STAR, HALF;
 
   // 움직이지 않는 물체는 bakeOn 상태에서 만들고, 끝나면 bake()로 재질별 한 덩어리로 합친다 (그리기 횟수를 줄여 휴대폰에서도 부드럽게)
+  // 안 보이는 묶음(다른 구역, 화면 밖 친구)은 위치 계산을 건너뛴다
+  const quiet = g => { const up = g.updateMatrixWorld; g.updateMatrixWorld = function (force) { if (this.visible || force) up.call(this, force); }; return g; };
+  const still = g => { g.matrixAutoUpdate = false; return quiet(g); };   // 움직이지 않는 구역 전체
   let bakeOn = false, vcMat = null, SPS = null, SPM = null, CYS = null;
+  // 색이나 무늬 간격만 다른 재질은 하나로 묶는다: 색은 꼭짓점에, 무늬 간격은 무늬 좌표에 담는다 (나중에 색이 바뀌는 재질에는 mix 표시를 하지 않는다)
+  const MIX = {};
+  function mixMat(m) {
+    const u = m.userData.mix; if (!u || m.transparent) return null;
+    return MIX[u] || (MIX[u] = u === 'basic' ? new T.MeshBasicMaterial({ vertexColors: true }) : u === 'leaf' ? new T.MeshToonMaterial({ gradientMap: grad, map: leafMap, alphaTest: .45, side: T.DoubleSide, vertexColors: true })
+      : new T.MeshToonMaterial({ gradientMap: grad, map: texOf(u, 1, 1), vertexColors: true }));
+  }
   function bake(root, cell = 0) {
     root.updateMatrixWorld(true);
     const bins = new Map(), gone = [], inv = new Map(), V = new T.Vector3();
@@ -2022,28 +2032,28 @@ const World = (() => {
       if (!inv.has(box)) inv.set(box, new T.Matrix4().copy(box.matrixWorld).invert());
       V.setFromMatrixPosition(m.matrixWorld);
       const plain = cache[m.material.userData.c] === m.material;   // 단색 재질은 색을 꼭짓점에 담아 재질 하나로 묶는다
-      const k = [box.uuid, plain ? 'plain' : m.material.uuid, m.castShadow, m.receiveShadow, cell && box === root ? Math.floor(V.x / cell) + ',' + Math.floor(V.z / cell) : ''].join('|');
-      if (!bins.has(k)) bins.set(k, { box, plain, mat: plain ? vcMat || (vcMat = new T.MeshToonMaterial({ gradientMap: grad, vertexColors: true })) : m.material, cast: m.castShadow, recv: m.receiveShadow, list: [] });
-      bins.get(k).list.push([m.geometry, new T.Matrix4().multiplyMatrices(inv.get(box), m.matrixWorld), m.material.color]); gone.push(m);
+      const mix = plain ? null : mixMat(m.material), k = [box.uuid, plain ? 'plain' : (mix || m.material).uuid, m.castShadow, m.receiveShadow, cell && box === root ? Math.floor(V.x / cell) + ',' + Math.floor(V.z / cell) : ''].join('|');
+      if (!bins.has(k)) bins.set(k, { box, plain: plain || !!mix, mat: mix ? mix : plain ? vcMat || (vcMat = new T.MeshToonMaterial({ gradientMap: grad, vertexColors: true })) : m.material, cast: m.castShadow, recv: m.receiveShadow, list: [] });
+      bins.get(k).list.push([m.geometry, new T.Matrix4().multiplyMatrices(inv.get(box), m.matrixWorld), m.material.color, mix && m.material.userData.rep || [1, 1]]); gone.push(m);
     });
     for (const m of gone) if (m.parent) m.parent.remove(m);
     for (const b of bins.values()) {
       let nv = 0, ni = 0; for (const [g] of b.list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
       const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), C = b.plain ? new Float32Array(nv * 3) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), nm = new T.Matrix3(); let vo = 0, io = 0;
-      for (const [g, mx, col] of b.list) {
+      for (const [g, mx, col, rep] of b.list) {
         const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, c = p.count, ic = g.index ? g.index.count : c, flip = mx.determinant() < 0; nm.getNormalMatrix(mx);
         for (let i = 0; i < c; i++) {
           const a = (vo + i) * 3;
           V.fromBufferAttribute(p, i).applyMatrix4(mx); P[a] = V.x; P[a + 1] = V.y; P[a + 2] = V.z;
           V.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); N[a] = V.x; N[a + 1] = V.y; N[a + 2] = V.z;
           if (C) { C[a] = col.r; C[a + 1] = col.g; C[a + 2] = col.b; }
-          if (u) { U[(vo + i) * 2] = u.getX(i); U[(vo + i) * 2 + 1] = u.getY(i); }
+          if (u) { U[(vo + i) * 2] = u.getX(i) * rep[0]; U[(vo + i) * 2 + 1] = u.getY(i) * rep[1]; }
         }
         for (let i = 0; i < ic; i++) { const j = flip ? i - i % 3 + 2 - i % 3 : i; I[io + i] = vo + (g.index ? g.index.getX(j) : j); }
         vo += c; io += ic;
       }
       const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 3)); G.setAttribute('uv', new T.BufferAttribute(U, 2)); G.setIndex(new T.BufferAttribute(I, 1)); if (C) G.setAttribute('color', new T.BufferAttribute(C, 3));
-      const m = new T.Mesh(G, b.mat); m.castShadow = b.cast; m.receiveShadow = b.recv; m.userData.bk = true; b.box.add(m);
+      const m = new T.Mesh(G, b.mat); m.castShadow = b.cast; m.receiveShadow = b.recv; m.userData.bk = true; m.matrixAutoUpdate = false; b.box.add(m);   // 제자리에 고정된 덩어리라 위치를 매번 계산하지 않는다
     }
   }
   // ---------- 사실적인 그래픽 ('새 그래픽'이 켜져 있을 때) ----------
@@ -2089,7 +2099,7 @@ const World = (() => {
     });
     for (const [o, m, s] of add) { const lf = new T.Mesh(LEAFG, leafMat('#7FA65A')); lf.position.copy(m); lf.scale.copy(s).multiplyScalar(1.02); lf.receiveShadow = true; o.add(lf); }
   }
-  const leafMat = c => TMAT['leaf' + c] || (TMAT['leaf' + c] = new T.MeshToonMaterial({ color: c, gradientMap: grad, map: leafMap, alphaTest: .45, side: T.DoubleSide }));
+  const leafMat = c => TMAT['leaf' + c] || (TMAT['leaf' + c] = new T.MeshToonMaterial({ color: c, gradientMap: grad, map: leafMap, alphaTest: .45, side: T.DoubleSide, userData: { mix: 'leaf' } }));
   function grassTufts(cv, W, H, X0, Z0) {   // 길·광장·모래가 아닌 잔디에만 풀포기를 심는다
     if (!REAL || LOW_GFX) return;
     const tex = canvasTex(128, (c, n) => { for (let i = 0; i < 26; i++) { const x = n * (.08 + .84 * ((i * 37) % 26) / 26), h = n * (.45 + ((i * 53) % 50) / 100), l = ((i * 29) % 40) - 20, k = 150 + (i * 31) % 100; c.fillStyle = `rgb(${k * .86 | 0},${k},${k * .6 | 0})`; c.beginPath(); c.moveTo(x - 3.4, n); c.quadraticCurveTo(x + l * .3, n - h * .6, x + l, n - h); c.quadraticCurveTo(x + l * .3 + 3, n - h * .5, x + 3.4, n); c.fill(); } });
@@ -2120,7 +2130,7 @@ const World = (() => {
     (parent || curParent || scene).add(m);
     return m;
   }
-  const basic = c => new T.MeshBasicMaterial({ color: c });
+  const basic = c => new T.MeshBasicMaterial({ color: c, userData: { mix: 'basic' } });
   function tag(obj, use) { obj.userData.use = use; curPick.push(obj); return obj; }
   function group(x, y, z, parent) { const g = new T.Group(); g.position.set(x, y, z); (parent || curParent || scene).add(g); return g; }
   function canvasTex(size, draw, repeat = 1) {
@@ -2144,7 +2154,7 @@ const World = (() => {
     TEXS[name].push(t); return TEXS[k] = t;
   }
   const q4 = v => Math.max(.25, Math.round(v * 4) / 4);
-  const texToon = (name, color, rx = 1, ry = 1) => { if (REAL && name === 'grass') color = '#A4CF84'; const k = name + color + q4(rx) + 'x' + q4(ry); return TMAT[k] || (TMAT[k] = new T.MeshToonMaterial({ color, gradientMap: grad, map: texOf(name, q4(rx), q4(ry)) })); };
+  const texToon = (name, color, rx = 1, ry = 1) => { if (REAL && name === 'grass') color = '#A4CF84'; const k = name + color + q4(rx) + 'x' + q4(ry); return TMAT[k] || (TMAT[k] = new T.MeshToonMaterial({ color, gradientMap: grad, map: texOf(name, q4(rx), q4(ry)), userData: { mix: name, rep: [q4(rx), q4(ry)] } })); };
   // 모서리가 둥근 상자: 상자를 잘게 나눠 꼭짓점을 안쪽 상자에서 r만큼 부풀린다 (가구·놀이기구용, 크기별로 한 번만 만든다)
   const RBG = {};
   function rgeo(w, h, d, r) {
@@ -2174,7 +2184,7 @@ const World = (() => {
 
   /* ---------- 집 짓기 ---------- */
   function buildHouse() {
-    houseG = new T.Group(); scene.add(houseG); curParent = houseG; curPick = pickH; bakeOn = true;
+    houseG = still(new T.Group()); scene.add(houseG); curParent = houseG; curPick = pickH; bakeOn = true;
     // 마당과 나무
     mesh(BOX, '', 0, -.32, 0, 90, .4, 90, null, { receive: true, cast: false, mat: texToon('grass', '#A8E39A', 24, 24) });
     for (const [x, z, s] of [[-12, 11, 1.1], [12, 10, 1], [-13, -5, 1.3], [13, -9, 1.2], [3, 13, .9], [-5, 14, 1], [11, 2, .8], [-12, 3, .8]]) {
@@ -3078,6 +3088,30 @@ const World = (() => {
       kind === 'water' ? nm(normalTile('ripple'), 2, .45) : {}));   // 물·수정: 햇빛을 부드럽게 반사
     return (PZ_MATS[key] = mat);
   }
+  // 광장 장식은 움직이지 않으므로 재질 성질이 같은 조각을 합친다. 스스로 내는 은은한 빛도 조각마다 자기 색을 따른다
+  function joinDecor(box) {
+    const bins = {};
+    for (const o of [...box.children]) {
+      const m = o.material; if (!o.isMesh || o.children.some(c => !c.isMesh) || m.transparent || m.map || !m.emissive || !m.emissive.equals(m.color)) continue;
+      const n = m.normalMap, k = [m.type, m.roughness, m.metalness, m.clearcoat, m.emissiveIntensity, m.side, n ? n.image && (n.image.src || (n.image.uid = n.image.uid || T.MathUtils.generateUUID())) : '', n ? n.repeat.x + ',' + m.normalScale.x : '', !!o.geometry.attributes.uv].join('|');
+      (bins[k] = bins[k] || []).push(o);
+    }
+    for (const list of Object.values(bins)) {
+      if (list.length < 2) continue;
+      const P = [], N = [], U = [], C = [], I = [], V = new T.Vector3(), nm = new T.Matrix3(), uvs = !!list[0].geometry.attributes.uv; let vo = 0;
+      for (const o of list) {
+        o.updateMatrix(); nm.getNormalMatrix(o.matrix); const { position: p, normal: n, uv: u } = o.geometry.attributes, c = o.material.color, ix = o.geometry.index, flip = o.matrix.determinant() < 0;
+        for (let i = 0; i < p.count; i++) { V.fromBufferAttribute(p, i).applyMatrix4(o.matrix); P.push(V.x, V.y, V.z); V.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); N.push(V.x, V.y, V.z); C.push(c.r, c.g, c.b); if (uvs) U.push(u.getX(i), u.getY(i)); }
+        const cnt = ix ? ix.count : p.count; for (let i = 0; i < cnt; i++) { const j = flip ? i - i % 3 + 2 - i % 3 : i; I.push(vo + (ix ? ix.getX(j) : j)); }
+        vo += p.count;
+      }
+      const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); G.setAttribute('color', new T.Float32BufferAttribute(C, 3)); if (uvs) G.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); G.setIndex(I);
+      const mat = list[0].material.clone(); mat.color.set('#FFFFFF'); mat.emissive.set('#FFFFFF'); mat.vertexColors = true;
+      mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= vColor;\n#endif'); };
+      const me = new T.Mesh(G, mat); me.castShadow = list[0].castShadow; me.receiveShadow = true; box.add(me);
+      for (const o of list) { for (const c of [...o.children]) { c.applyMatrix4(o.matrix); box.add(c); } box.remove(o); }
+    }
+  }
   function usePlaza() {
     if (!glbPlaza || !villageG || S.gfxOld) return;
     oldFountain.forEach(m => { m.visible = false; });
@@ -3088,6 +3122,7 @@ const World = (() => {
     if (REAL && !LOW_GFX) plazaLeaves(g);
     villageG.add(g); dropY = 2.12;
     advSetup(root);
+    for (const n of ['PZ_fountain', 'PZ_decor']) { const o = root.getObjectByName(n); if (o) joinDecor(o); }
   }
   // 강아지 모델은 시작 화면 5마리만 바로 받고, 나머지 품종(펫·마을 친구)은 처음 보일 때 받는다(첫 로딩을 가볍게). 마을 친구는 다음에 마을에 올 때 새 모델로 보인다
   const dogLoading = {}, dogFail = {};
@@ -4085,7 +4120,7 @@ const World = (() => {
   }
 
   function buildVillage() {
-    villageG = new T.Group(); villageG.visible = false; scene.add(villageG);
+    villageG = still(new T.Group()); villageG.visible = false; scene.add(villageG);
     curParent = villageG; curPick = pickV;
     // 바닥: 잔디 위에 광장과 길을 그린 그림 한 장
     // 잔디(질감) 위에 길·광장·모래를 그린 투명 그림을 한 장 더 깐다. 길은 돌을 깐 무늬
@@ -4308,15 +4343,23 @@ const World = (() => {
   // 마주 볼 때 얼굴이 겹치지 않는 거리
   const meetGap = n => Math.max(1.7, noseLen(n.parts) + (pet ? noseLen(pet) : .8) + .2);
 
+  // 화면에 보이거나 그림자가 걸칠 만큼 가까운 친구만 움직이고 그린다
+  let seeF = null, seeS = null, seeM = null;
+  function seeSet() { if (!seeF) { seeF = new T.Frustum(); seeS = new T.Sphere(new T.Vector3(), 3.2); seeM = new T.Matrix4(); } seeF.setFromProjectionMatrix(seeM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
+  function seen(p, x, z) {
+    seeS.center.set(x, 1.2, z); const on = seeF.intersectsSphere(seeS);
+    if (!on && !p.quiet) { p.quiet = true; quiet(p.root); }
+    if (!on && p.gait) p.gait.px = null;   // 다시 보일 때 걸음을 새로 시작한다
+    p.root.visible = on; return on;
+  }
   function animateVillage(dt) {
-    const t = st.t;
+    const t = st.t; seeSet();
     movePals(dt); advTick(dt);
     if (vegStand) vegStand.visible = !race;   // 달리기 길 위에 있어서 시합하는 동안은 치운다
     for (const n of Object.values(npcs)) {
       const p = n.parts, dx = st.x - (VX + n.x), dz = st.z - n.z, away = Math.hypot(dx, dz), gap = meetGap(n), near = away < Math.max(3.2, gap + .4);
       n.t += dt;
       if (n.hidden) { p.root.visible = false; n.tag.hidden = true; continue; }
-      p.root.visible = true;
       if (n.fleeing) {
         // 술래잡기: 가까이 오면 반대쪽으로 달아나고(조금씩 방향을 틀며), 벽에 막히면 옆으로 비켜 달린다
         const d = Math.hypot(dx, dz);
@@ -4368,6 +4411,7 @@ const World = (() => {
       p.root.rotation.set(0, n.face, n.walk && !p.gait ? Math.sin(cyc) * .06 : 0);
       p.body.scale.set(1 + s, 1 - s, 1 + s); p.body.rotation.x = p.gait ? 0 : LOOK_UP;
       if (n.jumpT > 0) { n.jumpT -= dt; p.root.position.y += Math.sin((1 - n.jumpT / .6) * Math.PI) * .8; }
+      if (!seen(p, VX + n.x, n.z)) { n.tag.hidden = true; continue; }
       poseLimbs(p, dt, { walk: n.walk, run: !!(n.fleeing || n.racing), cyc, t: n.t, air: n.jumpT > 0, act: n.talking ? 'talk' : null });
       if (p.footL) { p.footL.position.y = p.footBase + (n.walk ? Math.max(0, Math.sin(cyc)) * .1 : 0); p.footR.position.y = p.footBase + (n.walk ? Math.max(0, -Math.sin(cyc)) * .1 : 0); }
       if (p.earL) { const sw = Math.sin(n.t * 2.5) * .06; p.earL.rotation.z = p.earBase + sw; p.earR.rotation.z = -p.earBase - sw; }
@@ -4377,10 +4421,7 @@ const World = (() => {
       n.blink -= dt; if (n.blink < 0) n.blink = rand(2.5, 5);
       if (p.eyesOpen) p.setFace(n.blink < .12 ? 'sleep' : (n.mood || (n.talking ? 'happy' : 'normal')));
       // 이름표
-      const v = new T.Vector3(VX + n.x, 2.6, n.z).project(camera);
-      const on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
-      n.tag.hidden = !on;
-      if (on) { n.tag.style.left = (v.x + 1) / 2 * room.clientWidth + 'px'; n.tag.style.top = (1 - v.y) / 2 * room.clientHeight + 'px'; n.tag.querySelector('i').textContent = friendAlert(n.id) ? ' ❗' : ''; }
+      if (placeTag(n.tag, VX + n.x, 2.6, n.z) && (n.alertT = (n.alertT || 0) - dt) <= 0) { n.alertT = .4; const al = friendAlert(n.id) ? ' ❗' : ''; if (n.alertS !== al) { n.alertS = al; n.tag.querySelector('i').textContent = al; } }
     }
     for (const d of drops) { const k = (t * .7 + d.ph) % 1; d.m.position.set(VX + Math.cos(d.a) * k * 1.4, dropY + Math.sin(k * Math.PI) * .9 - k * .9, -1.5 + Math.sin(d.a) * k * 1.4); }
     for (const s of swings) s.piv.rotation.x = Math.sin(t * 2 + s.ph) * .35;
@@ -4613,7 +4654,7 @@ const World = (() => {
   let COIL = null, obbyG = null, ob = null, flags = [], trophy = null;
   let ROOF5 = null;
   function buildObby() {
-    obbyG = new T.Group(); obbyG.visible = false; scene.add(obbyG);
+    obbyG = still(new T.Group()); obbyG.visible = false; scene.add(obbyG);
     curParent = obbyG; curPick = [];
     bakeOn = true;
     for (let i = 0; i < 30; i++) {
@@ -4831,8 +4872,9 @@ const World = (() => {
   // 이름표를 3D 위치에 맞춰 화면에 띄운다
   function placeTag(tagEl, x, y, z) {
     const v = new T.Vector3(x, y, z).project(camera), on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
-    tagEl.hidden = !on;
-    if (on) { tagEl.style.left = (v.x + 1) / 2 * room.clientWidth + 'px'; tagEl.style.top = (1 - v.y) / 2 * room.clientHeight + 'px'; }
+    if (tagEl.hidden === on) tagEl.hidden = !on;
+    if (on) moveEl(tagEl, (v.x + 1) / 2 * roomW, (1 - v.y) / 2 * roomH);
+    return on;
   }
   const newTag = (text, cls) => { const el = document.createElement('span'); el.className = 'ntag ' + cls; el.textContent = text; el.hidden = true; $('#tags').appendChild(el); return el; };
   // 한 화면 둘이 하기: 2P 캐릭터. 1P는 원래 펫(st), 2P는 duo. 화면 밖으로 멀어지지 않게 거리를 제한한다
@@ -4893,6 +4935,7 @@ const World = (() => {
       const cyc = q.t * 8, p = q.parts, sq = p.gait ? 0 : q.walk ? Math.cos(cyc * 2) * .04 : Math.sin(q.t * 2.2) * .02;
       p.root.position.set(VX + q.x, q.walk && !p.gait ? Math.abs(Math.sin(cyc)) * .12 : 0, q.z);
       p.root.rotation.set(0, q.face, q.walk && !p.gait ? Math.sin(cyc) * .06 : 0); p.body.rotation.x = p.gait ? 0 : LOOK_UP; p.body.scale.set(1 + sq, 1 - sq, 1 + sq);
+      if (!seen(p, VX + q.x, q.z)) { q.tag.hidden = true; continue; }
       poseLimbs(p, dt, { walk: q.walk, cyc, t: q.t });
       placeTag(q.tag, VX + q.x, 2.6, q.z);
     }
@@ -5033,7 +5076,7 @@ const World = (() => {
   }
   function landDispose(o) { o.traverse(m => { if (m.userData && m.userData.bk) m.geometry.dispose(); if (m.userData && m.userData.dispose) { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); }
   function landRebuild(L) {
-    if (!landG) { landG = new T.Group(); landG.visible = st.area === 'land'; scene.add(landG); ROOF4 = new T.ConeGeometry(1, 1, 4); }
+    if (!landG) { landG = still(new T.Group()); landG.visible = st.area === 'land'; scene.add(landG); ROOF4 = new T.ConeGeometry(1, 1, 4); }
     for (const k of Object.keys(landChunkG)) { landDispose(landChunkG[k]); landG.remove(landChunkG[k]); }
     landChunkG = {}; pickL.length = 0; landResidents = [];
     if (landWater) { landG.remove(landWater); landWater.geometry.dispose(); landWater = null; }
@@ -5371,9 +5414,14 @@ const World = (() => {
     st.t += dt;
     if (race) stepRace(dt);
     steerFingers();
-    // 3초 평균이 25프레임 아래면 해상도를 한 단계 낮춘다
+    // 3초 평균이 28프레임 아래면 해상도를 한 단계 낮추고, 두 번 이어지면 가벼운 화면(풀 숨김·작은 그림자·그림자는 두 장면에 한 번)으로 바꾼다
     st.fpsT = (st.fpsT || 0) + dt; st.fpsN = (st.fpsN || 0) + 1;
-    if (st.fpsT > 3) { const pr = renderer.getPixelRatio(); if (st.fpsN / st.fpsT < 25 && pr > 1) renderer.setPixelRatio(Math.max(1, pr - .25)); else if (st.fpsN / st.fpsT < 22 && REAL && !st.lite) { st.lite = true; if (tuftM) tuftM.visible = false; sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } st.fpsT = 0; st.fpsN = 0; }
+    if (st.fpsT > 3) {
+      const slow = st.fpsN / st.fpsT < 28, pr = renderer.getPixelRatio(); st.slowN = slow ? (st.slowN || 0) + 1 : 0;
+      if (slow && pr > 1) renderer.setPixelRatio(Math.max(1, pr - .25));
+      if (st.slowN > 1 && REAL && !st.lite) { st.lite = true; if (tuftM) tuftM.visible = false; if (!LOW_GFX) sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } renderer.shadowMap.autoUpdate = false; }
+      st.fpsT = 0; st.fpsN = 0;
+    }
     if (st.area === 'obby' && ob) { for (let left = dt; left > 1e-4; left -= .02) obbyStep(Math.min(.02, left)); }
     else for (let left = dt; left > 1e-4; left -= .05) think(Math.min(.05, left), p);
     animate(Math.min(dt, .1), p);
@@ -5450,25 +5498,29 @@ const World = (() => {
     const camH = inOb ? .72 : .56, camB = inOb ? .98 : 1.06;
     camera.position.set(st.camX, st.camY + dist * camH, st.camZ + dist * camB);
     camera.lookAt(st.camX, st.camY + (inOb ? .8 : 1), st.camZ - .6);
+    if (st.lite) renderer.shadowMap.needsUpdate = (st.shF = !st.shF);
     renderer.render(scene, camera);
     placeBubble();
   }
 
+  // 화면 크기를 기억해 두고, 자리가 바뀐 글상자만 옮긴다 (매 장면 화면 배치를 다시 계산하지 않게)
+  let roomW = 0, roomH = 0, bubW = 0, bubH = 0;
+  function moveEl(el, x, y) { const l = x.toFixed(1) + 'px', t = y.toFixed(1) + 'px'; if (el._l !== l) el.style.left = el._l = l; if (el._t !== t) el.style.top = el._t = t; }
   function placeBubble() {
     if (!pet) return;
-    const s = screen(pet.isEgg ? 1.5 : (pet.top || 1.75) + (pet.rainbow ? .3 : 0)), w = room.clientWidth, bw = bubble.offsetWidth;
-    bubble.style.left = clamp(s.x, bw / 2 + 6, w - bw / 2 - 6) + 'px';
-    bubble.style.top = clamp(s.y - bubble.offsetHeight - 14, 44, room.clientHeight - bubble.offsetHeight - 10) + 'px';
+    const s = screen(pet.isEgg ? 1.5 : (pet.top || 1.75) + (pet.rainbow ? .3 : 0)), w = roomW, bw = bubW;
+    moveEl(bubble, clamp(s.x, bw / 2 + 6, w - bw / 2 - 6), clamp(s.y - bubH - 14, 44, roomH - bubH - 10));
   }
 
   function screen(h) {
     const k = pet ? pet.root.scale.y : 1;
     const v = new T.Vector3(pet ? pet.root.position.x : st.x, st.lift + h * k, pet ? pet.root.position.z : st.z).project(camera);   // 말풍선·하트는 펫 머리 위(주인공이 있으면 따라오는 펫 자리)
-    return { x: (v.x + 1) / 2 * room.clientWidth, y: (1 - v.y) / 2 * room.clientHeight };
+    return { x: (v.x + 1) / 2 * roomW, y: (1 - v.y) / 2 * roomH };
   }
 
   function resize() {
     const w = room.clientWidth, h = room.clientHeight; if (!w || !h) return;
+    roomW = w; roomH = h;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < .8 ? 46 : 38; camera.updateProjectionMatrix();
   }
 
@@ -5628,8 +5680,9 @@ const World = (() => {
       SPH = new T.SphereGeometry(1, 28, 20); BOX = new T.BoxGeometry(1, 1, 1); CYL = new T.CylinderGeometry(1, 1, 1, 28);
       CONE = new T.ConeGeometry(1, 1, 18); HALF = new T.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2); STAR = starGeo();
       renderer.setPixelRatio(Math.min(matchMedia('(pointer: coarse)').matches ? 1.75 : 2, window.devicePixelRatio || 1));
+      renderer.debug.checkShaderErrors = false;   // 재질을 처음 쓸 때 그래픽 카드를 기다리며 멈칫하지 않게
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = LOW_GFX ? T.PCFShadowMap : T.PCFSoftShadowMap;   // 저사양은 가벼운 그림자
-      scene = new T.Scene(); scene.background = new T.Color('#BFE8FF'); scene.fog = new T.Fog('#BFE8FF', 32, 70);
+      scene = new T.Scene(); scene.matrixAutoUpdate = false; scene.background = new T.Color('#BFE8FF'); scene.fog = new T.Fog('#BFE8FF', 32, 70);
       camera = new T.PerspectiveCamera(38, 1, .1, 150);
       grad = new T.DataTexture(new Uint8Array([95, 175, 235]), 3, 1, T.LuminanceFormat);
       grad.minFilter = grad.magFilter = T.NearestFilter; grad.needsUpdate = true;
@@ -5667,6 +5720,7 @@ const World = (() => {
       buildObby();
       scene.add(sun.target);
       new ResizeObserver(resize).observe(room); resize();
+      new ResizeObserver(() => { bubW = bubble.offsetWidth; bubH = bubble.offsetHeight; }).observe(bubble);
       bindInput();
       ok = true;
       loadGlb();
