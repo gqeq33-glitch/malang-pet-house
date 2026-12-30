@@ -841,3 +841,18 @@ test('마을 속도: 화면 밖 친구는 쉬고, 색만 다른 재질은 합쳐
   assert.ok(!/glassMat = [^;]*mix/.test(html), '밤에 색이 바뀌는 창문은 합치지 않는다');
   assert.ok(html.includes('if (st.lite) renderer.shadowMap.needsUpdate = (st.shF = !st.shF);'), '느린 기기는 그림자를 두 장면에 한 번');
 });
+
+test('공놀이: 성격마다 버릇이 다르고, 명령 6개가 모두 동작에 이어지며, 끝내면 공과 화면이 제자리로 돌아온다', () => {
+  const i = html.indexOf('const TEMPER = {'), src = html.slice(i, html.indexOf('let toyUI = null;', i));
+  const { TEMPER, toyStyle, TOY_BACK, TOY_CMD } = Function(src + ';return { TEMPER, toyStyle, TOY_BACK, TOY_CMD }')();
+  const st = Object.keys(TEMPER).map(toyStyle);
+  assert.equal(st.length, 16); assert.ok(new Set(st.map(x => x.after)).size >= 6, '돌아온 뒤 행동'); assert.ok(new Set(st.map(x => x.delay)).size === 3, '출발 빠르기'); assert.ok(st.some(x => !x.run) && st.some(x => x.tease >= .4));
+  for (const x of [...st, toyStyle('없는 펫')]) assert.ok(TOY_BACK[x.after] && x.delay > 0, x.after);
+  assert.deepEqual(TOY_CMD.map(c => c[1]), ['Fetch!', 'Come here!', 'Sit down!', 'Good job!', "Let's play!", 'Where is the ball?']);
+  const doer = html.slice(html.indexOf('function toyDo(cmd)'), html.indexOf('function toyStep(dt)'));
+  for (const [c] of TOY_CMD) if (c !== 'fetch') assert.ok(doer.includes(`'${c}'`), c);
+  const len = html.match(/const TRICK_LEN = \{([^}]+)\}/)[1]; for (const k in TOY_BACK) assert.ok(new RegExp('\\b' + k + ':').test(len), k + ' 동작');
+  assert.ok(html.includes("if (a !== 'house') toyStop();"), '집을 나가면 끝난다'); assert.ok(html.includes('toyUI._stop(); toyUI.remove(); toyUI = null; World.toyStop();'));
+  assert.ok(html.includes("y.t - y.t0 > 6"), '공에 닿지 못해도 멈추지 않는다'); assert.ok(html.includes('left -= .05) toyStep('), '느린 기기도 같은 빠르기');
+  const ui = html.slice(html.indexOf('function openToy()'), html.indexOf('function toyEnd(')); assert.ok(!/S\.coins|localStorage|fetch\(/.test(ui), '코인·점수가 없다');
+});

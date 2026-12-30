@@ -208,6 +208,16 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 #villageTabs button{flex:none}
 .talk-face img,.dex-card .art img{width:100%;height:100%;display:block;object-fit:contain}
 .race-ui{position:absolute;inset:0;z-index:9;pointer-events:none}
+.toy-panel{position:absolute;left:8px;right:8px;bottom:8px;max-width:520px;margin:0 auto;pointer-events:auto;background:rgba(255,253,248,.95);border-radius:20px;box-shadow:0 0 0 2.5px var(--ink);padding:8px}
+#home:has(.toy-ui) :is(#jumpBtn,#photoBtn,#emoteBtn,#emoteTray,#rideBtn){display:none!important}
+.toy-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;line-height:1.35;word-break:keep-all;padding:0 4px 6px}
+.toy-end{flex:none;min-height:44px;padding:4px 14px;border-radius:999px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:inherit;cursor:pointer}
+.toy-cmds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.toy-cmds button{min-height:52px;padding:4px 2px;border:0;border-radius:14px;background:var(--butter);box-shadow:0 0 0 2px var(--ink) inset;color:var(--ink);font:inherit;cursor:pointer;line-height:1.2}
+.toy-cmds b{display:block;font-family:var(--display);font-weight:400;font-size:15px}.toy-cmds small{font-size:13px}
+.toy-cmds button:active{transform:translateY(2px)}
+@media (max-height:640px){.toy-panel{display:flex;gap:6px;align-items:center;padding:6px}.toy-head{padding:0;order:2}.toy-head span{display:none}
+  .toy-cmds{display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding:2px}.toy-cmds::-webkit-scrollbar{display:none}.toy-cmds button{flex:none;min-height:48px;padding:4px 12px;white-space:nowrap}}   /* 낮은 화면: 한 줄로 밀어 보기 (강아지를 가리지 않게) */
 .race-count{position:absolute;top:24%;left:50%;transform:translateX(-50%);font-family:var(--display);font-size:72px;color:#fff;text-shadow:0 4px 0 var(--ink),0 0 20px rgba(53,67,90,.35)}
 .race-tip{position:absolute;bottom:176px;left:16px;right:16px;margin:0 auto;text-align:center;font-family:var(--display);font-size:16px;color:#fff;background:rgba(43,54,75,.86);border-radius:14px;padding:6px 14px;width:fit-content;line-height:1.35;word-break:keep-all;text-wrap:balance}
 .race-btn{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);pointer-events:auto;width:148px;height:148px;border-radius:50%;border:0;background:var(--coral);color:#fff;font-family:var(--display);font-size:26px;line-height:1.2;box-shadow:0 6px 0 #B54A60,0 0 0 4px #fff inset;touch-action:none}
@@ -1660,6 +1670,7 @@ function idleLine() {
   if (!p) return '';
   if (!p.hatched) return `톡톡 두드려서 알을 깨워 주세요! (${p.taps}/${HATCH_TAPS})`;
   if (p.asleep) return '쿨쿨… 좋은 꿈 꾸는 중';
+  if (toyUI) return World.toyState()?.dog === 'wait' ? pick(['또 던져 줄래?', '나 준비됐어!', '영어로 불러 봐! Sit down!', '공놀이 진짜 좋아!']) : '헥헥, 금방 갈게!';
   const lows = [
     ['hunger', 35, ['배에서 꼬르륵 소리가 나요…', '맛있는 거 먹고 싶어요!']],
     ['clean', 35, ['몸이 끈적끈적해요…', '거품 목욕 하고 싶어요!']],
@@ -1964,6 +1975,7 @@ const World = (() => {
   let ok = false, renderer, scene, camera, grad, gradSoft, inkMat, petInk, dirtMat, hemi, sun, lamp, wallMat, rugMat, glassMat;
   let campTent = null, campDeco = null;
   let libDeco = null, fbedG = null, fbedFlowers = null, fbedMark = null, fbedBloom = 0;
+  const toyV = T && new T.Vector3();
   let glossMat = null, pet = null, petKey = '', ball = null, food = null, onTap = null;
   const pickH = [], pickV = [];
   let curPick = pickH, curParent = null;
@@ -3028,6 +3040,7 @@ const World = (() => {
     if (walking && !riding) return st.run || st.area === 'obby' ? 'run' : 'walk';
     const pp = typeof P === 'function' ? P() : null;
     if (pp && pp.asleep) return 'sleep';
+    if (st.sitT > 0) return 'sit';
     if (st.eatT > 0) return pet && pet.gait ? 'idle' : 'happy';
     if (pet && pet.gait && !riding && !st.at && !talking && st.stillT > 7 && st.area !== 'obby') return st.stillT > 22 && pet.acts.lie ? 'lie' : 'sit';   // 한참 가만히 있으면 앉는다
     return 'idle';
@@ -5149,6 +5162,7 @@ const World = (() => {
     for (const g of Object.values(landChunkG)) g.visible = Math.hypot(g.userData.cx - st.camX, g.userData.cz - st.camZ) < 30;
   }
   function setArea(a) {
+    if (a !== 'house') toyStop();
     trail = [];
     if (a !== 'village' && a !== 'land' && rideKind) setRide(null);
     if (landG) landG.visible = a === 'land';
@@ -5449,8 +5463,9 @@ const World = (() => {
       if (near && reach) { sk.parent && sk.parent.remove(sk); stickers.splice(i, 1); onSticker && onSticker(u.idx); }
       else if (near && u.high && !u.told) { u.told = true; say('위에 스티커가 떠 있어요! 점프해서 잡아요 ⬆️', 2500); }
     }
-    // 공 굴리기
-    if (ball) {
+    // 공 굴리기 (공놀이 중에는 toyStep이 움직인다)
+    if (toy) { for (let left = dt; left > 1e-4 && toy; left -= .05) toyStep(Math.min(.05, left)); }
+    else if (ball) {
       const b = ball; b.m.position.x += b.vx * dt; b.m.position.z += b.vz * dt; b.vx *= 1 - 1.4 * dt; b.vz *= 1 - 1.4 * dt;
       if (b.m.position.x < -7.4 || b.m.position.x > -.6) { b.vx = -b.vx; b.m.position.x = clamp(b.m.position.x, -7.4, -.6); }
       if (b.m.position.z < .6 || b.m.position.z > 7.4) { b.vz = -b.vz; b.m.position.z = clamp(b.m.position.z, .6, 7.4); }
@@ -5485,9 +5500,9 @@ const World = (() => {
       st.camZ += (clamp(st.z, landBounds.z0 + 1, landBounds.z1 - 2) - st.camZ) * Math.min(1, dt * 2.5); st.camY = 0;
     } else if (inOb) { st.camX += (st.x - st.camX) * Math.min(1, dt * 4); st.camZ += (st.z - st.camZ) * Math.min(1, dt * 4); st.camY = (st.camY || 0) + (st.lift - (st.camY || 0)) * Math.min(1, dt * 3); }
     else {
-      const fx = duo ? (st.x + duo.x) / 2 : st.x, fz = duo ? (st.z + duo.z) / 2 : st.z;
+      const fx = duo ? (st.x + duo.x) / 2 : toy ? clamp((st.x + ball.m.position.x) / 2, -4.1, -3.3) : st.x, fz = duo ? (st.z + duo.z) / 2 : toy ? 6.7 : st.z;
       st.camX += (clamp(fx, vill ? VX - 12.5 : -4.4, vill ? VX + 27.6 : 4.4) - st.camX) * Math.min(1, dt * 2.5);
-      st.camZ += (clamp(fz, vill ? -16 : -4.4, vill ? 15.5 : 5) - st.camZ) * Math.min(1, dt * 2.5);
+      st.camZ += (clamp(fz, vill ? -16 : -4.4, vill ? 15.5 : toy ? 7 : 5) - st.camZ) * Math.min(1, dt * 2.5);
       st.camY = 0;
     }
     sun.position.set(st.camX - 8, 16 + st.camY, st.camZ + 10); sun.target.position.set(st.camX, st.camY, st.camZ); sun.target.updateMatrixWorld();
@@ -5548,7 +5563,7 @@ const World = (() => {
     /* 휴대폰 조작: 조이스틱 없이 손가락을 대고 있으면 펫이 손가락 쪽으로 달린다. 짧게 누르면 그 자리를 누른 것.
        점프 코스: 짧게 톡 또는 다른 손가락으로 톡 = 점프, 발판 끝에 닿으면 저절로 뛴다.
        둘이 하기: 화면 왼쪽 손가락은 1P, 오른쪽 손가락은 2P */
-    const canSteer = () => !bathing && !placing && !talking && !gameOn && !scrim && P() && P().hatched && !P().asleep;
+    const canSteer = () => !bathing && !toy && !placing && !talking && !gameOn && !scrim && P() && P().hatched && !P().asleep;
     const midX = () => { const r = room.getBoundingClientRect(); return r.left + r.width / 2; };
     const dotFor = f => { const el = document.createElement('div'); el.className = 'finger-dot' + (f.who === 2 ? ' p2' : ''); const r = room.getBoundingClientRect(); el.style.left = (f.sx - r.left) + 'px'; el.style.top = (f.sy - r.top) + 'px'; room.appendChild(el); return el; };
     const endFinger = f => { fingers.delete(f.id); f.dot && f.dot.remove(); };
@@ -5574,7 +5589,7 @@ const World = (() => {
       if (bathing) { down = null; return; }
       const f = fingers.get(e.pointerId); if (!f) return;
       const wasActive = f.active, jumper = f.jumper; endFinger(f);
-      if (wasActive || jumper) return;
+      if ((wasActive || jumper) && !toy) return;   // 공놀이 중에는 밀었다 놓은 곳으로 던진다
       if (st.area === 'obby') { obIn.jump = true; return; }      // 코스에서 톡 = 점프
       if (duo) return;
       const h = hitAt(e.clientX, e.clientY);
@@ -5633,6 +5648,104 @@ const World = (() => {
   }
 
   function trick(name) { if (pet && !pet.isEgg && name === 'wobble') return; st.trick = name; st.trickT = 0; if (name === 'jump') st.flick = .35; if (pet && pet.setFace && TRICK_FACE[name]) pet.setFace(TRICK_FACE[name]); }
+  /* ---------- 강아지 공놀이: 공을 던지면 쫓아가 물고 돌아온다 ---------- */
+  const TOY_AREA = { x0: -5.9, x1: -1.3, z0: 2, z1: 6.5, home: [-3.9, 5.5], r: .19 };
+  let toy = null;
+  // 입 자리: 입 그림판의 가운데를 머리 뼈 기준으로 한 번 재어 두고, 머리가 움직이면 같이 따라간다
+  function mouthAt(out) {
+    const h = pet && pet.glbHead;
+    if (h && pet.mouthLocal === undefined) {
+      pet.mouthLocal = null; const m = pet.glbRoot.getObjectByName('MB_mouthOpen'), i = m && m.isSkinnedMesh ? m.skeleton.bones.indexOf(h) : -1;
+      if (i >= 0) { m.geometry.computeBoundingBox(); const c = m.geometry.boundingBox.getCenter(new T.Vector3()); c.z = m.geometry.boundingBox.max.z; pet.mouthLocal = c.applyMatrix4(m.bindMatrix).applyMatrix4(m.skeleton.boneInverses[i]); }
+    }
+    if (h && pet.mouthLocal) { h.updateWorldMatrix(true, false); out.copy(pet.mouthLocal).applyMatrix4(h.matrixWorld); }
+    else out.set(st.x + Math.sin(st.face) * .6, .7, st.z + Math.cos(st.face) * .6);
+    out.x += Math.sin(st.face) * TOY_AREA.r * .55; out.z += Math.cos(st.face) * TOY_AREA.r * .55; out.y -= TOY_AREA.r * .2;
+    return out;
+  }
+  const toyClamp = (x, z) => {
+    const A = TOY_AREA; x = clamp(x, A.x0, A.x1); z = clamp(z, A.z0, A.z1);
+    const dx = x + 2.8, dz = z - 3.1, d = Math.hypot(dx, dz); if (d < .8) { const k = d < .01 ? 0 : .8 / d; x = k ? -2.8 + dx * k : -3.6; z = k ? 3.1 + dz * k : 3.1; }   // 장난감 블록 속으로 들어가지 않게
+    return [x, z];
+  };
+  function toyStart(style, cb) {
+    if (!ok || !ball || toy) return false;
+    toy = { style, cb, dog: 'come', ball: 'free', t: 0, vy: 0, wait: 0, n: 0 }; st.sitT = 0;
+    ball.m.scale.setScalar(TOY_AREA.r); ball.vx = ball.vz = 0;
+    const [x, z] = toyClamp(TOY_AREA.home[0] + .8, TOY_AREA.home[1] + .5); ball.m.position.set(x, TOY_AREA.r, z);
+    goTo(...TOY_AREA.home, true); return true;
+  }
+  function toyStop() {
+    if (!toy) return;
+    const end = toy.cb; toy = null; st.sitT = 0; st.eatT = 0; st.path = []; st.mode = 'idle'; st.arrive = null; st.idleT = 3; st.faceGoal = 0;
+    ball.m.scale.setScalar(.32); ball.m.position.y = .32; ball.vx = ball.vz = 0; end('stop');
+  }
+  const toySpot = () => { let q; for (let i = 0; i < 12; i++) { q = toyClamp(rand(TOY_AREA.x0, TOY_AREA.x1), rand(TOY_AREA.z0, TOY_AREA.z0 + 2.4)); if (Math.hypot(q[0] - st.x, q[1] - st.z) > 2) break; } return q; };
+  function toyThrow(x, z) {
+    if (!toy || toy.dog !== 'wait' || toy.ball !== 'free') return false;
+    const p = ball.m.position, y = toy;
+    [x, z] = x === undefined ? toySpot() : toyClamp(x, z);
+    y.from = [p.x, p.y, p.z]; y.to = [x, z]; y.ball = 'fly'; y.t = 0; y.dog = 'watch'; y.wait = y.style.delay; st.sitT = 0; st.trick = null; ball.vx = ball.vz = 0;
+    return true;
+  }
+  // 영어로 부르면 따라 한다. 바쁠 때는 false (공을 물고 오는 중)
+  function toyDo(cmd) {
+    if (!toy) return false; const y = toy, b = ball.m.position, free = y.dog === 'wait';
+    if (cmd === 'good') { if (free) { st.sitT = 0; trick('cheer'); } return true; }
+    if (cmd === 'come') {
+      if (y.dog === 'tease' || y.dog === 'carry') { y.dog = 'carry'; goTo(...TOY_AREA.home, true); return true; }
+      if (!free) return false;
+      st.sitT = 0; st.trick = null; y.dog = 'come'; goTo(...TOY_AREA.home, true); return true;
+    }
+    if (!free) return false;
+    st.trick = null; st.sitT = 0;
+    if (cmd === 'sit') { st.path = []; st.mode = 'idle'; st.faceGoal = 0; st.sitT = 6; }
+    else if (cmd === 'play') trick(y.style.after === 'spin' ? 'spin' : 'dance');
+    else if (cmd === 'where') {   // 공이 발밑에 있으면 강아지 몰래 멀리 굴러가고, 두리번거리다 찾아간다
+      if (Math.hypot(b.x - st.x, b.z - st.z) < 1.6) { y.from = [b.x, b.y, b.z]; y.to = toySpot(); y.ball = 'fly'; y.t = 0; ball.vx = ball.vz = 0; }
+      y.dog = 'seek'; y.wait = 1.5; st.faceGoal = 0; trick('curious');
+    }
+    return true;
+  }
+  function toyStep(dt) {
+    const y = toy, b = ball.m.position, R = TOY_AREA.r; y.t += dt;
+    if (st.sitT > 0 && (st.sitT -= dt) <= 0 && y.dog === 'wait') st.stillT = 0;
+    // 공
+    if (y.ball === 'fly') {
+      const u = Math.min(1, y.t / .75), [x0, y0, z0] = y.from, [x1, z1] = y.to;
+      b.set(x0 + (x1 - x0) * u, y0 + (R - y0) * u + Math.sin(Math.PI * u) * 1.5, z0 + (z1 - z0) * u);
+      if (u >= 1) { const d = Math.hypot(x1 - x0, z1 - z0) || 1; y.ball = 'free'; y.vy = 2.6; ball.vx = (x1 - x0) / d * 1.5; ball.vz = (z1 - z0) / d * 1.5; }
+    } else if (y.ball === 'free') {
+      y.vy -= 13 * dt; b.y += y.vy * dt; if (b.y <= R) { b.y = R; y.vy = y.vy < -1 ? -y.vy * .5 : 0; }
+      b.x += ball.vx * dt; b.z += ball.vz * dt; const k = Math.max(0, 1 - 1.9 * dt); ball.vx *= k; ball.vz *= k;
+      const A = TOY_AREA; if (b.x < A.x0 || b.x > A.x1) { ball.vx *= -.6; b.x = clamp(b.x, A.x0, A.x1); } if (b.z < A.z0 || b.z > A.z1) { ball.vz *= -.6; b.z = clamp(b.z, A.z0, A.z1); }
+    } else if (y.ball === 'mouth') { y.hold = Math.min(1, (y.hold || 0) + dt * 7); mouthAt(toyV); b.lerp(toyV, y.hold); }
+    if (y.ball !== 'mouth') { ball.m.rotation.x += dt * (y.ball === 'fly' ? 9 : ball.vz / R); ball.m.rotation.z -= dt * (y.ball === 'fly' ? 4 : ball.vx / R); }
+    // 강아지
+    const dx = b.x - st.x, dz = b.z - st.z, d = Math.hypot(dx, dz), still = st.mode === 'idle' && !st.path.length, reach = .62;
+    const chase = () => { const a = d || 1; goTo(b.x - dx / a * reach, b.z - dz / a * reach, y.dog === 'chase' ? true : false); };
+    if (y.dog === 'come') { if (still) { y.dog = 'wait'; st.faceGoal = 0; y.cb('ready'); } }
+    else if (y.dog === 'watch') { st.faceGoal = Math.atan2(dx, dz); if ((y.wait -= dt) <= 0) { y.dog = 'chase'; y.re = 0; y.t0 = y.t; } }
+    else if (y.dog === 'seek') { if ((y.wait -= dt) <= 0) { y.dog = 'touch'; y.re = 0; y.t0 = y.t; } }
+    else if (y.dog === 'chase' || y.dog === 'touch') {
+      if ((y.re -= dt) <= 0) { y.re = .2; if (d > reach + .06) chase(); }
+      if (y.ball === 'free' && b.y < R + .12 && d <= reach + .1 || y.ball === 'free' && y.t - y.t0 > 6) {   // 어디에 걸려도 6초면 마무리한다
+        st.path = []; st.mode = 'idle'; st.arrive = null; st.faceGoal = Math.atan2(dx, dz); ball.vx = ball.vz = 0;
+        if (y.dog === 'touch') { y.dog = 'wait'; trick('jump'); y.cb('found'); }
+        else { y.dog = 'bite'; y.wait = .55; st.eatT = .5; y.hold = 0; sfx('pop'); }
+      }
+    } else if (y.dog === 'bite') {
+      st.faceGoal = Math.atan2(dx, dz); y.wait -= dt; if (y.wait < .28 && y.ball === 'free') y.ball = 'mouth';
+      if (y.wait <= 0) {
+        const [hx, hz] = TOY_AREA.home;
+        if (Math.random() < y.style.tease) { y.dog = 'tease'; const [x, z] = toyClamp(st.x < hx ? -1.6 : -5.6, 3.9); goTo(x, z, true); y.cb('tease'); }
+        else { y.dog = 'carry'; goTo(hx, hz, y.style.run); }
+      }
+    } else if (y.dog === 'tease') { if (still) { y.dog = 'carry'; goTo(...TOY_AREA.home, true); } }
+    else if (y.dog === 'carry') { if (still) { y.dog = 'drop'; y.wait = .45; st.faceGoal = 0; } }
+    else if (y.dog === 'drop') { if ((y.wait -= dt) <= 0) { y.ball = 'free'; y.vy = 0; ball.vx = .5; ball.vz = .9; y.dog = 'wait'; y.n++; trick(y.style.after); y.cb('back', y.n); } }
+    else if (y.dog === 'wait' && !st.trick && still && st.sitT <= 0) st.faceGoal = 0;
+  }
   function kickBall(fromTap) {
     if (!ball) return;
     const bx = ball.m.position.x, bz = ball.m.position.z;
@@ -6034,6 +6147,7 @@ const World = (() => {
       const c = screen(.65 - dy * 1.3);
       return { x: c.x, y: c.y, w: h, h };
     },
+    toyStart, toyStop, toyThrow, toyDo, toyState() { return toy ? { dog: toy.dog, ball: toy.ball, n: toy.n, at: ball.m.position.toArray() } : null; },
     set onTap(fn) { onTap = fn; },
     petAnim() { return pet && pet.mixer ? pet.curClip : null; },
     setHero(look) { setHero(look); },
@@ -6068,6 +6182,7 @@ let lastPat = 0;
 World.onTap = hit => {
   const p = P(); if (!p) return;
   const u = hit.o.userData;
+  if (toyUI) return u.pet ? patPet() : toyThrow(hit.point.x, hit.point.z);
   if (placing) { if (World.area() === 'house') placeAt(hit.point.x, hit.point.z); return; }
   if (World.area() === 'land' && landTap(hit)) return;
   if (u.pet) return patPet();
@@ -6136,7 +6251,7 @@ function useThing(use) {
   if (use === 'bath') return bathing ? endBath() : startBath();
   if (use === 'sleep') return p.asleep ? wake(false) : sleep();
   if (use === 'play') { World.goSpot('arcade', true); return openPlayMenu(); }
-  if (use === 'ball') return World.kickBall(true);
+  if (use === 'ball') return openToy();
   if (use === 'door') return goOutside();
   if (use === 'sofa') return World.goSpot('sofa', true, () => { change({ fun: 2 }); say(pick(['폭신폭신 소파 최고!', '여기서 쉬어야지~']), 3000); render(); });
   if (use === 'tv') return World.goSpot('tv', true, () => { change({ fun: 3 }); say(pick(['뽀로롱~ 만화 재밌다!', '와, 우주 탐험 만화다!']), 3500); render(); });
@@ -6255,6 +6370,70 @@ const TEMPER = {
     pat: ['둥둥! 꼬리 북 소리 들었어?', '겉은 단단, 속은 말랑!', "Don't worry! 걱정 마!", '수염도 빗어 줄래?', '밤톨처럼 동글동글하지?'], patDo: ['wave', 'cheer', 'dance', 'beg']
   }
 };
+// 공놀이할 때의 버릇: 성격표의 무게에서 정한다 (공을 좋아하면 바로 뛰고, 느긋하면 늦게 출발해 걸어온다)
+function toyStyle(sp) {
+  const a = (TEMPER[sp] || { acts: {} }).acts, g = k => a[k] || 0;
+  return { delay: g('ball') >= 1.4 ? .1 : g('lie') >= 1.4 ? .9 : .4, run: g('lie') < 1.8, tease: g('curious') >= 2 || g('jump') >= 2 ? .4 : g('ball') >= 2 ? .2 : .06,
+    after: g('dance') >= 2 ? 'dance' : g('beg') >= 1.8 ? 'beg' : g('cheer') >= 1.6 ? 'cheer' : g('lie') >= 1.8 ? 'lie' : g('ball') >= 2 ? 'spin' : g('wave') >= 1.2 ? 'wave' : 'jump' };
+}
+const TOY_BACK = { dance: ['가져왔다! 신나서 춤이 나와~', '공이랑 같이 빙글빙글!'], beg: ['여기! 나 잘했지? 칭찬해 줘~', '물어 왔어! 또 던져 줘, 응?'], cheer: ['야호! 성공이야!', '우리 정말 잘한다!'], lie: ['휴~ 가져왔어. 조금만 쉬고 또 하자.', '천천히 가도 꼭 가져와!'], spin: ['더 멀리! 더 멀리 던져 줘!', '내가 제일 빠르지?'], wave: ['여기 있어! 받아~', '공 배달 왔어요!'], jump: ['찾았다! 여기 내려놓을게.', '한 번 더 하자!'] };
+// [명령, 영어, 우리말, 강아지의 대답]
+const TOY_CMD = [
+  ['fetch', 'Fetch!', '물어 와!', ['좋아, 다녀올게!', '공 잡으러 출발!']],
+  ['come', 'Come here!', '이리 와!', ['Come here! 네 옆으로 갈게!', '부르면 바로 달려가지!']],
+  ['sit', 'Sit down!', '앉아!', ['Sit down! 얌전히 앉았어.', '앉았다! 멋지지?']],
+  ['good', 'Good job!', '잘했어!', ['Good job! 칭찬받으니까 좋아!', '헤헤, 더 잘할 수 있어!']],
+  ['play', "Let's play!", '놀자!', ["Let's play! 신난다!", '좋아! 오늘은 뭐 하고 놀까?']],
+  ['where', 'Where is the ball?', '공은 어디 있지?', ['음… 어디 있더라?', '킁킁, 공 냄새가 나!']]
+];
+let toyUI = null;
+function openToy() {
+  const p = P();
+  if (toyUI || !p) return;
+  if (!World.ok) return say('공놀이는 3D를 켤 수 있는 기기에서 할 수 있어요', 3000);
+  if (!p.hatched) return say('알에서 깨어나면 같이 놀아요!', 3000);
+  if (p.asleep) return say('쿨쿨… (자고 있어요. 깨우려면 ☀️ 버튼!)', 3000);
+  if (p.energy < 15) return say('너무 졸려서 못 뛰겠어요… 먼저 재워 주세요', 3500);
+  if (bathing || talking || gameOn || round || document.querySelector('.race-ui')) return;
+  if (World.area() !== 'house') { say('집 거실에서 공놀이하자!', 2500); return World.goHome(openToy); }
+  let played = false;
+  const ui = document.createElement('div'); ui.className = 'race-ui toy-ui';
+  ui.innerHTML = `<div class="toy-panel" role="group" aria-label="강아지랑 공놀이"><div class="toy-head"><span>🎾 바닥을 톡! 누른 곳으로 공이 날아가요</span><button class="toy-end" id="toyEnd">그만하기</button></div><div class="toy-cmds">${TOY_CMD.map(c => `<button data-cmd="${c[0]}"><b lang="en">${c[1]}</b><small>${c[2]}</small></button>`).join('')}</div></div>`;
+  const quit = e => { if (e.target.closest('#actions .act, #roomTabs button, #engBar')) toyEnd(true); };
+  ui._close = () => toyEnd();
+  ui._stop = () => document.removeEventListener('click', quit, true);
+  const ok = World.toyStart(toyStyle(p.sp), (ev, n) => {
+    if (!toyUI) return;
+    if (ev === 'stop') return toyEnd(true);   // 다른 곳으로 이동하면 버튼판도 닫는다
+    if (ev === 'ready') return void (played || ui._hi || (ui._hi = true, say(`${p.name} 준비됐어! 공 던져 줘!`, 3500)));
+    if (ev === 'tease') return say(pick(['잡아 봐라~ 메롱!', '한 바퀴만 돌고 갈게!']), 2000);
+    if (ev === 'found') { sfx('up'); return say('찾았다! The ball is here! 공은 여기 있어!', 3500); }
+    if (!played) { played = true; mission('play'); }
+    change({ fun: 4, energy: -1 }); if (n % 2) addXP(1);
+    sfx('coin'); burst(['💗', '✨'], 2, -.15); setMood('happy', 1500); say(pick(TOY_BACK[toyStyle(p.sp).after]), 3000); render();
+    if (P().energy < 15) { toyEnd(true); say('헥헥, 정말 재밌었다! 이제 조금 졸려…', 4000); }
+  });
+  if (!ok) return;
+  toyUI = ui; room.appendChild(ui); pushBack(); document.addEventListener('click', quit, true);
+  ui.querySelector('#toyEnd').addEventListener('click', () => { sfx('tap'); toyEnd(); });
+  ui.querySelector('.toy-cmds').addEventListener('click', e => {
+    const b = e.target.closest('[data-cmd]'); if (!b) return;
+    const c = TOY_CMD.find(x => x[0] === b.dataset.cmd); retrigger(b, 'on'); engSay(c[1]);
+    if (c[0] === 'fetch') return toyThrow(undefined, undefined, pick(c[3]));
+    if (!World.toyDo(c[0])) return say('공 물고 금방 갈게! 조금만 기다려~', 2000);
+    if (c[0] === 'good') { setMood('love', 1300); burst(['💗', '⭐', '💕'], 3, -.15); }
+    say(pick(c[3]), 3000);
+  });
+}
+function toyThrow(x, z, line) {
+  if (World.toyThrow(x, z)) { sfx('pop'); say(line || pick(['간다!', '잡을 수 있어!', '우와, 멀리 간다!']), 1800); }
+  else say(pick(['잠깐만! 공 가지고 갈게~', '아직 달리는 중이야!']), 1500);
+}
+function toyEnd(quiet) {
+  if (!toyUI) return;
+  toyUI._stop(); toyUI.remove(); toyUI = null; World.toyStop(); renderHUD(); persist();
+  if (!quiet) say('공놀이 재밌었다! 또 하자!', 3000);
+}
 function patPet() {
   const p = P(); if (!p || bathing) return;
   if (!p.hatched) return tapEgg();
@@ -9597,6 +9776,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '5.3', date: '12월 30일', items: ['🎾 강아지랑 공놀이! 거실의 공을 누르고 바닥을 톡 하면, 강아지가 쫓아가서 물고 돌아와요', '🗣️ 영어로 불러 봐요. Come here! 하면 달려오고, Sit down! 하면 앉아요', '💗 성격마다 노는 모습이 달라요. 바로 뛰는 친구, 느긋한 친구, 장난치는 친구를 찾아봐요'] },
   { v: '5.2', date: '12월 29일', items: ['🐶 나머지 강아지도 모두 동글동글 귀여워졌어요! 느긋이·콩떡이·방울이·도토·뭉실이와 공룡 옷 네 친구, 마을 친구 여덟 마리까지 표정이 생겼어요', '💗 이제 열여섯 친구 모두 성격이 있어요. 쓰다듬으면 저마다 다르게 반응해요', '🦖 공룡 친구를 염색하면 얼굴은 그대로, 옷 색만 바뀌어요'] },
   { v: '5.1', date: '12월 28일', items: ['🐶 포근이·몽글이·꼬미·노을이·나비·멍실이가 더 동글동글 귀여워졌어요! 눈을 깜빡이고, 웃고, 놀라고, 잘 때는 눈을 감아요', '💗 여섯 친구마다 성격이 달라요. 꼬미는 탐험, 노을이는 춤, 몽글이는 애교, 나비는 조심조심!', '🎀 첫 화면에서 몽글이와 나비도 바로 만날 수 있어요. 느긋이와 멍실이는 친구들 메뉴에 있어요'] },
   { v: '5.0', date: '12월 24일', items: ['🔨 내 코스 만들기! 블록을 놓아 나만의 점프 코스를 만들고, 끝까지 가면 코드로 친구에게 줘요', '📅 오늘의 코스: 날마다 새 점프 코스가 나와요. 친구와 같은 코스로 겨뤄 봐요', '🔤 영어 문: 단어를 듣고 맞는 그림으로 뛰어요', '🐶 강아지들이 진짜 개처럼 걷고 뛰어요. 새 음악 6곡도 들어 봐요'] },
@@ -12640,12 +12820,12 @@ function festPlay(level, seed) {
 }
 
 // 놀이 메뉴 맨 위: 최근에 한 놀이 하나 + 날마다 바뀌는 추천(영어 하나는 꼭). 긴 목록을 내리지 않고 바로 시작한다
-const PLAY_TOP = { english: ['📚', '말랑 영어'], saga: ['📖', '이야기 모험'], enggames: ['🎮', '영어 게임'], daycourse: ['📅', '오늘의 코스'], maker: ['🔨', '코스 만들기'], runner: ['🏃', '말랑 달리기'], fest: ['🧺', '축제 바구니'], tag: ['🏃', '술래잡기'], treasure: ['🎁', '보물찾기'], stars: ['⭐', '별똥별 받기'] };
+const PLAY_TOP = { toy: ['🎾', '강아지랑 공놀이'], english: ['📚', '말랑 영어'], saga: ['📖', '이야기 모험'], enggames: ['🎮', '영어 게임'], daycourse: ['📅', '오늘의 코스'], maker: ['🔨', '코스 만들기'], runner: ['🏃', '말랑 달리기'], fest: ['🧺', '축제 바구니'], tag: ['🏃', '술래잡기'], treasure: ['🎁', '보물찾기'], stars: ['⭐', '별똥별 받기'] };
 function playPicks(recent, day, d = new Date()) {
   const n = Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5), last = (recent || []).find(x => Object.hasOwn(PLAY_TOP, x)), out = last ? [[last, '최근']] : [];
   const add = (id, why) => { if (out.length < 3 && !out.some(x => x[0] === id)) out.push([id, why]); };
   if (!day) add('daycourse', '오늘 새로'); add(['english', 'enggames', 'saga'][n % 3], '추천');
-  const rest = ['runner', 'fest', 'maker', 'treasure', 'tag', 'stars']; for (let k = 0; k < rest.length; k++) add(rest[(n + k) % rest.length], '추천');
+  const rest = ['toy', 'runner', 'fest', 'maker', 'treasure', 'tag', 'stars']; for (let k = 0; k < rest.length; k++) add(rest[(n + k) % rest.length], '추천');
   return out;
 }
 function openPlayMenu() {
@@ -12654,7 +12834,9 @@ function openPlayMenu() {
   const card = (id, emoji, title, desc, cls = '') =>
     `<button class="dex-card" data-game="${id}"><span class="emo ${cls}">${emoji}</span><span class="txt"><span class="t1">${title}</span><br><span class="t2">${desc}</span></span><span class="go">${best[id] ? `최고 ${best[id]}` : '해 보기'}</span></button>`;
   openSheet('뭐 하고 놀까?', `${sleepy ? `<p class="warn">😪 ${escapeHTML(josa(p.name, '이', '가'))} 졸려요. 달리기·술래잡기 같은 몸 놀이는 재운 뒤에 할 수 있어요. 영어 게임과 축제 바구니는 지금도 할 수 있어요.</p>` : ''}<div class="play-top">${playPicks(S.recent, courseBox().day && courseBox().day.k === dayStr()).map(([id, why]) => `<button data-game="${id}"><small>${why}</small><span>${PLAY_TOP[id][0]}</span><b>${PLAY_TOP[id][1]}</b></button>`).join('')}</div><div class="dex">
-    <p class="arcade-head" style="margin-top:0">영어 배우기 <span class="arcade-tag">레벨 올리고 선물 받기</span></p>
+    <p class="arcade-head" style="margin-top:0">강아지랑 놀기 <span class="arcade-tag">점수도 시간 제한도 없어요</span></p>
+    ${card('toy', '🎾', '공 물어오기', '공을 던지고, 영어로 불러 봐요. Sit down! 하면 앉아요', 'day')}
+    <p class="arcade-head">영어 배우기 <span class="arcade-tag">레벨 올리고 선물 받기</span></p>
     <button class="dex-card" data-game="english"><span class="emo day">📚</span><span class="txt"><span class="t1">말랑 영어</span><br><span class="t2">듣고, 고르고, 써 보며 배워요</span></span><span class="go">시작 ▶</span></button>
     <button class="dex-card" data-game="saga"><span class="emo day">📖</span><span class="txt"><span class="t1">이야기 모험</span><br><span class="t2">친구들과 말 나무를 살려요 (8장)</span></span><span class="go">시작 ▶</span></button>
     <button class="dex-card" data-game="enggames"><span class="emo day">🎮</span><span class="txt"><span class="t1">영어 게임</span><br><span class="t2">알파벳, 카드, 문장 기차, 펫 카페, 정글, 이야기 극장 등 9종</span></span><span class="go">시작 ▶</span></button>
@@ -12680,6 +12862,7 @@ function openPlayMenu() {
     const b = e.target.closest('[data-game]'); if (!b) return;
     S.recent = [b.dataset.game, ...(S.recent || []).filter(x => x !== b.dataset.game)].slice(0, 3); persist();
     closeSheet();
+    if (b.dataset.game === 'toy') return openToy();
     if (b.dataset.game === 'english') return openEnglish();
     if (b.dataset.game === 'enggames') return openEngGames();
     if (b.dataset.game === 'saga') return openSaga();
