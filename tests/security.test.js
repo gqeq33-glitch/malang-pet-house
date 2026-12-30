@@ -250,7 +250,11 @@ test('보호자 PIN: 만들면 복구 코드를 주고, 복구 코드는 해시�
   assert.match(rc, /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/, '헷갈리는 글자(0 O 1 I L) 없는 8자리');
   const st = b.pinState();
   assert.ok(b.hasRecovery(st));
-  assert.ok(!JSON.stringify(st).includes(rc.replace('-', '')) && !JSON.stringify(st).includes('4826'), '원래 PIN과 복구 코드는 저장하지 않는다');
+  assert.ok(!JSON.stringify(st).includes(rc.replace('-', '')), '복구 코드는 저장하지 않는다');
+  // 무작위 16진수 안에 '4826'이 우연히 들어갈 수 있어(약 0.3%) 글자로 찾지 않고, 저장 칸과 형식을 정확히 본다: 소금·해시·횟수 말고는 아무것도 없다
+  assert.deepEqual(Object.keys(st).sort(), ['fails', 'hash', 'rhash', 'rsalt', 'salt', 'until'], '저장하는 칸은 이것뿐');
+  for (const [k, n] of [['salt', 32], ['rsalt', 32], ['hash', 64], ['rhash', 64]]) assert.match(st[k], new RegExp(`^[0-9a-f]{${n}}$`), k + '에는 원래 PIN이 아니라 무작위 값·해시만');
+  assert.equal(st.fails, 0); assert.equal(st.until, 0);
   assert.equal(await b.pinHash('4826', st.salt), st.hash);
   assert.equal(await b.pinHash(b.normRC(rc.toLowerCase().replace('-', ' ')), st.rsalt), st.rhash, '소문자·공백으로 써도 맞다');
   assert.notEqual(await b.pinHash(b.normRC('AAAA-AAAA'), st.rsalt), st.rhash);
