@@ -11,7 +11,7 @@
 | 앱 이름 | 말랑 영어 펫하우스 | 동일 | ✅ 초안 (상표 검색 필요) |
 | 패키지 ID | `com.malangpet.house` | 동일 | ⚠️ 소유 도메인과 다를 수 있음. 출시 후 변경 불가이므로 지금 확정 |
 | 아이콘 | `assets/` | `assets/` | ✅ 있음 (규격 재확인) |
-| 스크린샷 | 규격 크기 필요 | 기기별 규격 필요 | ⚠️ `docs/store-screenshots`는 참고용 저해상도 |
+| 스크린샷 | 규격 크기 필요 | 기기별 규격 필요 | ✅ 구글용 8장(1080×1920)과 대표 그림(1024×500), v5.4 실제 화면(2026-12-30). 게임 모습이 바뀌면 `node tools/store_shots.js`로 다시 찍기. ❌ 애플 규격은 아직 |
 | 소개 문구 | 아래 | 아래 | ✅ 초안 |
 | 개인정보처리방침 URL | 아래 | 아래 | ⚠️ 문의 이메일 미설정 |
 | 지원 이메일 | 필요 | 필요 | ❌ **운영자의 실제 주소 필요** |
@@ -25,35 +25,67 @@
 
 **개인정보처리방침 URL:** https://gqeq33-glitch.github.io/malang-pet-house/privacy.html
 
-## 2. 소개 문구 초안
+## 2. 소개 문구 초안 (2026-12-30, 지금 게임에 맞춰 새로 씀)
 
-**짧은 설명 (KO):** 펫을 키우며 알파벳부터 영어 회화까지 배우는 영어 게임
+**짧은 설명 (KO, 80자 이내):** 귀여운 강아지를 키우며 알파벳부터 차근차근 배우는 영어 게임. 광고도 채팅도 없어요
 
-**Short description (EN):** Raise a cute pet and learn English, from the ABCs to everyday conversation.
+**Short description (EN):** Raise an adorable puppy and learn English step by step. No ads, no chat.
 
 **긴 설명 (KO)**
 
-말랑 친구를 키우며 영어를 배워요!
-유아부터 초등 6학년까지 나이에 맞는 단계에서 시작할 수 있어요.
+강아지 친구를 키우며 영어를 배워요!
+포근이, 몽글이, 꼬미, 노을이, 나비 가운데 첫 친구를 골라 함께 살아요. 밥을 주고, 씻기고, 공을 던지고, 마을로 산책을 나가요.
 
-- 듣고, 고르고, 철자를 맞추고, 문장을 만들며 배우는 영어 레슨
-- 틀린 단어를 다시 만나는 복습과 정답률에 맞춘 난이도
-- 20가지 상황의 회화 과정과 졸업 시험
-- 영어를 배울수록 펫이 자라고, 옷과 가구, 새 지역이 열려요
-- 광고와 온라인 채팅 없음, 기록은 기기에만 저장
-- 보호자 메뉴: 놀이 시간 제한, 쉬는 시간 알림, PIN, 학습 보고
+🎾 영어로 부르면 강아지가 움직여요
+"Come here!" 하면 달려오고, "Sit down!" 하면 앉아요. 화면의 영어 버튼을 눌러 불러요.
+
+📚 나이에 맞게 시작하는 영어
+유아 알파벳부터 초등·중등·고등·수능 대비까지 84개 레슨이 있어요. 듣고, 고르고, 철자를 맞추고, 문장을 만들며 배워요. 틀린 단어는 복습에서 다시 만나요.
+
+🐶 성격이 다른 강아지 16마리
+표정도, 좋아하는 놀이도 저마다 달라요. 모자와 옷, 가구로 꾸밀 수 있어요.
+
+☁️ 날마다 새로운 점프 코스
+오늘의 코스에 도전하고, 블록을 놓아 나만의 코스도 만들어요.
+
+🔒 보호자를 위한 기능
+- 광고, 결제, 온라인 채팅이 없어요
+- 회원가입이 없고, 놀이 기록은 기기에 저장돼요
+- 하루 놀이 시간, 쉬는 시간 알림, 밤에 쉬기, PIN, 학습 결과 보기
+- 설치한 뒤에는 인터넷 없이도 놀 수 있어요
+
+영어 발음은 기기의 음성 기능을 사용해요. 영어 음성이 없는 기기에서는 설치가 필요할 수 있어요.
+
+강아지 3D 모델: Meshy AI로 만든 모델을 고쳐 사용함, CC BY 4.0 (meshy.ai)
 
 **Full description (EN)**
 
-Raise a soft little friend and learn English!
-Children from preschool through grade 6 can start at the level that fits them.
+Raise a puppy friend and learn English together!
+Pick your first puppy, then feed, wash, play fetch, and explore the village.
 
-- Lessons with listening, picture matching, spelling, and sentence building
-- Review of missed words and difficulty that adapts to recent answers
-- A conversation course with 20 situations and a final test
-- Learning helps your pet grow and unlocks outfits, furniture, and new places
-- No ads and no online chat; progress stays on the device
-- Parent menu: play limits, break reminders, PIN, and a learning report
+🎾 Call your puppy in English
+Tap "Come here!" and your puppy runs to you. Tap "Sit down!" and it sits.
+
+📚 Start at the right level
+84 lessons, from the ABCs to middle and high school English. Listen, choose, spell, and build sentences. Missed words come back in review.
+
+🐶 16 puppies with their own personalities
+Different faces, different favorite games. Dress them up and decorate your home.
+
+☁️ A new jumping course every day
+Try today's course, or build your own.
+
+🔒 For parents
+- No ads, no purchases, no online chat
+- No sign-up; progress is saved on the device
+- Daily play limit, break reminders, night rest, PIN, and a learning report
+- Works offline after installation
+
+The app's menus are in Korean. English audio uses the device's text-to-speech voice.
+
+Puppy 3D models: adapted from models made with Meshy AI, CC BY 4.0 (meshy.ai)
+
+**스크린샷 순서:** 1 집 · 2 공놀이와 영어 명령 · 3 알파벳 레슨 · 4 마을 · 5 오늘의 코스 · 6 친구들 · 7 상점 · 8 보호자 메뉴
 
 > "교육 효과"나 "회화 가능" 같은 표현은 근거가 생기기 전에 쓰지 않습니다.
 
@@ -81,7 +113,8 @@ Children from preschool through grade 6 can start at the level that fits them.
 ## 6. 심사 안내 자료 초안
 
 - **로그인:** 없음. 계정이 필요 없습니다.
-- **시작:** 이름 입력 → 알을 세 번 누르기 → 나이 선택 → 첫 영어 레슨.
+- **시작:** 강아지 고르기와 이름 입력 → 알을 세 번 누르기 → 나이 선택 → 첫 영어 레슨.
+- **밤 시간:** 처음 설치하면 밤 9시~아침 7시 쉬기가 꺼져 있어 어느 시간대에서나 심사할 수 있습니다. 하루 놀이 시간은 60분이 기본이며, 끝나면 보호자 확인(곱셈 문제)으로 15분씩 늘리거나 보호자 메뉴에서 제한을 없앨 수 있습니다.
 - **보호자 메뉴:** 오른쪽 위 ⚙️ → 보호자 메뉴 → 곱셈 문제 또는 PIN.
 - **온라인 기능:** 없음. 앱은 게임 시작 후 인터넷을 쓰지 않습니다.
 - **친구 코드:** 사용자가 복사해 앱 밖에서 전달하는 글자이고, 쪽지는 정해진 12개 중 번호만 전달합니다.

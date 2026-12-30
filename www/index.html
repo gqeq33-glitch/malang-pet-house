@@ -1419,7 +1419,7 @@ function saveGuard(raw, cat, opt = {}) {
     numMap(d, 'best', 10000000, /^[A-Za-z0-9_]{1,24}$/);
     numMap(d, 'rewardClaims', 10000000, /^[A-Za-z0-9_:.-]{1,60}$/);
     const story = sub(d, 'story', ['i', 'prog', 'doneSeen']); if (story) { num(story, 'i', 0, 100000, { int: true, def: 0 }, 'story.i'); num(story, 'prog', 0, 100000000, { def: 0 }, 'story.prog'); bool(story, 'doneSeen', 'story.doneSeen'); }
-    const parent = sub(d, 'parent', ['limit', 'breakEvery', 'bedtime', 'palsOff', 'online']); if (parent) { bool(parent, 'online', 'parent.online'); num(parent, 'limit', 0, 1440, {}, 'parent.limit'); num(parent, 'breakEvery', 0, 1440, {}, 'parent.breakEvery'); bool(parent, 'bedtime', 'parent.bedtime'); bool(parent, 'palsOff', 'parent.palsOff'); }
+    const parent = sub(d, 'parent', ['limit', 'breakEvery', 'bedtime', 'palsOff', 'online', 'asked']); if (parent) { bool(parent, 'online', 'parent.online'); bool(parent, 'asked', 'parent.asked'); num(parent, 'limit', 0, 1440, {}, 'parent.limit'); num(parent, 'breakEvery', 0, 1440, {}, 'parent.breakEvery'); bool(parent, 'bedtime', 'parent.bedtime'); bool(parent, 'palsOff', 'parent.palsOff'); }
     const play = sub(d, 'play', ['day', 'sec', 'extra', 'nightOk']); if (play) { str(play, 'day', 'play.day'); num(play, 'sec', 0, 100000000, {}, 'play.sec'); num(play, 'extra', 0, 1000000, {}, 'play.extra'); str(play, 'nightOk', 'play.nightOk'); }
     const pass = sub(d, 'pass', ['pts', 'got']); if (pass) { num(pass, 'pts', 0, 1000000000, { def: 0 }, 'pass.pts'); num(pass, 'got', 0, 100000, { int: true, def: 0 }, 'pass.got'); }
     const numList = (o, k, path) => { if (o[k] === undefined) return; if (!Array.isArray(o[k]) || o[k].length > 1000 || !o[k].every(x => typeof x === 'number')) { fail(path); o[k] = []; } };
@@ -8119,7 +8119,18 @@ function playTick() {
   const pa = S.parent;
   if (pa.bedtime && S.play.nightOk !== today()) { const h = new Date().getHours(); if (h >= 21 || h < 7) return showRest('night'); }
   if (pa.limit && S.play.sec >= (pa.limit + (S.play.extra || 0)) * 60) return showRest('limit');
-  if (pa.breakEvery && contSec >= pa.breakEvery * 60) { contSec = 0; showRest('break'); }
+  if (pa.breakEvery && contSec >= pa.breakEvery * 60) { contSec = 0; return showRest('break'); }
+  if (pa.asked === false && contSec >= 300 && S.tut && S.tut.step === 'done' && World.area() === 'house' && !driveBlocked() && !bathing && !placing) askParentTime();
+}
+// 첫 레슨을 끝내고 5분쯤 논 뒤, 조용할 때 한 번만 보호자에게 놀이 시간을 정하게 한다. 아이가 닫아도 되고, 보호자 메뉴에서 언제든 바꾼다
+function askParentTime() {
+  S.parent.asked = true; persist();
+  openSheet('⏰ 보호자에게 보여 주세요', `<div class="parent"><p class="msub">하루 놀이 시간과 밤 9시 이후 쉬기를 정할 수 있어요. 지금은 하루 ${S.parent.limit ? S.parent.limit + '분까지' : '제한 없이'} 놀 수 있고, 밤에 쉬기는 ${S.parent.bedtime ? '켜져' : '꺼져'} 있어요.</p>
+    <div class="pin-row"><button class="candy" id="askLater">나중에</button><button class="candy primary" id="askSet">🔒 시간 정하기</button></div>
+    <p class="fine" style="margin-top:12px;text-align:left">설정 ⚙️ → 보호자 메뉴에서 언제든 바꿀 수 있어요.</p></div>`, body => {
+    body.querySelector('#askLater').addEventListener('click', closeSheet);
+    body.querySelector('#askSet').addEventListener('click', () => { closeSheet(); parentGate(openParent); });
+  });
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); engStop(); try { if (AC) AC.suspend(); } catch (e) {} return; }
@@ -8275,7 +8286,7 @@ function openSettings() {
     <button class="set-row" id="setSfxVol"><span>🎚️ 효과음 크기</span><b>${['작게', '보통', '크게'][Number.isInteger(S.sfxVol) ? S.sfxVol : 1]}</b></button>
     <button class="set-row" id="setSoundTest"><span>🎵 소리 들어 보기</span><b>열기 ›</b></button>
     <button class="set-row" id="setHaptic"><span>📳 진동</span><b>${S.haptic !== false ? '켜짐' : '꺼짐'}</b></button>
-    <button class="set-row" id="setGfx"><span>✨ 새 그래픽 (털 재질·광장)</span><b>${S.gfxOld ? '꺼짐' : '켜짐'}</b></button>
+    <button class="set-row" id="setGfx"><span>✨ 화면 품질</span><b>${S.gfxOld ? '가볍게' : '예쁘게'}</b></button>
     <button class="set-row" id="setHero"${HERO_ON ? '' : ' hidden'}><span>🧒 주인공(나)</span><b>${S.hero && S.hero !== 'none' ? HEROES[S.hero] : '펫만'}</b></button>
     <button class="set-row" id="setAlbum"><span>📷 사진 앨범</span><b>${loadPhotos().length} / ${PHOTO_MAX}장 ›</b></button>
     <div class="set-row"><span>⏱️ 오늘 논 시간</span><b>${Math.floor(playSec() / 60)}분</b></div>
@@ -8286,12 +8297,13 @@ function openSettings() {
     for (const [id, key] of [['#setMusicVol', 'musicVol'], ['#setSfxVol', 'sfxVol']]) body.querySelector(id).addEventListener('click', () => { S[key] = ((Number.isInteger(S[key]) ? S[key] : 1) + 1) % 3; persist(); sfx('correct'); openSettings(); });
     body.querySelector('#setSoundTest').addEventListener('click', openSoundTest);
     body.querySelector('#setHaptic').addEventListener('click', () => { S.haptic = S.haptic === false; persist(); sfx('pop'); openSettings(); });
-    body.querySelector('#setHero').addEventListener('click', () => { if (!World.canHero()) return toast('새 그래픽을 켜야 주인공이 보여요'); openHeroPick(); });
-    body.querySelector('#setGfx').addEventListener('click', () => { S.gfxOld = !S.gfxOld; persist(); toast(S.gfxOld ? '예전 그래픽으로 바꿀게요' : '새 그래픽으로 바꿀게요'); setTimeout(() => location.reload(), 700); });
+    body.querySelector('#setHero').addEventListener('click', () => { if (!World.canHero()) return toast('화면 품질을 예쁘게로 바꿔야 주인공이 보여요'); openHeroPick(); });
+    body.querySelector('#setGfx').addEventListener('click', () => { S.gfxOld = !S.gfxOld; persist(); toast(S.gfxOld ? '화면을 가볍게 바꿀게요' : '화면을 예쁘게 바꿀게요'); setTimeout(() => location.reload(), 700); });
     body.querySelector('#setAlbum').addEventListener('click', () => openAlbum());
     body.querySelector('#setParent').addEventListener('click', () => { closeSheet(); parentGate(openParent); });
   });
 }
+let qaShow = false, verTaps = 0;
 function openParent() {
   const pa = S.parent, min = Math.floor(playSec() / 60);
   const seg = (key, vals, label) => `<div class="seg">${vals.map(v => `<button data-${key}="${v}" class="${pa[key === 'limit' ? 'limit' : key === 'brk' ? 'breakEvery' : 'bedtime'] === (key === 'bed' ? !!v : v) ? 'on' : ''}">${label(v)}</button>`).join('')}</div>`;
@@ -8307,13 +8319,13 @@ function openParent() {
     <h4>친구 코드</h4>
     <div class="seg"><button data-palc="1" class="${pa.palsOff ? '' : 'on'}">켜기</button><button data-palc="0" class="${pa.palsOff ? 'on' : ''}">끄기</button></div>
     <p class="msub" style="margin:6px 0 0">이 앱에는 온라인 채팅과 낯선 사람과의 연결이 없어요. 친구 코드는 직접 복사해 전달하는 글자이고, 펫 이름이 들어 있어요. 끄면 아이가 코드를 만들거나 넣을 수 없어요.</p>
-    <h4>온라인 친구 방문</h4>
+    ${ONLINE.CHAT_ENABLED ? `<h4>온라인 친구 방문</h4>
     <div class="seg"><button data-onl="1" class="${pa.online === true ? 'on' : ''}">허용</button><button data-onl="0" class="${pa.online === true ? '' : 'on'}">끄기</button></div>
-    <p class="msub" style="margin:6px 0 0">아직 제공하지 않는 기능이에요. 나중에 켜지더라도 법정대리인 동의 확인과 보호자 허용이 모두 있어야 접속하고, 보호자 PIN은 동의 확인이 아니에요. 지금은 허용해도 인터넷에 연결하지 않아요.</p>
+    <p class="msub" style="margin:6px 0 0">법정대리인 동의 확인과 보호자 허용이 모두 있어야 접속해요. 보호자 PIN은 동의 확인이 아니에요.</p>` : ''}
     <div class="pin-row"><button class="candy" id="rpOpen">📊 학습 결과 자세히 보기</button></div>
-    <h4>시험 참여 기록</h4>
+    ${qaShow ? `<h4>시험 참여 기록</h4>
     <p class="msub" style="margin:0">보호자 동의 시험에 참여할 때만 쓰는 기록이에요. 이름 없이 방문 날짜 순서와 진행 숫자만 있고, 인터넷으로 보내지 않아요. 복사해서 직접 전달해야만 밖으로 나가요.</p>
-    <div class="pin-row"><button class="candy" id="qaCopy">🧪 기록 복사</button></div>
+    <div class="pin-row"><button class="candy" id="qaCopy">🧪 기록 복사</button></div>` : ''}
     <h4>보호자 PIN</h4>
     <p class="msub" style="margin:0">${pinState() ? 'PIN이 켜져 있어요. 이 메뉴를 열 때 PIN을 물어봐요.' + (hasRecovery(pinState()) ? '' : ' <b>복구 코드가 없는 예전 PIN이에요. PIN 바꾸기를 누르면 복구 코드를 받아요.</b>') : 'PIN을 만들면 곱셈 문제 대신 PIN으로 이 메뉴를 열어요. 만들 때 PIN을 잊었을 때 쓸 복구 코드를 함께 드려요.'} PIN은 암호화해 이 기기에만 저장해요. 기기 저장 공간을 지울 수 있는 사람까지 막지는 못해요.</p>
     <div class="pin-row"><button class="candy" id="pinSet">${pinState() ? '🔑 PIN 바꾸기' : '🔑 PIN 만들기'}</button>${pinState() ? '<button class="candy" id="pinOff">PIN 끄기</button>' : ''}</div>
@@ -8322,7 +8334,7 @@ function openParent() {
     <div class="backup"><div class="row"><button class="candy" id="bkOut">💾 백업 코드 만들기</button><button class="candy" id="bkIn">📥 백업 코드로 되살리기</button></div></div>
     <h4>개인정보처리방침</h4>
     <div class="pin-row"><button class="candy" id="privOpen">📄 개인정보처리방침 보기</button></div><p id="aiCredit" style="margin:6px 2px 0;font-size:12px;opacity:.75">예전 강아지 3D 모델은 Sketchfab 원본을 고쳐 만들었어요(모두 CC BY 4.0): “corgi dog” leijiaoshou · “Animated Dog, Shiba Inu” quander · “Labrador Dog” kenchoo(원작 all of life) · “Jack Russell” FainoDS(잭러셀·보더콜리) · “Dog Dachshund - Tacskó” PAndras(닥스훈트·바셋) · “pomeranian” vicente betoret ferrero(포메라니안·사모예드) · “Shih Tzu” vicente betoret ferrero(시추·말티즈·요크셔테리어·쉽독) · “Shih Tzu Model” GerardoA400(말티푸·코커) · “Chihuahua” kenchoo(원작 Stephengury) · “Pug 3d model” iRahulRajput · “Perro Schnauzer scan model” Juan Fernando Leoro · 지금 게임에 나오는 귀여운 강아지 23마리는 모두 Meshy AI로 만든 바탕 모델 4개(비숑·말티푸·포메라니안·웰시코기)를 고침, CC BY 4.0 (meshy.ai)</p>
-    <p class="fine" style="margin-top:14px;text-align:left">광고, 결제, 온라인 채팅은 없어요. 놀이 기록은 이 기기에만 저장돼요.<br>이 메뉴를 열 때 푸는 곱셈 문제는 아이가 실수로 설정을 바꾸지 않게 돕는 장치일 뿐, 보안 인증이 아니에요. 아이가 답을 알면 열 수 있어요. 확실한 시간 관리는 기기의 보호자 기능(안드로이드 패밀리 링크, 아이폰 스크린 타임)을 함께 사용해 주세요.</p>
+    <p class="fine" style="margin-top:14px;text-align:left">광고, 결제, 온라인 채팅은 없어요. 놀이 기록은 이 기기에만 저장돼요. <button type="button" id="appVer" style="all:unset;color:inherit">버전 ${NEWS[0].v}</button><br>이 메뉴를 열 때 푸는 곱셈 문제는 아이가 실수로 설정을 바꾸지 않게 돕는 장치일 뿐, 보안 인증이 아니에요. 아이가 답을 알면 열 수 있어요. 확실한 시간 관리는 기기의 보호자 기능(안드로이드 패밀리 링크, 아이폰 스크린 타임)을 함께 사용해 주세요.</p>
   </div>`, body => body.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.limit !== undefined) pa.limit = +b.dataset.limit;
@@ -8331,6 +8343,7 @@ function openParent() {
     else if (b.id === 'plus15') { S.play.extra = (S.play.extra || 0) + 15; toast('오늘만 15분 더 놀 수 있어요'); }
     else if (b.dataset.palc !== undefined) pa.palsOff = b.dataset.palc === '0';
     else if (b.dataset.onl !== undefined) pa.online = b.dataset.onl === '1';
+    else if (b.id === 'appVer') { if (++verTaps < 5) return; qaShow = true; }   // 시험 참여 가족에게만 알려 주는 방법: 버전을 다섯 번 누르면 시험 기록이 나온다
     else if (b.id === 'rpOpen') return openEngReport();
     else if (b.id === 'qaCopy') { const t = qaReport(); try { navigator.clipboard.writeText(t).then(() => toast('시험 기록을 복사했어요'), () => toast(t)); } catch (err) { toast('복사하지 못했어요'); } return; }
     else if (b.id === 'pinSet') return openPinSetup();
@@ -9776,6 +9789,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '5.4', date: '12월 30일', items: ['🌙 처음 만나는 날에는 밤에도 바로 놀 수 있어요. 놀이 시간은 조금 논 뒤 보호자와 정해요', '📱 안드로이드 앱에서 뒤로가기를 누르면 열려 있는 창만 닫혀요'] },
   { v: '5.3', date: '12월 30일', items: ['🎾 강아지랑 공놀이! 거실의 공을 누르고 바닥을 톡 하면, 강아지가 쫓아가서 물고 돌아와요', '🗣️ 영어로 불러 봐요. Come here! 하면 달려오고, Sit down! 하면 앉아요', '💗 성격마다 노는 모습이 달라요. 바로 뛰는 친구, 느긋한 친구, 장난치는 친구를 찾아봐요'] },
   { v: '5.2', date: '12월 29일', items: ['🐶 나머지 강아지도 모두 동글동글 귀여워졌어요! 느긋이·콩떡이·방울이·도토·뭉실이와 공룡 옷 네 친구, 마을 친구 여덟 마리까지 표정이 생겼어요', '💗 이제 열여섯 친구 모두 성격이 있어요. 쓰다듬으면 저마다 다르게 반응해요', '🦖 공룡 친구를 염색하면 얼굴은 그대로, 옷 색만 바뀌어요'] },
   { v: '5.1', date: '12월 28일', items: ['🐶 포근이·몽글이·꼬미·노을이·나비·멍실이가 더 동글동글 귀여워졌어요! 눈을 깜빡이고, 웃고, 놀라고, 잘 때는 눈을 감아요', '💗 여섯 친구마다 성격이 달라요. 꼬미는 탐험, 노을이는 춤, 몽글이는 애교, 나비는 조심조심!', '🎀 첫 화면에서 몽글이와 나비도 바로 만날 수 있어요. 느긋이와 멍실이는 친구들 메뉴에 있어요'] },
@@ -9883,6 +9897,11 @@ function closeTopLayer() {
   return false;
 }
 window.addEventListener('popstate', () => { backDepth = 0; closeTopLayer(); });
+// 안드로이드 앱의 뒤로가기(@capacitor/app): 떠 있는 창부터 하나씩 닫고, 닫을 창이 없으면 앱을 끄지 않고 뒤로 보낸다
+(() => {
+  const app = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.App;
+  if (app && app.addListener) app.addListener('backButton', () => { if (!closeTopLayer()) { try { persist(); } catch (e) {} app.minimizeApp(); } });
+})();
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !e.repeat && closeTopLayer()) e.preventDefault();
 });
@@ -13075,7 +13094,8 @@ function start(hotData) {
     if (!HERO_ON) S.hero = 'none';   // 펫이 주인공: 예전에 고른 사람 주인공도 숨긴다(?hero=1이면 저장값 그대로)
     S.best = S.best || {};
     S.story = S.story || { i: 0, prog: 0 };
-    S.parent = Object.assign({ limit: 60, breakEvery: 30, bedtime: true }, S.parent);
+    // 처음 하는 가족은 밤에 켜도 바로 잠기지 않는다. 조금 논 뒤 보호자에게 정하게 한다(askParentTime). 하던 저장의 설정은 그대로 둔다
+    S.parent = Object.assign(S.pets.length ? { limit: 60, breakEvery: 30, bedtime: true } : { limit: 60, breakEvery: 30, bedtime: false, asked: false }, S.parent);
     if (S.pets.length && !S.tut) S.tut = { step: 'done', old: true };   // 이미 하던 저장은 튜토리얼 없이, 열린 곳을 닫지 않는다
     qaState();
     if (!S.pets.length) { showStart(); }

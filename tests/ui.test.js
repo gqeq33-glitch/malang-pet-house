@@ -856,3 +856,18 @@ test('공놀이: 성격마다 버릇이 다르고, 명령 6개가 모두 동작�
   assert.ok(html.includes("y.t - y.t0 > 6"), '공에 닿지 못해도 멈추지 않는다'); assert.ok(html.includes('left -= .05) toyStep('), '느린 기기도 같은 빠르기');
   const ui = html.slice(html.indexOf('function openToy()'), html.indexOf('function toyEnd(')); assert.ok(!/S\.coins|localStorage|fetch\(/.test(ui), '코인·점수가 없다');
 });
+
+test('출시 준비: 처음 하는 날 밤에 잠기지 않고, 안드로이드 뒤로가기는 창만 닫고, 준비 중인 기능은 보이지 않는다', () => {
+  assert.ok(html.includes('S.pets.length ? { limit: 60, breakEvery: 30, bedtime: true } : { limit: 60, breakEvery: 30, bedtime: false, asked: false }'), '새 저장만 밤 쉬기가 꺼진 채 시작, 하던 저장은 그대로');
+  assert.ok(html.includes('pa.asked === false && contSec >= 300'), '조금 논 뒤 보호자에게 묻는다'); assert.ok(html.includes('closeSheet(); parentGate(openParent);'), '시간 설정은 보호자 확인을 거친다');
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')); assert.ok(pkg.dependencies['@capacitor/app'], '뒤로가기 부품');
+  const src = html.slice(html.indexOf("(() => {\n  const app = window.Capacitor"), html.indexOf("window.addEventListener('keydown', e => {\n  if (e.key === 'Escape' && !e.repeat"));
+  assert.ok(src.length > 100);
+  const run = (native, left) => { let cb = null, min = 0; const app = { addListener: (n, f) => { assert.equal(n, 'backButton'); cb = f; }, minimizeApp: () => { min++; } };
+    Function('window', 'closeTopLayer', 'persist', src)({ Capacitor: { isNativePlatform: () => native, Plugins: { App: app } } }, () => left-- > 0, () => {}); return { cb, min: () => min }; };
+  const a = run(true, 2); a.cb(); a.cb(); assert.equal(a.min(), 0, '창이 있으면 앱은 그대로'); a.cb(); assert.equal(a.min(), 1, '닫을 창이 없을 때만 뒤로 보낸다');
+  assert.equal(run(false, 0).cb, null, '웹에서는 쓰지 않는다');
+  const pm = html.slice(html.indexOf('function openParent() {'), html.indexOf('/* ---------- 기록 백업'));
+  assert.ok(pm.includes('${ONLINE.CHAT_ENABLED ? `<h4>온라인 친구 방문</h4>') && pm.includes('${qaShow ? `<h4>시험 참여 기록</h4>'));
+  assert.ok(!pm.includes('아직 제공하지 않는') && !html.includes('새 그래픽 (털 재질'));
+});

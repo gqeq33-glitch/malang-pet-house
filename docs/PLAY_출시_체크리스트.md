@@ -7,7 +7,7 @@
 |---|---|
 | **대상 Android 버전** | Google Play는 2026-08-31부터 새 앱·업데이트에 **Android 16(API 36)** 을 요구한다. Capacitor 7(API 35)이라 거절될 상태였음 → **Capacitor 8.6으로 올림(API 36)**, CI Node 22, iOS 빌드는 Xcode 26 러너(macos-26) |
 | 자동 시험 | `npm test` 118/118, 출시 점검, 브라우저 스모크 시험 통과 (업그레이드 후 재실행) |
-| 휴대폰 스크린샷 | `docs/store-screenshots/play_1_home.png` ~ `play_4_village.png` (1080×1920, 실제 게임 화면) — `node tools/store_shots.js`로 다시 만들 수 있음 |
+| 휴대폰 스크린샷 | `docs/store-screenshots/play_1_home.png` ~ `play_8_parent.png` (1080×1920, 2026-12-30 실제 게임 화면 8장) — `node tools/store_shots.js`로 다시 만들 수 있음 |
 | 그래픽 이미지 | `docs/store-screenshots/play_feature_1024x500.png` |
 | 앱 아이콘 | `www/icons/icon-512.png` (512×512) |
 | 소개 문구(한·영) | `docs/STORE_SUBMISSION.md` 2장 |
