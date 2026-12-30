@@ -1,75 +1,80 @@
-"""App icon builder.
+"""앱 아이콘·스플래시 만들기 (강아지 멍실이).
 
-1) python tools/make_icons.py serve   -> opens a local page (http://127.0.0.1:8770/) that draws 몽글이 with the
-   game's own character code and posts two 1024px PNGs back to this script.
-2) The script then resizes them into every size the manifest / App Store / Play Store needs.
+1) node tools/shoot_icon.js corgi icon-head.png normal   -> 게임 모델을 투명 배경 1600px로 찍는다
+2) python tools/make_icons.py icon-head.png              -> 웹·안드로이드·아이폰 크기를 모두 만든다 (찍은 원본은 지워도 된다)
+
+모델: Meshy AI로 만든 모델을 고친 것, CC BY 4.0 (docs/ASSETS.md)
 """
-import base64, http.server, json, sys
+import sys
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "www" / "icons"
-html = (ROOT / "www" / "index.html").read_text(encoding="utf-8")
-code = html[html.index("const INK = "):html.index("function eggSVG")]
+OUT, ASSETS = ROOT / "www" / "icons", ROOT / "assets"
+N = 1024
 
-PAGE = f"""<!doctype html><meta charset="utf-8"><title>icon</title><body>
-<script>{code}
-async function draw(scale, bg = true, size = 1024, pet = true) {{
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  const x = c.getContext('2d');
-  const g = x.createRadialGradient(512, 390, 0, 512, 390, 760);
-  g.addColorStop(0, '#F3FFF9'); g.addColorStop(.42, '#F3FFF9'); g.addColorStop(.43, '#DDF4EA'); g.addColorStop(1, '#CDEFE2');
-  x.scale(size / 1024, size / 1024);
-  if (bg) {{ x.fillStyle = g; x.fillRect(0, 0, 1024, 1024); }}
-  if (!pet) return c.toDataURL('image/png');
-  const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(petSVG('bunny', {{ mood: 'happy', stage: 'kid', hat: 'ribbon' }}));
-  await img.decode();
-  const s = 1024 * scale; x.drawImage(img, 512 - s / 2, 532 - s / 2, s, s);
-  return c.toDataURL('image/png');
-}}
-(async () => {{
-  // maskable: 안드로이드가 원/물방울로 잘라도 캐릭터가 가운데 80% 안에 남도록 작게
-  const body = JSON.stringify({{ any: await draw(.86), mask: await draw(.64), fg: await draw(.64, false), bgonly: await draw(0, true, 1024, false), splash: await draw(.3, true, 2732) }});
-  const r = await fetch('/save', {{ method: 'POST', body }});
-  document.title = r.ok ? 'saved' : 'failed';
-}})();
-</script>"""
 
-def build(any_png: Path, mask_png: Path):
-    anyi = Image.open(any_png).convert("RGB"); mask = Image.open(mask_png).convert("RGB")
-    # 앱스토어 아이콘은 알파 채널이 있으면 거절되므로 RGB로 다시 저장
-    anyi.save(any_png); mask.save(mask_png)
-    icon_only = ROOT / "assets" / "icon-only.png"
-    if icon_only.exists(): Image.open(icon_only).convert("RGB").save(icon_only)
-    for size in (512, 192):
-        anyi.resize((size, size), Image.LANCZOS).save(OUT / f"icon-{size}.png")
-        mask.resize((size, size), Image.LANCZOS).save(OUT / f"maskable-{size}.png")
-    anyi.resize((180, 180), Image.LANCZOS).save(OUT / "apple-touch-icon.png")
-    anyi.resize((32, 32), Image.LANCZOS).save(OUT / "favicon-32.png")
-    print("icons:", sorted(p.name for p in OUT.iterdir()), flush=True)
+def sky(size, inner, outer, ring=True):
+    """가운데가 밝은 하늘색 바탕. ring이면 머리 뒤에 둥근 빛을 둔다."""
+    g = Image.radial_gradient("L").resize((size, size), Image.BICUBIC)
+    bg = Image.composite(Image.new("RGB", (size, size), outer), Image.new("RGB", (size, size), inner), g)
+    if ring:
+        m = Image.new("L", (size, size), 0)
+        r = size * .43
+        ImageDraw.Draw(m).ellipse([size / 2 - r, size * .47 - r, size / 2 + r, size * .47 + r], fill=80)
+        bg.paste(Image.new("RGB", (size, size), "#FFFFFF"), (0, 0), m.filter(ImageFilter.GaussianBlur(size / 400)))
+    return bg
 
-class H(http.server.BaseHTTPRequestHandler):
-    def do_GET(self):
-        self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers()
-        self.wfile.write(PAGE.encode("utf-8"))
-    def do_POST(self):
-        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        OUT.mkdir(parents=True, exist_ok=True)
-        for key, name in (("any", "icon-1024.png"), ("mask", "maskable-1024.png")):
-            (OUT / name).write_bytes(base64.b64decode(data[key].split(",", 1)[1]))
-        # Capacitor 네이티브 아이콘·스플래시 원본 (npx @capacitor/assets generate 가 읽는 이름)
-        assets = ROOT / "assets"; assets.mkdir(exist_ok=True)
-        for key, name in (("any", "icon-only.png"), ("fg", "icon-foreground.png"), ("bgonly", "icon-background.png"), ("splash", "splash.png")):
-            (assets / name).write_bytes(base64.b64decode(data[key].split(",", 1)[1]))
-        build(OUT / "icon-1024.png", OUT / "maskable-1024.png")
-        self.send_response(200); self.end_headers()
-    def log_message(self, *a): pass
+
+def crop(dog, side, cx, cy, size, edge=True):
+    """강아지 사진에서 정사각형(가운데 cx,cy / 한 변 side, 0~1 비율)을 잘라 size로 만든다. 작은 크기에서도 보이게 흰 테두리를 두른다."""
+    w = dog.width
+    im = dog.transform((size, size), Image.EXTENT, [(cx - side / 2) * w, (cy - side / 2) * w, (cx + side / 2) * w, (cy + side / 2) * w], Image.BICUBIC)
+    if not edge:
+        return im
+    a = im.getchannel("A")
+    k = size // 72
+    # 아래쪽 테두리가 잘린 몸을 감싸지 않게, 넉넉한 판에서 두껍게 만든 뒤 자른다
+    big = Image.new("L", (size + 4 * k, size + 4 * k), 0)
+    big.paste(a, (2 * k, 2 * k))
+    big.paste(a.crop((0, size - 1, size, size)).resize((size, 2 * k)), (2 * k, size + 2 * k))
+    fat = big.filter(ImageFilter.GaussianBlur(k * .8)).point(lambda v: min(255, max(0, (v - 12) * 9))).crop((2 * k, 2 * k, 2 * k + size, 2 * k + size))
+    out = Image.new("RGBA", (size, size), "#FFFFFF")
+    out.putalpha(ImageChops.lighter(fat, a))
+    out.alpha_composite(im)
+    return out
+
+
+def main(src):
+    dog = Image.open(src).convert("RGBA")
+    OUT.mkdir(parents=True, exist_ok=True)
+    ASSETS.mkdir(exist_ok=True)
+    bg = sky(N, "#8EDCF7", "#3FAEE0")
+    face = crop(dog, .64, .5, .315, N)          # 얼굴이 꽉 차는 기본 아이콘
+    safe = crop(dog, .88, .5, .335, N)          # 원·물방울로 잘려도 귀가 남는 아이콘
+    any_, mask = bg.copy(), bg.copy()
+    any_.paste(face, (0, 0), face)
+    mask.paste(safe, (0, 0), safe)
+    # 앱스토어 아이콘은 투명 채널이 있으면 거절되므로 RGB로 저장한다
+    any_.save(OUT / "icon-1024.png")
+    mask.save(OUT / "maskable-1024.png")
+    for s in (512, 192):
+        any_.resize((s, s), Image.LANCZOS).save(OUT / f"icon-{s}.png")
+        mask.resize((s, s), Image.LANCZOS).save(OUT / f"maskable-{s}.png")
+    any_.resize((180, 180), Image.LANCZOS).save(OUT / "apple-touch-icon.png")
+    any_.resize((32, 32), Image.LANCZOS).save(OUT / "favicon-32.png")
+    # Capacitor 네이티브 원본 (npx @capacitor/assets generate 가 읽는 이름)
+    any_.save(ASSETS / "icon-only.png")
+    safe.save(ASSETS / "icon-foreground.png")
+    bg.save(ASSETS / "icon-background.png")
+    sp = sky(2732, "#F3FFF9", "#CDEFE2", ring=False)
+    body = crop(dog, 1.04, .5, .5, 900)
+    sp.paste(body, ((2732 - 900) // 2, (2732 - 900) // 2), body)
+    sp.save(ASSETS / "splash.png")
+    print("아이콘:", sorted(p.name for p in OUT.iterdir()))
+
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["serve"]:
-        print("open http://127.0.0.1:8770/", flush=True)
-        http.server.HTTPServer(("127.0.0.1", 8770), H).serve_forever()
-    else:
-        build(OUT / "icon-1024.png", OUT / "maskable-1024.png")
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    main(sys.argv[1])
