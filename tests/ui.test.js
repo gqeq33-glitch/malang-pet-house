@@ -7,9 +7,9 @@ const path = require('node:path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'www', 'index.html'), 'utf8');
 const order = html.match(/const SPECIES_ORDER = \[([^\]]+)\]/)[1].match(/[a-z]+/g);
 
-test('대표 캐릭터 4종이 맨 앞에 있고, 첫 화면 5종은 사진 dog_1~dog_5 순서(꼬미·노을이·몽글이·나비·포근이)', () => {
+test('대표 캐릭터 4종이 맨 앞에 있고, 첫 화면 6종은 앱 아이콘의 멍실이 다음에 사진 dog_1~dog_5 순서(꼬미·노을이·몽글이·나비·포근이)', () => {
   assert.deepEqual(order.slice(0, 4), ['bear', 'bunny', 'dragon', 'fox']);
-  assert.ok(html.includes("const START_SPECIES = ['dragon', 'fox', 'bunny', 'kitten', 'bear'];"));
+  assert.ok(html.includes("const START_SPECIES = ['puppy', 'dragon', 'fox', 'bunny', 'kitten', 'bear'];"));
   assert.ok(html.includes("const DOG_IMG = { dragon: 'dog_1', fox: 'dog_2', bunny: 'dog_3', kitten: 'dog_4', bear: 'dog_5', puppy: 'dog_6', turtle: 'dog_7' };"));
 });
 test('사진 캐릭터: 로컬 assets/characters/ PNG가 있으면 사진, 없으면 그림으로 돌아가고, 외부 주소를 쓰지 않는다', () => {

@@ -82,7 +82,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .pick-name{font-family:var(--display);font-size:28px;margin:0}
 .pick-kind{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--soft);box-shadow:0 0 0 1.5px var(--line) inset}
 .pick-desc{margin:6px 0 0;text-align:center;line-height:1.55;max-width:32ch;text-wrap:pretty}
-.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.chips{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .chip{min-width:0;border:0;background:var(--paper);border-radius:18px;aspect-ratio:1;padding:4px;box-shadow:0 0 0 2px var(--line) inset;transition:transform .15s}
 .chip svg,.chip img.pic{width:100%;height:100%}
 .chip[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink) inset,0 4px 0 var(--chip,#ccc);transform:translateY(-3px);background:var(--chipbg,#fff)}
@@ -1005,7 +1005,7 @@ Object.assign(SPECIES, {
   }
 });
 const SPECIES_ORDER = ['bear', 'bunny', 'dragon', 'fox', 'kitten', 'puppy', 'otter', 'hamster', 'penguin', 'squirrel', 'turtle', 'sheep', 'trex', 'tri', 'stego', 'anky'];
-const START_SPECIES = ['dragon', 'fox', 'bunny', 'kitten', 'bear'];   // 첫 화면 5종: 꼬미·노을이·몽글이·나비·포근이 (사진 dog_1~dog_5 순서). 나머지는 친구들 메뉴에서 데려온다
+const START_SPECIES = ['puppy', 'dragon', 'fox', 'bunny', 'kitten', 'bear'];   // 첫 화면 6종: 앱 아이콘의 멍실이가 맨 앞(dog_6), 그다음 꼬미·노을이·몽글이·나비·포근이 (사진 dog_1~dog_5 순서). 나머지는 친구들 메뉴에서 데려온다
 /* ---------- 사진 캐릭터: www/assets/characters/의 PNG가 있으면 사진을, 없으면 지금 그림(SVG)을 쓴다 ----------
    강아지: dog_1~dog_7.png (상태별 dog_1_idle·_happy·_eat·_sleep.png가 있으면 그걸 먼저), 어린이: kid_idle·kid_happy·kid_talk.png
    파일은 게임과 같은 곳(로컬)에서만 읽는다(CSP img-src 'self'). 없거나 깨지면 조용히 그림으로 돌아간다.
@@ -9789,6 +9789,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '5.5', date: '12월 30일', items: ['🐶 앱 그림이 강아지 멍실이로 바뀌었어요! 첫 화면에서 멍실이를 바로 고를 수 있어요'] },
   { v: '5.4', date: '12월 30일', items: ['🌙 처음 만나는 날에는 밤에도 바로 놀 수 있어요. 놀이 시간은 조금 논 뒤 보호자와 정해요', '📱 안드로이드 앱에서 뒤로가기를 누르면 열려 있는 창만 닫혀요'] },
   { v: '5.3', date: '12월 30일', items: ['🎾 강아지랑 공놀이! 거실의 공을 누르고 바닥을 톡 하면, 강아지가 쫓아가서 물고 돌아와요', '🗣️ 영어로 불러 봐요. Come here! 하면 달려오고, Sit down! 하면 앉아요', '💗 성격마다 노는 모습이 달라요. 바로 뛰는 친구, 느긋한 친구, 장난치는 친구를 찾아봐요'] },
   { v: '5.2', date: '12월 29일', items: ['🐶 나머지 강아지도 모두 동글동글 귀여워졌어요! 느긋이·콩떡이·방울이·도토·뭉실이와 공룡 옷 네 친구, 마을 친구 여덟 마리까지 표정이 생겼어요', '💗 이제 열여섯 친구 모두 성격이 있어요. 쓰다듬으면 저마다 다르게 반응해요', '🦖 공룡 친구를 염색하면 얼굴은 그대로, 옷 색만 바뀌어요'] },
