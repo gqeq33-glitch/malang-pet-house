@@ -857,6 +857,24 @@ test('공놀이: 성격마다 버릇이 다르고, 명령 6개가 모두 동작�
   const ui = html.slice(html.indexOf('function openToy()'), html.indexOf('function toyEnd(')); assert.ok(!/S\.coins|localStorage|fetch\(/.test(ui), '코인·점수가 없다');
 });
 
+test('물어 와 놀이: 단계마다 정답이 하나뿐이고, 물건마다 모양이 있고, 끝내면 공과 화면이 돌아온다', () => {
+  const src = html.slice(html.indexOf('const BRING_KO = {'), html.indexOf('function openBring()')), jo = html.match(/const batchim = [^\n]+|function batchim[^\n]+/)[0] + '\n' + html.match(/const josa = [^\n]+/)[0];
+  const { bringRound, BRING_RIDDLE, BRING_KO, BRING_COLOR } = Function(jo + '\n' + src + ';return { bringRound, BRING_RIDDLE, BRING_KO, BRING_COLOR }')();
+  for (let n = 0; n < 300; n++) for (const st of [0, 1, 2, 5]) {
+    const qs = bringRound(st); assert.equal(qs.length, 5); assert.equal(new Set(qs.map(q => q.say)).size, 5);
+    for (const q of qs) {
+      const a = q.items[q.ans]; assert.equal(a.id, q.name); assert.ok(q.items.length >= 2 && q.items.length <= 4 && /가져다줘$/.test(q.ko), q.ko);
+      assert.equal(new Set(q.items.map(x => [x.id, x.c, x.big].join())).size, q.items.length, '똑같은 물건이 둘');
+      const m = q.say.match(/^Bring me the (?:(big|small) )?(?:(red|blue|yellow|green|purple) )?(\w+)[.!]$/), fit = m ? x => x.id === m[3] && (!m[2] || x.c === m[2]) && (!m[1] || x[m[1]]) : (r => x => r[2].includes(x.id) || r[3].includes(x.id))(BRING_RIDDLE.find(r => r[0] === q.say));
+      assert.equal(q.items.filter(fit).length, 1, '정답은 하나: ' + q.say); assert.ok(fit(a), q.say);
+    }
+  }
+  const thing = html.slice(html.indexOf('function thing(id, c, k)'), html.indexOf('function fetStart(')); for (const id in BRING_KO) assert.ok(thing.includes(`id === '${id}'`), id + ' 모양');
+  assert.ok(html.includes('ball = toy.fet.real; ball.m.visible = true;'), '원래 공을 돌려놓는다');
+  const ui = html.slice(html.indexOf('function openBring()'), html.indexOf('function patPet()')); assert.ok(ui.includes('clearTimeout(timer); clearTimeout(idle); engStop();')); assert.ok(!/S\.coins|fetch\(/.test(ui), '틀려도 잃는 것이 없다');
+  assert.ok(html.includes('id="hubBring"') && html.includes("dataset.game === 'bring'"), '메뉴에 있다');
+});
+
 test('출시 준비: 처음 하는 날 밤에 잠기지 않고, 안드로이드 뒤로가기는 창만 닫고, 준비 중인 기능은 보이지 않는다', () => {
   assert.ok(html.includes('S.pets.length ? { limit: 60, breakEvery: 30, bedtime: true } : { limit: 60, breakEvery: 30, bedtime: false, asked: false }'), '새 저장만 밤 쉬기가 꺼진 채 시작, 하던 저장은 그대로');
   assert.ok(html.includes('pa.asked === false && contSec >= 300'), '조금 논 뒤 보호자에게 묻는다'); assert.ok(html.includes('closeSheet(); parentGate(openParent);'), '시간 설정은 보호자 확인을 거친다');
