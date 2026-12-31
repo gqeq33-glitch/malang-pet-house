@@ -1,6 +1,6 @@
 // 말랑 펫하우스 오프라인 캐시.
 // 게임 파일을 바꿔 다시 올릴 때는 VERSION 숫자를 올려야 기존 설치본도 새 파일을 받는다.
-const VERSION = 'malang-v102';
+const VERSION = 'malang-v103';
 // 꼭 있어야 하는 파일: 하나라도 없으면 새 버전 설치를 멈추고 예전 버전을 계속 쓴다
 const CORE = [
   './',
@@ -66,7 +66,8 @@ self.addEventListener('activate', e => {
           .then(() => self.clients.claim())
           // 예전 버전을 쓰던 화면: 보이는 화면에는 알려서 놀이가 끝난 뒤 다시 열게 하고, 뒤에 있는 화면은 바로 다시 연다
           .then(() => old.length ? self.clients.matchAll({ type: 'window' }) : [])
-          .then(list => Promise.all(list.map(c => c.visibilityState === 'visible' ? c.postMessage({ type: 'malang-updated' }) : c.navigate(c.url).catch(() => {}))));
+          // 다시 열기는 기다리지 않는다: 여기서 기다리면 '전환은 화면을, 화면은 전환을' 서로 기다려 게임이 몇 분 동안 안 열린다
+          .then(list => { list.forEach(c => c.visibilityState === 'visible' ? c.postMessage({ type: 'malang-updated' }) : c.navigate(c.url).catch(() => {})); });
       })
   );
 });

@@ -222,6 +222,20 @@ test('서비스 워커(모의 실행): 인터넷이 끊기면 저장본을, 연�
   await new Promise(r => setTimeout(r, 5));
   assert.equal(saved.get('index.html'), 'NEW');
 });
+test('서비스 워커(모의 실행): 새 버전 전환은 가려진 화면이 다시 열리기를 기다리지 않는다', async () => {
+  const handlers = {}, opened = [], told = [];
+  const clients = [
+    { visibilityState: 'hidden', url: 'https://a/', navigate: u => { opened.push(u); return new Promise(() => {}); } }, // 실제 브라우저처럼 전환이 끝나야 열린다
+    { visibilityState: 'visible', url: 'https://a/', postMessage: m => told.push(m.type) }
+  ];
+  const sandbox = { self: { addEventListener: (n, f) => { handlers[n] = f; }, clients: { claim: async () => {}, matchAll: async () => clients } }, location: { origin: 'https://a' }, URL,
+    caches: { keys: async () => ['malang-v1'], delete: async () => true } };
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'www', 'sw.js'), 'utf8'), sandbox);
+  let work; handlers.activate({ waitUntil: p => { work = p; } });
+  let timer; const late = new Promise(r => { timer = setTimeout(() => r('멈춤'), 500); });
+  assert.notEqual(await Promise.race([work.then(() => '끝'), late]), '멈춤'); clearTimeout(timer);
+  assert.deepEqual(opened, ['https://a/']); assert.deepEqual(told, ['malang-updated']);
+});
 test('새 학습 기록: 정상 값은 통과하고 위조 값은 거부한다', () => {
   const good = save({ eng: { level: 3, days: 4, lastDay: 'Fri Nov 06 2026', week: { id: 2965, days: 2, got: false }, weeks: 1, stars: 30, reviews: 2, w: { apple: { b: 6, due: 1, m: 2 } } } });
   const r = strict(good); assert.equal(r.err, undefined);
