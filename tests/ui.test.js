@@ -871,3 +871,22 @@ test('출시 준비: 처음 하는 날 밤에 잠기지 않고, 안드로이드 
   assert.ok(pm.includes('${ONLINE.CHAT_ENABLED ? `<h4>온라인 친구 방문</h4>') && pm.includes('${qaShow ? `<h4>시험 참여 기록</h4>'));
   assert.ok(!pm.includes('아직 제공하지 않는') && !html.includes('새 그래픽 (털 재질'));
 });
+test('뜻 풀이는 받침에 맞는 조사를 쓰고, 영어 뒤에 조사를 붙이지 않는다', () => {
+  const a = html.indexOf('const batchim = '), b = html.indexOf('const shuffle = ', a);
+  const means = new Function(html.slice(a, b) + 'return means;')();
+  assert.equal(means('ball', '공'), 'ball: "공"이라는 뜻이에요.');
+  assert.equal(means('fish', '물고기'), 'fish: "물고기"라는 뜻이에요.');
+  assert.equal(means('"I am happy."', '나는 행복해요.'), '"I am happy.": "나는 행복해요."라는 뜻이에요.');
+  assert.ok(!/\}"라는/.test(html), '받침을 보지 않는 "라는"이 남아 있지 않다');
+});
+test('앱 음성은 차례대로 나오고, 새 말이 시작되면 밀린 말은 버린다', async () => {
+  const cut = (x, y) => html.slice(html.indexOf(x), html.indexOf(y, html.indexOf(x)));
+  const said = [], nat = { stop: async () => {}, speak: async o => { said.push(o.text); } };
+  const { engSay, engStop } = new Function('nativeTTS', 'engCanSpeak', 'engState', 'noEngVoice', cut('function engStop()', '// 글을 아직 못 읽는') + 'let speechTimer = 0, speechWait = []; return { engSay, engStop };')(() => nat, () => true, () => ({}), () => false);
+  engSay('잘 듣고', { lang: 'ko-KR' }); engSay('apple', { queue: true }); await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(said, ['잘 듣고', 'apple']);
+  engSay('one'); engSay('two', { queue: true }); engSay('three'); await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(said.slice(2), ['three']);
+  engSay('four'); engStop(); await new Promise(r => setTimeout(r, 5));
+  assert.equal(said.length, 3);
+});

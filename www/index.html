@@ -232,6 +232,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .ntag{position:absolute;transform:translate(-50%,-100%);font-family:var(--display);font-size:13px;background:rgba(255,255,255,.92);padding:2px 9px;border-radius:99px;box-shadow:0 0 0 2px var(--ink) inset;white-space:nowrap}
 .ntag i{font-style:normal;color:#E8476A}
 .fade{position:absolute;inset:0;background:#FFF6E9;opacity:0;pointer-events:none;z-index:8;transition:opacity .35s}
+.fade-go{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:20px;color:var(--ink)}.fade-go span{width:130px;height:130px;animation:fadeHop .6s ease-in-out infinite alternate}.fade-go img,.fade-go svg{width:100%;height:100%;object-fit:contain}
+@keyframes fadeHop{to{transform:translateY(-16px)}}
+@media (prefers-reduced-motion:reduce){.fade-go span{animation:none}}
 .fade.on{opacity:1}
 .talk{position:absolute;left:0;right:0;bottom:0;z-index:25;background:var(--paper);border-radius:26px 26px 0 0;box-shadow:0 -2.5px 0 var(--ink),0 -10px 30px rgba(53,67,90,.15);padding-block:14px max(16px,env(safe-area-inset-bottom,0px));animation:slideup .25s cubic-bezier(.2,1.2,.4,1)}
 .talk-head{display:flex;align-items:center;gap:10px}
@@ -1700,7 +1703,7 @@ function addXP(n) {
     World.transform(formBefore, () => {
       confetti(110); sfx('hatch');
       toast(`✨ 변신! ${FORMS[f].name} ${p.name}`);
-      say(`짜잔! ${p.name}가 ${FORMS[f].name} 모습으로 변신했어요!`, 6000);
+      say(`짜잔! ${josa(p.name, '이', '가')} ${FORMS[f].name} 모습으로 변신했어요!`, 6000);
     });
   } else { sfx('up'); toast(`레벨 업! Lv.${p.level}  보너스 10코인`); confetti(40); }
 }
@@ -4463,8 +4466,8 @@ const World = (() => {
     }
   }
 
-  function fadeTo(fn) {
-    const f = $('#fade'); f.classList.add('on');
+  function fadeTo(fn, label = '') {
+    const f = $('#fade'), p = P(); f.innerHTML = label ? `<div class="fade-go" role="status"><span>${petPic(p.sp, { mood: 'happy', stage: stageOf(p.level) })}</span><b>${label}</b></div>` : ''; f.classList.add('on');   // 처음 가는 곳은 그림을 준비하느라 몇 초 걸릴 수 있다
     setTimeout(() => { fn(); setTimeout(() => f.classList.remove('on'), 120); }, 380);
   }
   // ---------- 집 꾸미기 가구 ----------
@@ -5861,7 +5864,7 @@ const World = (() => {
         const pos = L.pos && L.pos[0] === landIsland && landRules.free(landIsland, L.pos[1], L.pos[2]) ? [L.pos[1], L.pos[2]] : landIsland === 'home' ? [4.5, 7.2] : [4.5, 4.5];
         st.x = LX + pos[0]; st.z = pos[1]; st.path = []; st.mode = 'idle'; st.at = null; st.lift = 0; st.face = st.faceGoal = 0; st.camX = st.x; st.camZ = st.z; st.idleT = 4;
         renderHUD();
-      });
+      }, '내 땅으로 가는 중이에요');
     },
     landRefresh(L) { if (landG && st.area === 'land') landRebuild(L); },
     setCarColor(c) { carColor = c; if (rideKind === 'car') setRide('car'); },
@@ -5884,7 +5887,7 @@ const World = (() => {
       fadeTo(() => {
         setArea('village'); st.x = VX + VSPOTS.gate[0]; st.z = VSPOTS.gate[1]; st.path = []; st.mode = 'idle'; st.at = null; st.lift = 0;
         st.face = Math.PI / 2; st.faceGoal = 0; st.camX = VX - 12.5; st.camZ = 0; st.idleT = 4; onEnterVillage();
-      });
+      }, '마을로 가는 중이에요');
     },
     goHome(cb) {
       if (st.area === 'land') return this.leaveLand('house', cb);
@@ -6598,6 +6601,8 @@ const FRIENDS = {
 // 받침에 맞는 조사: josa('토실', '과', '와') → '토실과'
 const batchim = s => { const c = s.charCodeAt(s.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0; };
 const josa = (s, a, b) => s + (batchim(s) ? a : b);
+// 영어 말의 뜻 풀이: means('ball', '공') → 'ball: "공"이라는 뜻이에요.' (영어 뒤에는 조사를 붙이지 않는다)
+const means = (en, ko, kind = '뜻이에요') => `${en}: "${ko}"${batchim(ko.replace(/[^가-힣A-Za-z0-9]+$/, '')) ? '이라는' : '라는'} ${kind}.`;
 const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
 
 const INTRO = {
@@ -6886,7 +6891,7 @@ function landNextTip(L) {
   if (landHas(L, 'garage') && !(L.car && L.car.built)) { const C = L.car || { parts: [] }, k = CAR_PARTS.find(x => !C.parts.includes(x)); if (k) return { t: `🔧 자동차 부품 모으기: ${CAR_PART_INFO[k].e} ${CAR_PART_INFO[k].name} — ${CAR_PART_INFO[k].how}`, act: 'garage' }; return { t: '🔧 부품을 다 모았어요! 차고에서 조립해요', act: 'garage' }; }
   if (landHas(L, 'hall') && !(L.nation && L.nation.residents.length)) return { t: '🏛️ 내 나라에 친구를 주민으로 초대해요', act: 'nation' };
   const nx = LAND_REWARDS.find(r => !L.claimed.includes(r.id));
-  if (nx) return { t: `📚 영어 Lv.${nx.lv}이 되면 ${nx.rooms.length && nx.id !== 'garden' ? '집 방이 늘어나요' : '새 땅이 열려요'} (지금 Lv.${engState().level})`, act: 'progress' };
+  if (nx) return { t: `📚 영어 Lv.${nx.lv}에 도달하면 ${nx.rooms.length && nx.id !== 'garden' ? '집 방이 늘어나요' : '새 땅이 열려요'} (지금 Lv.${engState().level})`, act: 'progress' };
   return { t: '🌷 마음껏 꾸며 봐요!', act: 'build' };
 }
 // 진행 상황: 현재 등급, 다음 땅 보상, 필요한 영어 활동 수(경험치와 처음 하는 레슨 수 어림)
@@ -7248,7 +7253,7 @@ function libAsk(msg) {
 }
 function libPick(o) {
   // 틀려도 벌점 없이 왜 어색한지와 정답을 보여 주고 다시
-  if (!libOK(o.en)) { sfx('bad'); return libAsk(`음, "${o.en}"는 ${o.why} 이렇게 말해 볼까: "${LIB_MODEL}" (이 책 빌려도 될까요?)`); }
+  if (!libOK(o.en)) { sfx('bad'); return libAsk(`음, "${o.en}"? ${o.why} 이렇게 말해 볼까: "${LIB_MODEL}" (이 책 빌려도 될까요?)`); }
   fs('kokkal').q = 'carry'; libHint = 0; libOrder = null; persist(); sfx('up'); engSay('Sure! Here you are.');
   return { text: `"${o.en}" 아주 공손하구나! 꼬깔: "Sure! Here you are." (그럼! 여기 있단다) 반짝이에게 이 공룡 그림책을 전해 주렴.`, choices: [
     { label: '🔊 Sure! Here you are. 듣기', fn: () => { engSay('Sure! Here you are.'); return { text: '"Sure!"는 "그럼, 좋아!"라는 뜻이에요. 부탁을 들어줄 때 써요.', choices: [{ label: '다녀올게요! 📚', fn: () => null }] }; } },
@@ -7304,7 +7309,7 @@ function flwAsk(msg) {
   };
 }
 function flwPick(o) {
-  if (!flwOK(o.en)) { sfx('bad'); return flwAsk(`음, "${o.en}"는 ${o.why} 이렇게 말해 볼까: "${FLW_MODEL}" (빨간 꽃 하나 주실래요?)`); }
+  if (!flwOK(o.en)) { sfx('bad'); return flwAsk(`음, "${o.en}"? ${o.why} 이렇게 말해 볼까: "${FLW_MODEL}" (빨간 꽃 하나 주실래요?)`); }
   fs('porong').q2 = 'plant'; flwHint = 0; flwOrder = null; persist(); sfx('up'); engSay('Here you are!'); World.setFlowerBed('plant');
   return { text: `"${o.en}" 아주 예쁘게 말했어! 포롱: "Here you are!" (여기 있어) 빨간 튤립이야. 꽃집 앞 빈 화단(🌱)에 심어 줄래?`, choices: [{ label: '심으러 갈게요! 🌷', fn: () => null }] };
 }
@@ -7384,7 +7389,7 @@ function campAsk(msg) {
   };
 }
 function campPick(o) {
-  if (!campOK(o.en)) { sfx('bad'); return campAsk(`음, "${o.en}"는 ${o.why} 이렇게 말해 볼까: "${CAMP_MODEL}" (손전등 하나 주실래요?)`); }
+  if (!campOK(o.en)) { sfx('bad'); return campAsk(`음, "${o.en}"? ${o.why} 이렇게 말해 볼까: "${CAMP_MODEL}" (손전등 하나 주실래요?)`); }
   fs('ruru').q2 = 'decor'; campHint = 0; campOrder = null; campSel = campStyle(); persist(); sfx('up'); engSay('Here you are!');
   return campDecor(`"${o.en}" 좋아! 루루: "Here you are!" (여기 있어) 🔦 이제 텐트와 캠프를 꾸며 볼까?`);
 }
@@ -9484,7 +9489,10 @@ function renderQuest(hide) {
     qb.innerHTML = `<span class="q-tx"><span class="q-ch">📜 ${CHAPTERS[q.ch]} · ${S.story.i + 1}/${STORY.length}</span><b>${q.text}${q.goal > 1 ? ` <em>${prog}/${q.goal}</em>` : ''}</b></span><span class="q-go">${q.go ? '가기 ▶' : '도움말'}</span>`;
   } else qb.innerHTML = '<span class="q-tx"><span class="q-ch">📜 말랑 모험</span><b>모든 모험 완료! 🎉</b></span><span class="q-go">닫기</span>';
   World.setGuide(questTarget());
+  // 유아: 새 할 일이 나오면 한 번 읽어 준다 (놀이·창이 열려 있으면 닫힌 뒤에)
+  if (q && !qb.hidden && questSaid !== q.id && kidVoice() && !gameOn && !document.querySelector('.scrim')) { questSaid = q.id; setTimeout(() => { if (!gameOn && !document.querySelector('.scrim')) koSay(q.text); }, 900); }
 }
+let questSaid = '';
 // '가기 ▶': 다른 곳에 있으면 그곳으로 데려다주고, 할 일을 바로 연다
 function goQuest() {
   const q = STORY[S.story.i]; if (!q) return;
@@ -9506,6 +9514,7 @@ function goQuest() {
 $('#questBtn').addEventListener('click', () => {
   sfx('tap');
   if (!STORY[S.story.i]) { S.story.doneSeen = true; persist(); return renderHUD(); }
+  if (kidVoice()) koSay(STORY[S.story.i].text);
   goQuest();
 });
 
@@ -9789,6 +9798,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '5.6', date: '12월 31일', items: ['🔊 유아 단계에서는 할 일과 문제를 한국어로 읽어 줘요', '💡 문제를 틀리면 답을 바로 보여 주지 않고 한 번 더 고를 수 있어요. 한 번에 맞힐수록 선물이 커져요', '🐾 마을에 갈 때 강아지가 폴짝폴짝 기다려 줘요'] },
   { v: '5.5', date: '12월 30일', items: ['🐶 앱 그림이 강아지 멍실이로 바뀌었어요! 첫 화면에서 멍실이를 바로 고를 수 있어요'] },
   { v: '5.4', date: '12월 30일', items: ['🌙 처음 만나는 날에는 밤에도 바로 놀 수 있어요. 놀이 시간은 조금 논 뒤 보호자와 정해요', '📱 안드로이드 앱에서 뒤로가기를 누르면 열려 있는 창만 닫혀요'] },
   { v: '5.3', date: '12월 30일', items: ['🎾 강아지랑 공놀이! 거실의 공을 누르고 바닥을 톡 하면, 강아지가 쫓아가서 물고 돌아와요', '🗣️ 영어로 불러 봐요. Come here! 하면 달려오고, Sit down! 하면 앉아요', '💗 성격마다 노는 모습이 달라요. 바로 뛰는 친구, 느긋한 친구, 장난치는 친구를 찾아봐요'] },
@@ -10021,7 +10031,7 @@ function openShop(tab = 'hat') {
         const id = r.dataset.room;
         if (!S.rooms.includes(id)) {
           if (S.coins < ROOMS[id].price) return toast(`코인이 ${ROOMS[id].price - S.coins}개 모자라요`);
-          S.coins -= ROOMS[id].price; S.rooms.push(id); sfx('buy'); toast(`${ROOMS[id].name}으로 이사했어요!`);
+          S.coins -= ROOMS[id].price; S.rooms.push(id); sfx('buy'); toast(`${josa(ROOMS[id].name, '으로', '로')} 이사했어요!`);
         }
         S.room = id; render(); persist(); return openShop('room');
       }
@@ -11164,18 +11174,19 @@ const nativeTTS = () => (window.Capacitor?.isNativePlatform?.() ? window.Capacit
 const engCanSpeak = () => !!nativeTTS() || ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window);
 function engStop() {
   const n = nativeTTS();
-  if (n) { n.stop().catch(() => {}); return; }
+  if (n) { natGen++; engSpeaking = 0; n.stop().catch(() => {}); return; }
   clearTimeout(speechTimer); speechTimer = 0; speechWait = [];
   if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) {} }
 }
-let engSpeaking = 0;
+let engSpeaking = 0, natQ = Promise.resolve(), natGen = 0;   // natQ: 앱 음성은 앞말이 끝난 뒤 차례로, natGen: 새 말이 시작되면 밀려 있던 말은 버린다
 function engSay(text, o = {}) {
   if (!engCanSpeak()) return;   // 영어 소리는 학습 내용이라 효과음 설정과 따로 둔다
   const nat = nativeTTS();
   if (nat) {
-    engSpeaking++;
-    const speak = () => nat.speak({ text, lang: o.lang || 'en-US', rate: o.rate || (engState().slow ? .62 : .92), pitch: 1, volume: 1, category: 'playback', queueStrategy: o.queue ? 1 : 0 }).catch(() => {}).then(() => { engSpeaking = Math.max(0, engSpeaking - 1); });
-    if (o.queue) speak(); else nat.stop().catch(() => {}).then(speak);
+    if (!o.queue) { natGen++; engSpeaking = 0; }
+    const g = natGen; engSpeaking++;
+    const speak = () => g !== natGen ? undefined : nat.speak({ text, lang: o.lang || 'en-US', rate: o.rate || (engState().slow ? .62 : .92), pitch: 1, volume: 1, category: 'playback', queueStrategy: 0 }).catch(() => {}).then(() => { if (g === natGen) engSpeaking = Math.max(0, engSpeaking - 1); });
+    natQ = o.queue ? natQ.then(speak) : nat.stop().catch(() => {}).then(speak);
     return;
   }
   const lang = o.lang || 'en-US';
@@ -11192,6 +11203,12 @@ function engSay(text, o = {}) {
     speechWait = [u]; clearTimeout(speechTimer);
     speechTimer = setTimeout(() => { speechTimer = 0; const list = speechWait; speechWait = []; list.forEach(x => speechSynthesis.speak(x)); }, 60);
   } catch (e) {}
+}
+// 글을 아직 못 읽는 아이(유아 단계, 또는 단계를 고르기 전 첫 시작)에게는 할 일과 문제를 한국어로 읽어 준다
+const kidVoice = () => { const st = engState().stage; return st === 0 || ((st === null || st === undefined) && !!S.tut && !S.tut.old && S.tut.step !== 'done'); };
+function koSay(text, o = {}) {
+  if (!nativeTTS() && allVoices().length && !engVoice('ko-KR')) return;   // 한국어 음성이 없는 기기에서 다른 언어 음성이 읽지 않게
+  const t = String(text).replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim(); if (t) engSay(t, { lang: 'ko-KR', rate: 1, ...o });
 }
 let speechTimer = 0, speechWait = [], warnedVoice = false;
 function warnNoEngVoice() { if (warnedVoice) return; warnedVoice = true; toast('이 기기에 영어 음성이 없어 소리를 낼 수 없어요. 영어 지도의 🔊 목소리를 눌러 주세요'); }
@@ -11361,10 +11378,10 @@ function engReviewQuiz() {
 // 문제 유형별 안내 캐릭터: 듣기는 여우, 단어는 토끼, 문장과 설명은 곰
 // 틀렸을 때 보여 주는 짧은 해설
 function engWhy(q) {
-  if (q.x) return `${q.x.w}: "${q.x.k}"라는 뜻이에요.`;
+  if (q.x) return means(q.x.w, q.x.k);
   if (q.type === 'blank') return `문장 뜻: ${q.k}`;
-  if (q.type === 'talk' || q.type === 'hear') return `"${q.q}"는 "${q.k}"라는 말이에요. 그래서 이렇게 대답해요.`;
-  if (q.type === 'order' || q.type === 'type' || q.type === 'dict' || q.type === 'produce') return `"${q.a}"는 "${q.k}"라는 뜻이에요.`;
+  if (q.type === 'talk' || q.type === 'hear') return `${means(`"${q.q}"`, q.k, '말이에요')} 그래서 이렇게 대답해요.`;
+  if (q.type === 'order' || q.type === 'type' || q.type === 'dict' || q.type === 'produce') return means(`"${q.a}"`, q.k);
   if (q.type === 'meaning') return `"${q.w}"의 뜻이에요.`;
   if (q.type === 'read') return '글을 다시 읽어 보면 답이 있어요.';
   return '';
@@ -11378,7 +11395,7 @@ function engLesson(stageIdx, unit, reviewList) {
   const first = review ? false : !engDone(unit);
   const cards = first ? [...engWords(unit).map(x => ({ en: x.w, k: x.k, e: x.e, l: x.l, say: x.l ? (engLetterSay(x)) : x.w })), ...(unit.s || []).slice(0, 3).map(x => ({ en: x[0], k: x[1], say: x[0] })), ...(unit.d || []).map(x => ({ dlg: x, say: x[0] }))] : [];
   const quiz = reviewList || engQuiz(stageIdx, unit), total = quiz.length;
-  let ci = 0, qi = 0, firstTry = 0, answered = false, cur = null, timer = 0, retried = new Set();
+  let ci = 0, qi = 0, firstTry = 0, answered = false, cur = null, timer = 0, retried = new Set(), missed = false, lastAsk = '';
   const wrap = document.createElement('div'); wrap.id = 'game'; wrap.className = 'eng';
   wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', '말랑 영어');
   wrap.innerHTML = `<div class="g-top gut"><span class="ttl">${review ? escapeHTML(reviewList.title || '🔁 복습') : `${unit.e} ${escapeHTML(unit.t)}`}</span><button class="icon-btn" id="eSlow" aria-label="천천히 듣기" aria-pressed="${!!e.slow}">🐢</button><button class="icon-btn" id="gClose" aria-label="그만하기">✕</button></div>
@@ -11407,13 +11424,13 @@ function engLesson(stageIdx, unit, reviewList) {
     main.innerHTML = `<div class="e-card"><p class="e-tag">새로 배워요 ${ci + 1}/${cards.length}</p>${ci === 0 && engMeta(unit)[2] ? `<p class="e-goal">🎯 오늘의 목표: ${escapeHTML(engMeta(unit)[2])}</p>` : ''}${c.l ? `<div class="e-letter">${c.l}<small>${c.l.toLowerCase()}</small></div>` : ''}${c.e && !unit.noPic ? `<div class="e-pic">${c.e}</div>` : ''}<div class="e-word${c.en.length > 14 ? ' long' : ''}">${escapeHTML(c.en)}</div><div class="e-ko">${escapeHTML(c.k)}</div>${sayBtn('eSay', true)}</div>`;
     foot.innerHTML = '<button class="candy primary e-next" id="eNext">다음 ▶</button>';
     bind('eSay', () => engSay(c.say)); bind('eNext', () => { ci++; showCard(); });
-    if (kid && ci === 0) { engSay('잘 듣고 따라 말해 봐요', { lang: 'ko-KR', rate: 1 }); engSay(c.say, { queue: true }); } else engSay(c.say);
+    if (kid && ci === 0) { koSay('잘 듣고 따라 말해 봐요'); engSay(c.say, { queue: true }); } else engSay(c.say);
     wrap.querySelector('#eNext').focus({ preventScroll: true });
   }
   const PROMPT = { listenPic: '잘 듣고 맞는 그림을 골라요', letter: '이 글자로 시작하는 그림은?', picWord: '그림에 맞는 단어는?', wordKo: '무슨 뜻일까요?', koWord: '영어로 뭐라고 할까요?', spell: '글자를 순서대로 눌러요', order: '단어를 순서대로 눌러 문장을 만들어요', meaning: '무슨 뜻일까요?', blank: '빈칸에 알맞은 말은?', talk: '알맞은 대답을 골라요', read: '글을 읽고 답해요', hear: '잘 듣고 알맞은 대답을 골라요', type: '친구의 말에 영어로 대답해 봐요', dict: '잘 듣고 들리는 문장을 그대로 써요', produce: '한국어를 보고 영어로 써 봐요' };
   function showQ() {
     if (qi >= quiz.length) return finish();
-    cur = quiz[qi]; answered = false; setBar(); clearTimeout(timer);
+    cur = quiz[qi]; answered = missed = false; setBar(); clearTimeout(timer);
     const q = cur; let head = '';
     if (q.type === 'listenPic') head = sayBtn('eSay', true);
     if (q.type === 'letter') head = `<div class="e-letter">${q.l}<small>${q.l.toLowerCase()}</small></div>${sayBtn('eSay')}`;
@@ -11438,9 +11455,11 @@ function engLesson(stageIdx, unit, reviewList) {
       ? `<div class="e-ans${q.type === 'spell' ? ' sp' : ''}" id="eAns" aria-label="내가 만든 답"></div><div class="e-tiles" id="eTiles">${q.parts.map((t, i) => `<button class="e-tile" data-t="${i}">${escapeHTML(t)}</button>`).join('')}</div>`
       : `<div class="e-opts${q.pic ? ' pic' : ''}${opts.length === 3 ? ' three' : ''}" id="eOpts">${opts.map((o, i) => `<button class="e-opt" data-o="${i}"><small>${i + 1}</small>${escapeHTML(o)}</button>`).join('')}</div>`}`;
     foot.innerHTML = '';
+    // 유아: 문제 종류가 바뀔 때마다 무엇을 할지 한국어로 먼저 읽어 준다
+    const asked = main.querySelector('.e-prompt > span:last-child').textContent, ask = kid && asked !== lastAsk ? asked : ''; lastAsk = asked;
     bind('eSay', () => engSay(q.say));
     bind('eShow', ev => { wrap.querySelector('#eHeard').hidden = false; ev.currentTarget.remove(); });
-    if (q.say && q.type !== 'read') { if (kid && qi === 0) { engSay(PROMPT[q.type], { lang: 'ko-KR', rate: 1 }); engSay(q.say, { queue: true }); } else engSay(q.say); }
+    if (q.say && q.type !== 'read') { if (ask) { koSay(ask); engSay(q.say, { queue: true }); } else engSay(q.say); } else if (ask) koSay(ask);
     if (typing) {
       const inp = main.querySelector('#eIn');
       main.querySelector('#eForm').addEventListener('submit', ev => {
@@ -11471,10 +11490,24 @@ function engLesson(stageIdx, unit, reviewList) {
     }
   }
   function judge(ok, btn) {
-    answered = true; const q = cur;
-    if (q.key) engMark(q.key, ok);
-    if (ok) { if (!retried.has(q)) firstTry++; e.right = (e.right || 0) + 1; dayEngState().right++; e.stars = (e.stars || 0) + 1; } else e.wrong = (e.wrong || 0) + 1;
-    if (!retried.has(q)) { e.recent = [...(e.recent || []), ok ? 1 : 0].slice(-20); }
+    const q = cur;
+    // 처음 틀리면 답을 바로 알려 주지 않고, 틀린 보기만 지우고 한 번 더 고르게 한다 (졸업 시험과 보기 두 개짜리는 제외)
+    if (!ok && btn && !missed && !unit.exam && main.querySelectorAll('.e-opt').length > 2) {
+      missed = true; btn.disabled = true; btn.classList.add('wrong');
+      if (q.key) engMark(q.key, false);
+      e.wrong = (e.wrong || 0) + 1;
+      if (!retried.has(q)) { e.recent = [...(e.recent || []), 0].slice(-20); retried.add(q); quiz.push(q); }
+      const pet = main.querySelector('.e-pet'); if (pet) { pet.innerHTML = petFace('think', 'think'); pet.classList.add('think'); }
+      sfx('bad'); foot.innerHTML = '<p class="e-fb no">괜찮아요! 한 번 더 골라 봐요</p>';
+      if (kid) koSay('괜찮아요! 한 번 더 골라 봐요'); if (q.say && q.type !== 'read') engSay(q.say, { queue: kid });
+      const left = main.querySelector('.e-opt:not(:disabled)'); if (left) left.focus({ preventScroll: true });
+      return;
+    }
+    answered = true;
+    if (missed) { if (ok) { e.right = (e.right || 0) + 1; dayEngState().right++; } }   // 두 번째 고르기: 틀린 기록은 이미 남겼다
+    else if (q.key) engMark(q.key, ok);
+    if (missed) {} else if (ok) { if (!retried.has(q)) firstTry++; e.right = (e.right || 0) + 1; dayEngState().right++; e.stars = (e.stars || 0) + 1; } else e.wrong = (e.wrong || 0) + 1;
+    if (!missed && !retried.has(q)) { e.recent = [...(e.recent || []), ok ? 1 : 0].slice(-20); }
     main.querySelectorAll('.e-opt').forEach(b => { b.disabled = true; if (b.textContent.slice(1) === q.a) b.classList.add('right'); });
     if (btn && !ok) btn.classList.add('wrong');
     // 틀려도 울거나 혼내지 않는다: 안내 캐릭터가 고개를 끄덕이며 힌트를 준다
@@ -11485,7 +11518,7 @@ function engLesson(stageIdx, unit, reviewList) {
       sfx('correct'); engSay(q.sayOk || q.say || q.a); engSay(praise, { queue: true, rate: 1 });
       foot.innerHTML = `<p class="e-fb ok"><span class="e-star-pop" aria-hidden="true">⭐</span> ${praise}${['type', 'dict', 'produce'].includes(q.type) ? ` <span class="e-sub">${escapeHTML(q.a)}${q.type === 'dict' ? ` · ${escapeHTML(q.k)}` : ''}</span>` : ''}</p><button class="candy primary e-next" id="eNext">다음 ▶</button>`;
     } else {
-      sfx('bad'); engSay(q.type === 'blank' || q.type === 'order' || q.type === 'spell' ? q.say : q.a);
+      sfx('bad'); engSay(q.pic || q.type === 'blank' || q.type === 'order' || q.type === 'spell' ? q.say || q.a : q.a);   // 그림 문제의 답은 그림 기호라서 영어 말을 읽는다
       // 틀린 문제는 뒤에서 한 번 더. 벌점이 아니라 다시 배울 기회
       if (!retried.has(q) && !unit.exam) { retried.add(q); quiz.push(q); }
       foot.innerHTML = `<p class="e-fb no">괜찮아요! 정답은 <b>${q.pic ? `<span class="e-big-a">${escapeHTML(q.a)}</span>` : escapeHTML(q.a)}</b>${q.x && !q.pic && q.type !== 'wordKo' ? '' : q.x ? ` <span class="e-sub">(${escapeHTML(q.x.w)})</span>` : ''}</p><p class="e-why">${escapeHTML(engWhy(q))}</p><button class="candy primary e-next" id="eNext">다음 ▶</button>`;
@@ -11503,8 +11536,8 @@ function engLesson(stageIdx, unit, reviewList) {
     if (review) { gain = 6 + firstTry * 2; }
     else {
       const prev = (e.units[unit.id] || {}).stars || 0;
-      gain = !passed ? 15 : prev ? 10 + stars * 3 : 30 + stars * 15;
-      if (stars > prev) { coins = (stars - prev) * 10; S.coins += coins; e.units[unit.id] = { stars }; firstStars = !prev; }
+      gain = !passed ? 15 : prev ? 10 + stars * 3 : rate >= .65 ? 30 + stars * 15 : 15 + Math.round(rate * 45);   // 별 1개: 한 번에 맞힌 만큼 더 받는다
+      if (stars > prev) { coins = !prev && rate < .4 && !unit.exam ? 3 : (stars - prev) * 10; S.coins += coins; e.units[unit.id] = { stars }; firstStars = !prev; }
     }
     const openBefore = Object.keys(AREA_NEED).filter(areaOpen);
     if (!review && S.tut && S.tut.step === 'lesson') { S.tut.step = 'done'; clearTimeout(engInviteTimer); $('#engBar').classList.remove('nudge'); S.tut.secs = Math.round((Date.now() - (S.tut.t0 || Date.now())) / 1000); S.coins += 50; coins += 50; qaState().firstSec = S.tut.secs; firstMission = true; }
@@ -11533,6 +11566,7 @@ function engLesson(stageIdx, unit, reviewList) {
       <div class="e-lv"><b>영어 Lv.${e.level}</b><span class="mbar"><i style="width:${e.xp / need * 100}%"></i></span><small>${e.xp} / ${need}</small></div>
       ${!review && engAdapt() ? `<p class="e-tip">🎯 ${engAdapt() > 0 ? '잘하고 있어요! 다음 문제는 조금 어려워져요' : '천천히 해요. 다음 문제는 조금 쉬워져요'}</p>` : ''}
       ${unit.exam && !review ? `<p class="e-ko">${passed ? `${score}점! 회화 과정을 모두 마쳤어요.` : '80점이면 통과예요. 틀려도 불이익이 없으니 복습하고 다시 도전해요.'}</p>` : ''}
+      ${!review && !unit.exam && rate < .65 ? '<p class="e-tip">👂 잘 듣고 한 번에 맞히면 별과 코인을 더 받아요</p>' : ''}
       ${ups.map(u => `<div class="e-gift">🎉 <b>Lv.${u.lv} 달성!</b> 선물: ${u.won.map(escapeHTML).join(', ')}</div>`).join('')}
       <p class="e-pet-xp">🐾 ${escapeHTML(pet.name)} 경험치 +${petXP} · <b>${FORMS[form].name} 모습</b>${form > formBefore ? ' 🎉 변신!' : nextForm ? ` · Lv.${nextForm.lv}에 ${nextForm.name} 모습으로 변신` : ''}</p>
       ${firstMission ? '<div class="e-gift">🎉 <b>첫 영어 미션 완료!</b> 선물 50코인을 받았어요. 이제 📖 이야기 모험에서 친구들을 도와주러 가 봐요!</div>' : ''}
@@ -11543,6 +11577,7 @@ function engLesson(stageIdx, unit, reviewList) {
       ${unit.exam && passed && !review ? engCertHTML() : ''}</div>`;
     foot.innerHTML = `${nx ? '<button class="candy primary e-next" id="eGo">다음 레슨 ▶</button>' : ''}<div class="e-row">${review ? '' : '<button class="candy" id="eAgain">다시 하기</button>'}<button class="candy${nx ? '' : ' primary'}" id="gHome">지도로</button></div>`;
     bar.style.width = '100%';
+    if (kid) koSay(`${stars === 3 ? '완벽해요!' : stars === 2 ? '잘했어요!' : '끝까지 해냈어요!'}${review ? '' : ` 별 ${['', '한', '두', '세'][stars]} 개를 받았어요.`}`);
     if (nx) bind('eGo', () => { closeLesson(); engLesson(nx.si, ENG[nx.si].units[nx.ui]); });
     bind('eAgain', () => { closeLesson(); engLesson(stageIdx, unit); });
     bind('gHome', () => { closeLesson(); openEnglish(); });
@@ -11584,6 +11619,8 @@ function egShell(title, music = 'game') {
   const sh = { wrap, close, timer: 0, main: wrap.querySelector('#eMain'), foot: wrap.querySelector('#eFoot'), bar: wrap.querySelector('#eBar'), bind(id, fn) { const el = wrap.querySelector('#' + id); if (el) el.addEventListener('click', fn); return el; } };
   sh.bind('gClose', close);
   wrap.addEventListener('keydown', trapTab);
+  // 유아 단계: 안내 글이 바뀔 때마다 영어 소리 뒤에 한국어로 읽어 준다
+  if (kidVoice()) { let last = ''; new MutationObserver(() => { const el = sh.main.querySelector('.e-card.done h3, .e-prompt > span:not(.e-pet)'), t = el ? el.textContent.trim() : ''; if (t !== last && /[가-힣]/.test(t)) { last = t; koSay(t, { queue: true }); } }).observe(sh.main, { childList: true }); }
   return sh;
 }
 function egFinish(sh, { key, right, total, again }) {
@@ -11635,7 +11672,7 @@ function egAlphabet() {
     if (mode === 'case') engSay(x.l); else engSay(sound);
     sh.main.querySelector('#eOpts').addEventListener('click', ev => {
       const b = ev.target.closest('[data-k]'); if (!b || b.disabled) return;
-      if (opts[+b.dataset.k] !== x) { first = false; b.disabled = true; b.classList.add('wrong'); egMiss(x.w); sh.main.querySelector('#egHint').textContent = isX ? '힌트: X의 소문자는 x예요. box에 들어 있어요. 다시 골라 봐요!' : `힌트: ${x.l}${x.l.toLowerCase()}는 ${x.w}의 첫 글자예요. 다시 골라 봐요!`; engSay(sound); return; }
+      if (opts[+b.dataset.k] !== x) { first = false; b.disabled = true; b.classList.add('wrong'); egMiss(x.w); sh.main.querySelector('#egHint').textContent = isX ? '힌트: X의 소문자는 x예요. box에 들어 있어요. 다시 골라 봐요!' : `힌트: ${x.w}의 첫 글자가 ${x.l}${x.l.toLowerCase()}예요. 다시 골라 봐요!`; engSay(sound); return; }
       if (first) right++;
       egRight(x.w); sfx('magic');
       sh.main.querySelectorAll('.e-opt').forEach(o => { o.disabled = true; });
@@ -11860,7 +11897,7 @@ function egCafe() {
       if (k === 1) engSay('Thank you!');
       sh.main.querySelector('#eOpts').addEventListener('click', ev => {
         const b = ev.target.closest('[data-o]'); if (!b || b.disabled) return;
-        if (opts[+b.dataset.o] !== T.a) { b.disabled = true; b.classList.add('wrong'); sfx('bad'); hint(`힌트: "${T.a}"는 "${T.k}"라는 뜻이에요.`); return; }
+        if (opts[+b.dataset.o] !== T.a) { b.disabled = true; b.classList.add('wrong'); sfx('bad'); hint(`힌트: ${means(`"${T.a}"`, T.k)}`); return; }
         sfx('correct'); engSay(T.a); if (k === 1) engSay(T.them, { queue: true });
         sh.main.querySelectorAll('.e-opt').forEach(x => { x.disabled = true; }); b.classList.add('right');
         sh.foot.innerHTML = `<p class="e-fb ok"><span class="e-star-pop" aria-hidden="true">⭐</span> ${escapeHTML(T.k)}</p><button class="candy primary e-next" id="eNext">다음 ▶</button>`;
@@ -11872,6 +11909,7 @@ function egCafe() {
   guest();
 }
 // 게임 G: 영어 정글 탐험. 영어 길 안내를 듣고 방향을 고르고, 위치를 나타내는 말도 익힌다
+let jungleTold = false;
 const JUNGLE_DIR = { left: ['⬅️', -1, 0, '왼쪽'], right: ['➡️', 1, 0, '오른쪽'], up: ['⬆️', 0, -1, '위'], down: ['⬇️', 0, 1, '아래'] };
 const JUNGLE_W = 5, JUNGLE_H = 4;
 const JUNGLE_POS = { 'next to': ['옆에', (a, o) => `<span>${a}</span><span>${o}</span>`], behind: ['뒤에', (a, o) => `<span class="jg-behind">${a}</span><span class="jg-front">${o}</span>`], on: ['위에', (a, o) => `<span class="jg-stack"><span>${a}</span><span>${o}</span></span>`] };
@@ -11899,10 +11937,10 @@ function egJungle() {
     const d = path.moves[mv], line = `Go ${d}.`; first = true; sh.bar.style.width = mv / total * 100 + '%';
     sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petPic('dragon', { mood: 'talk', stage: 'kid' })}</span><span>${escapeHTML(line)}</span><button class="e-say" id="eSay" aria-label="다시 듣기">🔊</button></p><div class="jg-grid" id="jgGrid">${grid()}</div><div class="jg-pad" id="jgPad">${Object.entries(JUNGLE_DIR).map(([k, v]) => `<button class="candy" data-d="${k}" aria-label="${v[3]}">${v[0]}<small>${k}</small></button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
     sh.foot.innerHTML = '';
-    sh.bind('eSay', () => engSay(line)); engSay(line);
+    sh.bind('eSay', () => engSay(line)); engSay(line); if (kidVoice() && !jungleTold) { jungleTold = true; koSay('영어를 듣고 맞는 화살표를 눌러요', { queue: true }); }
     sh.main.querySelector('#jgPad').addEventListener('click', ev => {
       const b = ev.target.closest('[data-d]'); if (!b) return;
-      if (b.dataset.d !== d) { if (first) { first = false; egMiss(d); } sfx('bad'); sh.main.querySelector('#egHint').textContent = `${d}는 ${JUNGLE_DIR[d][3]}이에요. ${JUNGLE_DIR[d][0]}`; engSay(line); return; }
+      if (b.dataset.d !== d) { if (first) { first = false; egMiss(d); } sfx('bad'); sh.main.querySelector('#egHint').textContent = `${means(d, JUNGLE_DIR[d][3])} ${JUNGLE_DIR[d][0]}`; engSay(line); return; }
       if (first) right++;
       egRight(d); x += JUNGLE_DIR[d][1]; y += JUNGLE_DIR[d][2]; mv++; engSay(d);
       sh.timer = setTimeout(move, 450);
@@ -12118,7 +12156,7 @@ function sagaPlay(i) {
     engSay(a.q);
     sh.main.querySelector('#eOpts').addEventListener('click', ev => {
       const b = ev.target.closest('[data-o]'); if (!b || b.disabled) return;
-      if (opts[+b.dataset.o] !== a.a) { b.disabled = true; b.classList.add('wrong'); sfx('bad'); sh.main.querySelector('#egHint').textContent = `힌트: "${a.a}"는 "${a.ak}"라는 뜻이에요.`; return; }
+      if (opts[+b.dataset.o] !== a.a) { b.disabled = true; b.classList.add('wrong'); sfx('bad'); sh.main.querySelector('#egHint').textContent = `힌트: ${means(`"${a.a}"`, a.ak)}`; return; }
       sfx('correct'); engSay(a.a); sh.main.querySelectorAll('.e-opt').forEach(x => { x.disabled = true; }); b.classList.add('right');
       sh.foot.innerHTML = `<p class="e-fb ok">⭐ ${escapeHTML(a.ak)}</p><button class="candy primary e-next" id="eNext">다음 ▶</button>`;
       sh.bind('eNext', learn);
@@ -12807,7 +12845,7 @@ function festPlay(level, seed) {
     const id = festSuggest(g); if (id === null) return; g.hints++;
     const b = $f('fsBoard').querySelector(`[data-t="${id}"]`); if (!b) return;
     b.classList.remove('hint'); void b.offsetWidth; b.classList.add('hint'); b.focus({ preventScroll: true });
-    tell(`${name(g.tiles[id].k)}을 골라 보세요`);
+    tell(`${josa(name(g.tiles[id].k), '을', '를')} 골라 보세요`);
   });
   // 키보드: 방향키는 그 방향에서 가장 가까운 고를 수 있는 타일로, Z·X·H는 도구
   function kd(ev) {
