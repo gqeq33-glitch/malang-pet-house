@@ -823,7 +823,7 @@ test('귀여운 강아지 23마리: 표정 판 7개가 실제로 있고, 기분�
   const face = Function('return ' + html.match(/const DOG_FACE = (\{[^}]+\})/)[1])();
   assert.ok(new Set(['normal', 'love', 'sleep', 'sad', 'surprise'].map(m => face[m].join())).size === 5, '기분마다 얼굴이 다르다');
   assert.ok(html.includes("shut ? 'Sleep'"), '깜빡일 때 감은 눈'); assert.ok(html.includes('if (o.isSkinnedMesh) o.skeleton.dispose();'), '펫을 바꿀 때 뼈대 그림을 지운다');
-  const t = Function(html.slice(html.indexOf('const TEMPER = {'), html.indexOf('function patPet() {')) + 'return TEMPER')();
+  const t = Function(html.slice(html.indexOf('const TEMPER = {'), html.indexOf('function patPet(')) + 'return TEMPER')();
   for (const sp in cute) assert.ok(Object.keys(t[sp].acts).length >= 8 && t[sp].pat.length >= 4 && t[sp].teach.length >= 4 && t[sp].patDo.length >= 3, sp + ' 성격');
   const top = sp => Object.entries(t[sp].acts).filter(([k]) => k !== 'walk').sort((a, b) => b[1] - a[1])[0][0];
   for (const b of ['pugRex', 'frenchTri', 'beagleStego', 'schnauzerAnky']) { const g = readGlb('dogs/' + b + '.glb'), n = g.json.nodes.map(x => x.name); assert.ok(g.size < 1.4e6, b + ' 크기 ' + g.size); assert.ok(n.includes('MB_suit') && n.includes('MB_deco'), b + ' 옷 장식'); assert.equal((g.json.materials.find(m => m.name === 'ai_suit') || { extras: { base: [] } }).extras.base.length, 3, b + ' 옷만 염색'); }
@@ -871,8 +871,20 @@ test('물어 와 놀이: 단계마다 정답이 하나뿐이고, 물건마다 �
   }
   const thing = html.slice(html.indexOf('function thing(id, c, k)'), html.indexOf('function fetStart(')); for (const id in BRING_KO) assert.ok(thing.includes(`id === '${id}'`), id + ' 모양');
   assert.ok(html.includes('ball = toy.fet.real; ball.m.visible = true;'), '원래 공을 돌려놓는다');
-  const ui = html.slice(html.indexOf('function openBring()'), html.indexOf('function patPet()')); assert.ok(ui.includes('clearTimeout(timer); clearTimeout(idle); engStop();')); assert.ok(!/S\.coins|fetch\(/.test(ui), '틀려도 잃는 것이 없다');
+  const ui = html.slice(html.indexOf('function openBring()'), html.indexOf('function patPet(')); assert.ok(ui.includes('clearTimeout(timer); clearTimeout(idle); engStop();')); assert.ok(!/S\.coins|fetch\(/.test(ui), '틀려도 잃는 것이 없다');
   assert.ok(html.includes('id="hubBring"') && html.includes("dataset.game === 'bring'"), '메뉴에 있다');
+});
+
+test('강아지 소리와 만지는 곳: 열여섯 마리 모두 목소리가 있고, 일곱 군데가 동작·소리·표정에 이어진다', () => {
+  const dogs = Function('return ' + html.match(/const DOG_OF = (\{[^}]+\})/)[1])(), pitch = Function('return ' + html.match(/const DOG_PITCH = (\{[^}]+\})/)[1])();
+  assert.deepEqual(Object.keys(pitch).sort(), Object.keys(dogs).sort()); assert.ok(pitch.turtle < pitch.puppy && pitch.puppy < pitch.kitten, '큰 강아지가 더 낮다');
+  const voice = html.slice(html.indexOf('const SND_DOG = {'), html.indexOf('const SFX_GAIN')), i = html.indexOf('const PAT_SPOT = {'), SPOT = Function(html.slice(i, html.indexOf('};', i) + 2) + 'return PAT_SPOT')();
+  const len = html.match(/const TRICK_LEN = \{([^}]+)\}/)[1], face = html.match(/const DOG_FACE = \{([^\n]+)/)[1], find = html.slice(html.indexOf('function petSpot(pt)'), html.indexOf('const toyClamp'));
+  assert.equal(Object.keys(SPOT).length, 7);
+  for (const [k, [en, ko, act, snd, mood, lines]] of Object.entries(SPOT)) { assert.ok(find.includes(`'${k}'`), k + ' 자리'); assert.ok(new RegExp('\\b' + act + ':').test(len), act); assert.ok(new RegExp('\\n  ' + snd + ': \\[').test(voice), snd); assert.ok(face.includes(mood + ':'), mood); assert.ok(en && ko && lines.length >= 3); }
+  for (const m of html.matchAll(/dogVoice\('([a-z0-9]+)'/g)) assert.ok(voice.includes(m[1] + ': ['), m[1]);
+  const v = html.slice(html.indexOf('function dogVoice('), html.indexOf('function dogVoice(') + 700); assert.ok(v.includes('!S.sound') && v.includes('speechSynthesis.speaking') && v.includes('document.hidden'), '소리 끔·영어 음성·숨은 화면에서 조용하다');
+  assert.ok(html.includes("boundedReward('patAll', 30, 1)"), '모두 찾은 선물은 한 번');
 });
 
 test('출시 준비: 처음 하는 날 밤에 잠기지 않고, 안드로이드 뒤로가기는 창만 닫고, 준비 중인 기능은 보이지 않는다', () => {

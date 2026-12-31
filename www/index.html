@@ -1601,6 +1601,29 @@ const SND_FX = {
   night(b, t) { SND_INST.soft(b, 72, t, .3, .1, b.fx); SND_INST.soft(b, 67, t + .28, .6, .1, b.fx); },
   chirp(b, t) { const f = 2400 + Math.random() * 900; for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) sndTone(b, { f, f2: f * 1.28, t: t + i * .11, d: .07, vol: .035, a: .006, rev: .4 }); }
 };
+/* 강아지 목소리: 파일 없이 만든다. 성대(톱니 파동) → 입안 울림(대역 두 개) + 숨소리.
+   DOG_PITCH는 몸집에 따른 높낮이: 작은 치와와는 높고, 골든은 낮다 */
+const DOG_PITCH = { turtle: .74, sheep: .78, penguin: .86, stego: .9, tri: .92, anky: .94, trex: .97, otter: 1, hamster: 1.04, puppy: 1.08, bear: 1.16, dragon: 1.24, fox: 1.34, bunny: 1.4, squirrel: 1.46, kitten: 1.52 };
+function dogCry(b, { t, d, pts, vol, k = 1, air = .3, a = .012, open = 1 }) {
+  const c = b.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth';
+  pts.forEach(([u, f], i) => i ? o.frequency.exponentialRampToValueAtTime(f, t + d * u) : o.frequency.setValueAtTime(f, t));
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a); g.gain.setValueAtTime(vol, t + Math.max(a, d * .45)); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  for (const [f, q, v] of [[720 * open, 1.6, 1.5], [1500 * open, 2.4, .8], [2900, 3, .25]]) { const fl = c.createBiquadFilter(), m = c.createGain(); fl.type = 'bandpass'; fl.frequency.value = f * Math.sqrt(k); fl.Q.value = q; m.gain.value = v; o.connect(fl); fl.connect(m); m.connect(g); }
+  const sd = c.createGain(); sd.gain.value = .12; g.connect(b.fx); g.connect(sd); sd.connect(b.revIn); o.start(t); o.stop(t + d + .03);
+  if (air) sndNoise(b, { t, d: d * .7, vol: vol * air, hp: 700 * k, lp: 3600 });
+}
+const SND_DOG = {   // [길이(초), 소리]
+  woof: [.2, (b, t, k) => dogCry(b, { t, d: .17, k, vol: .5, pts: [[0, 330 * k], [.22, 560 * k], [1, 250 * k]] })],
+  bark2: [.5, (b, t, k) => { SND_DOG.woof[1](b, t, k); SND_DOG.woof[1](b, t + .27, k * 1.06); }],
+  yip: [.36, (b, t, k) => { for (const [x, m] of [[0, 1], [.17, 1.12]]) dogCry(b, { t: t + x, d: .11, k, vol: .36, air: .2, open: 1.2, pts: [[0, 620 * k * m], [.3, 980 * k * m], [1, 560 * k * m]] }); }],
+  whine: [.75, (b, t, k) => dogCry(b, { t, d: .7, k, vol: .16, air: 0, a: .09, open: .85, pts: [[0, 640 * k], [.35, 900 * k], [.6, 780 * k], [1, 560 * k]] })],
+  hum: [.9, (b, t, k) => { for (const x of [0, .42]) dogCry(b, { t: t + x, d: .4, k, vol: .15, air: .1, a: .1, open: .55, pts: [[0, 250 * k], [.5, 320 * k], [1, 230 * k]] }); }],
+  pant: [1, (b, t, k) => { for (let i = 0; i < 6; i++) sndNoise(b, { t: t + i * .16, d: .12, vol: i % 2 ? .1 : .17, hp: 500 * k, lp: i % 2 ? 1500 : 2400 }); }],
+  sniff: [.5, (b, t) => { for (let i = 0; i < 3; i++) sndNoise(b, { t: t + i * .15, d: .09, vol: .2, hp: 1400, lp: 5200 }); }],
+  sneeze: [.75, (b, t, k) => { sndNoise(b, { t, d: .3, vol: .07, hp: 1600, lp: 4200 }); sndNoise(b, { t: t + .5, d: .2, vol: .5, hp: 900, lp: 6500, f2: 1200 }); dogCry(b, { t: t + .5, d: .13, k, vol: .22, pts: [[0, 700 * k], [1, 330 * k]] }); }],
+  yawn: [1.1, (b, t, k) => dogCry(b, { t, d: 1, k, vol: .15, air: .35, a: .2, open: .8, pts: [[0, 420 * k], [.4, 700 * k], [1, 240 * k]] })],
+  snore: [1.1, (b, t, k) => { sndNoise(b, { t, d: .5, vol: .1, lp: 420 * k }); sndTone(b, { type: 'sawtooth', f: 74 * k, f2: 62 * k, t, d: .5, vol: .06, a: .12, lp: 380 }); sndNoise(b, { t: t + .62, d: .42, vol: .05, hp: 900, lp: 2200 }); }]
+};
 const SFX_GAIN = 1.7, MUSIC_GAIN = 1.75, SND_VOL = [.45, .75, 1];   // 작게, 보통, 크게
 let sndB = null;
 function sndReady() {
@@ -1617,6 +1640,14 @@ function sfx(kind) {
   try { const b = sndReady(); SND_FX[kind](b, AC.currentTime + .005); } catch (e) {}
 }
 
+// 강아지가 소리를 낸다. ambient(혼자 내는 소리)는 뜸하게, 영어 음성이 나올 때는 조용히 있는다
+let dogQuiet = 0;
+function dogVoice(kind, ambient) {
+  const p = P(), now = performance.now(); if (!p || !p.hatched || !DOG_OF[p.sp] || !S.sound || !SND_DOG[kind]) return;
+  if (now < dogQuiet || ambient && (document.hidden || gameOn || scrim || $('#home').hidden || !AC || AC.state !== 'running' || engSpeaking > 0 || 'speechSynthesis' in window && speechSynthesis.speaking)) return;
+  dogQuiet = now + (ambient && kind !== 'snore' ? 14000 : SND_DOG[kind][0] * 700);
+  try { SND_DOG[kind][1](sndReady(), AC.currentTime + .005, (DOG_PITCH[p.sp] || 1) * (.97 + Math.random() * .06)); } catch (e) {}
+}
 /* =========================================================
    6. 화면 공통 효과
    ========================================================= */
@@ -1820,9 +1851,9 @@ const World = (() => {
     door: { x: -7, z: 7, face: -Math.PI / 2, y: 0 },
     stove: { x: 6.1, z: 4.4, face: Math.PI / 2, y: 0 }
   };
-  const TRICK_LEN = { spin: .8, hop: .9, jump: .5, dance: 1.6, wave: 1.2, wobble: .5, transform: 1.8, sad: 1.6, surprise: .9, explain: 1.8, cheer: 1.6, clap: 1.4, think: 1.8, curious: 1.3, celebrate: 2, beg: 2.6, lie: 5 };
+  const TRICK_LEN = { spin: .8, hop: .9, jump: .5, dance: 1.6, wave: 1.2, wobble: .5, transform: 1.8, sad: 1.6, surprise: .9, explain: 1.8, cheer: 1.6, clap: 1.4, think: 1.8, curious: 1.3, celebrate: 2, beg: 2.6, lie: 5, nuzzle: 2, sneeze: 1.2, perk: 1.6, roll: 3 };
   // 동작하는 동안 지을 표정
-  const TRICK_FACE = { cheer: 'excited', clap: 'excited', celebrate: 'excited', think: 'think', curious: 'curious', surprise: 'surprise', beg: 'excited' };
+  const TRICK_FACE = { cheer: 'excited', clap: 'excited', celebrate: 'excited', think: 'think', curious: 'curious', surprise: 'surprise', beg: 'excited', nuzzle: 'love', sneeze: 'love', perk: 'curious', roll: 'love' };
   const FORM_SCALE = [1.1, 1.26, 1.4, 1.46, 1.52];
   const LOOK_UP = -.2;   // 게임 카메라는 위에서 내려다보므로 몸을 살짝 뒤로 젖혀 얼굴이 카메라를 향하게 한다
   // 입히는 옷: 몸통·소매 색 c, 무늬 색 t
@@ -2466,6 +2497,8 @@ const World = (() => {
       const asleep = pt.curClip === 'sleep', q = asleep || o.eat || air ? 0 : 1 - .8 * w, ge = e(7); m.gy += (m.ty * q - m.gy) * ge; m.gx += (m.tx * q - m.gx) * ge; m.gz += ((o.tilt || 0) + m.tz * q - m.gz) * ge; m.wag += ((o.glad ? 1 : 0) - m.wag) * e(5);
       if (Math.abs(m.gy) + Math.abs(m.gx) + Math.abs(m.gz) > .05) { nudge('neck', m.gx * .4, 0, m.gy * .4); nudge('head', m.gx * .6, m.gz, m.gy * .6); }
       if (m.wag > .01) { const wg = 24 * m.wag * Math.sin(m.t * 17); nudge('tail', 0, 0, wg); nudge('chest', 0, 0, -wg * .06); }
+      if (o.nod) { nudge('neck', o.nod * .5, 0, 0); nudge('head', o.nod * .5, 0, 0); }   // 만졌을 때: 고개 숙이기·재채기, 귀 쫑긋
+      if (o.ear) { nudge('earL', 0, o.ear, 0); nudge('earR', 0, -o.ear, 0); }
     };
     m.info = () => ({ v: m.v, r: m.v / L, L, ph: m.ph, w: m.w, sc: m.sc });
     return m;
@@ -3040,7 +3073,7 @@ const World = (() => {
   const hf = { x: 0, z: 0, face: 0, walk: false, on: false };   // 집 안에서 따라오는 주인공 자리
   let heroAct = 0;   // 하이파이브 동작이 남은 시간
   // 펫 상태 → 곰 GLB 애니메이션 이름
-  const CLIP_OF_TRICK = { wave: 'wave', dance: 'dance', sad: 'sad', surprise: 'surprised', jump: 'jump', hop: 'jump', celebrate: 'happy', cheer: 'happy', clap: 'happy', spin: 'happy', transform: 'happy' };
+  const CLIP_OF_TRICK = { wave: 'wave', dance: 'dance', sad: 'sad', surprise: 'surprised', jump: 'jump', hop: 'jump', celebrate: 'happy', cheer: 'happy', clap: 'happy', roll: 'happy', spin: 'happy', transform: 'happy' };
   function petClip(walking, inAir, riding) {
     if (inAir) return 'jump';
     if (st.trick && CLIP_OF_TRICK[st.trick]) return CLIP_OF_TRICK[st.trick];
@@ -5241,9 +5274,11 @@ const World = (() => {
   }
   // 성격대로 혼자 놀기: 무게로 고르되, 방금 한 행동은 잠시 쉬고 지금 상태(배고픔·심심함·피곤함)에 따라 무게가 바뀐다
   function temperAct(tm, p, here) {
+    const VO = { beg: 'whine', cheer: 'woof', jump: 'yip', dance: 'pant', curious: 'sniff', lie: 'yawn', surprise: 'yip', ball: 'yip' };
     const now = st.actClock = (st.actClock || 0) + 1, cool = st.cool || (st.cool = {}), w = {};
     for (const k in tm.acts) { if ((cool[k] || 0) > now || k === 'ball' && roomAt(st.x, st.z) !== 'living') continue; w[k] = tm.acts[k] * (k === 'beg' && p.hunger < 45 ? 5 : (k === 'ball' || k === 'dance') && p.fun < 45 ? 3 : k === 'lie' && p.energy < 55 ? 4 : 1); }
     let r = Math.random() * Object.values(w).reduce((a, b) => a + b, 0), act = 'look'; for (const k in w) if ((r -= w[k]) <= 0) { act = k; break; }
+    if (VO[act]) dogVoice(VO[act], true);
     cool[act] = now + (act === 'walk' || act === 'look' ? 2 : 4); st.lastAct = act;
     if (act === 'walk') goTo(rand(here.x0 + 1.2, here.x1 - 1.2), rand(here.z0 + 1.2, here.z1 - 1.2), false);
     else if (act === 'room') { const k = pick(Object.keys(ROOM3)); goTo(ROOM3[k].cx, ROOM3[k].cz, false); }
@@ -5368,12 +5403,16 @@ const World = (() => {
           if (st.formHold !== null && k > .9) { st.formHold = null; $('#flash').classList.remove('go'); void room.offsetWidth; $('#flash').classList.add('go'); renderPet(); st.transformCb && st.transformCb(); st.transformCb = null; }
         }
         if (real) { rx = rz = 0; sx = sy = 1; if (st.trick === 'dance') { ry = st.face + Math.sin(k * 4.5) * .5; y = st.lift + Math.abs(Math.sin(k * 6)) * .22; } else if (st.trick === 'spin') y = st.lift; else if (st.trick === 'clap' || st.trick === 'think' || st.trick === 'explain' || st.trick === 'curious') { ry = st.face; y = st.lift; } }
+        if (st.trick === 'roll' && real) {   // 벌러덩: 옆으로 돌아 등을 대고 눕고, 버둥거리다 일어난다
+          const u = Math.min(1, k / .5) * Math.min(1, Math.max(0, (3 - k) / .5)), e = u * u * (3 - 2 * u), kk = pet.root.scale.y;
+          rz = e * (2.75 + Math.sin(k * 7) * .16); ry = st.face + e * 1.35; y = st.lift + (1 - Math.cos(rz)) * .6 * kk;
+        }
         if (k >= TRICK_LEN[st.trick]) { if (TRICK_FACE[st.trick] && pet.setFace) pet.setFace(st.mood); st.trick = null; }
       }
       const wave = st.trick === 'wave' ? Math.sin(st.trickT * 12) * .5 + .9 : 0;
       const inAir = st.area === 'obby' && ob ? !ob.ground : false;
       if (st.area === 'obby' && st.obSq) { sy *= 1 + st.obSq; sx *= 1 - st.obSq * .45; } if (real) sx = sy = 1;   // 뛸 때 쭉, 닿을 때 꾹
-      if (real) { const mv = pet.mv; mv.air = inAir || (!!st.trick && y - st.lift > .05); mv.ride = !!rideKind || st.at === 'bed'; mv.eat = st.eatT > 0; mv.glad = st.mood === 'happy' || st.mood === 'love' || !!st.trick && st.trick !== 'sad'; mv.tilt = st.trick === 'curious' || st.trick === 'think' ? 20 * Math.min(1, st.trickT * 3) : 0; }
+      if (real) { const mv = pet.mv; mv.air = inAir || (!!st.trick && y - st.lift > .05); mv.ride = !!rideKind || st.at === 'bed'; mv.eat = st.eatT > 0; mv.glad = st.mood === 'happy' || st.mood === 'love' || !!st.trick && st.trick !== 'sad'; mv.tilt = st.trick === 'curious' || st.trick === 'think' ? 20 * Math.min(1, st.trickT * 3) : 0; const tk = st.trick, q = st.trickT; mv.nod = tk === 'nuzzle' ? 9 * Math.sin(Math.min(1, q / 2) * Math.PI) + 3 * Math.sin(q * 7) : tk === 'sneeze' ? (q < .5 ? -22 * q / .5 : q < .62 ? -22 + 58 * (q - .5) / .12 : 36 * Math.max(0, 1 - (q - .62) / .5)) : 0; mv.ear = tk === 'perk' ? 20 * Math.sin(q * 16) * Math.max(0, 1 - q / 1.6) : 0; if (tk === 'nuzzle') mv.tilt = 12 * Math.sin(q * 3); if (tk === 'perk') mv.tilt = 14; }
       if (pet.mixer) { pet.playClip(petClip(walking, inAir, rideKind)); pet.mixer.update(dt); }   // 곰 GLB: 실제 애니메이션
       else poseLimbs(pet, dt, { walk: walking, run: st.run || st.area === 'obby', cyc, t, air: inAir, act: st.trick, k: st.trickT, ride: rideKind, eat: st.eatT > 0 });
       if (pet.footL && !pet.mixer) { pet.footL.position.y = pet.footBase + (walking && !rideKind ? Math.max(0, Math.sin(cyc)) * .05 : 0); pet.footR.position.y = pet.footBase + (walking && !rideKind ? Math.max(0, -Math.sin(cyc)) * .05 : 0); }
@@ -5510,13 +5549,13 @@ const World = (() => {
     else {
       const fx = duo ? (st.x + duo.x) / 2 : toy ? toy.fet ? -3.8 : clamp((st.x + ball.m.position.x) / 2, -4.1, -3.3) : st.x, fz = duo ? (st.z + duo.z) / 2 : toy ? 6.7 : st.z;
       st.camX += (clamp(fx, vill ? VX - 12.5 : -4.4, vill ? VX + 27.6 : 4.4) - st.camX) * Math.min(1, dt * 2.5);
-      st.camZ += (clamp(fz, vill ? -16 : -4.4, vill ? 15.5 : toy ? 7 : 5) - st.camZ) * Math.min(1, dt * 2.5);
+      st.camZ += (clamp(fz, vill ? -16 : -4.4, vill ? 15.5 : toy ? 7 : st.petT > 0 ? 7.6 : 5) - st.camZ) * Math.min(1, dt * 2.5);
       st.camY = 0;
     }
     sun.position.set(st.camX - 8, 16 + st.camY, st.camZ + 10); sun.target.position.set(st.camX, st.camY, st.camZ); sun.target.updateMatrixWorld();
     const dist0 = (camera.aspect < .8 ? 8.8 : 8.6) * (vill || inLand ? (camera.aspect < .8 ? 1.38 : 1.3) : inOb ? 1.15 : 1);   // 세로 화면은 조금 더 멀리
     if (duo) { const want = Math.hypot(st.x - duo.x, st.z - duo.z) * 1.55 / Math.min(camera.aspect, 1), goal = Math.max(1, want / dist0); st.camZoom = (st.camZoom || 1) + (goal - (st.camZoom || 1)) * Math.min(1, dt * 2); } else { const near = vill && !rideKind && !race && (st.stillT || 0) > 1.5 ? .82 : 1;
-      const street = vill && st.z < -13.5 ? .74 : 1; st.camZoom = (st.camZoom || 1) + (Math.min(near, street) - (st.camZoom || 1)) * Math.min(1, dt * 1.2); }   // 마을에서 쉬고 있으면 펫이 크게 보이게 살짝 다가간다
+      const street = vill && st.z < -13.5 ? .74 : st.petT > 0 && !toy && st.area === 'house' ? .76 : 1; if (st.petT > 0) st.petT -= dt; st.camZoom = (st.camZoom || 1) + (Math.min(near, street) - (st.camZoom || 1)) * Math.min(1, dt * (st.petT > 0 ? 2.6 : 1.2)); }   // 마을에서 쉬고 있으면 펫이 크게 보이게 살짝 다가간다
     const dist = dist0 * st.camZoom;
     // 집·마을은 조금 낮은 각도로 몸 전체가 보이게, 점프 코스는 앞 발판이 잘 보이게 높은 각도로
     const camH = inOb ? .72 : .56, camB = inOb ? .98 : 1.06;
@@ -5670,6 +5709,20 @@ const World = (() => {
     else out.set(st.x + Math.sin(st.face) * .6, .7, st.z + Math.cos(st.face) * .6);
     out.x += Math.sin(st.face) * TOY_AREA.r * .55; out.z += Math.cos(st.face) * TOY_AREA.r * .55; out.y -= TOY_AREA.r * .2;
     return out;
+  }
+  // 어디를 만졌는지: 뼈 자리를 강아지 기준(앞 +z, 위 +y)으로 바꿔 견준다. 작은 코·귀·발은 조금 너그럽게 잡는다
+  function petSpot(pt) {
+    if (!pet || !pet.gait || !pt) return 'head';
+    const o = pet.root.position, k = pet.root.scale.y, f = pet.root.rotation.y, c = Math.cos(f), n = Math.sin(f);
+    const loc = v => { const x = (v.x - o.x) / k, y = (v.y - o.y) / k, z = (v.z - o.z) / k; return [x * c - z * n, y, x * n + z * c]; }, V = new T.Vector3(), B = b => loc(pet.glbRoot.getObjectByName(b).getWorldPosition(V));
+    const p = loc(pt), H = B('head'), M = loc(mouthAt(V)), C = B('chest'), F = B('footFL'), L = B('tail'), d = (q, y = 0) => Math.hypot(p[0] - q[0], p[1] - q[1] - y, p[2] - q[2]);
+    if (p[1] > H[1] - .1 || p[2] > H[2] + .1 && p[1] > H[1] - .2) {
+      if (d(M, .07) < .2) return 'nose';
+      if (Math.abs(p[0] - H[0]) > (p[2] > H[2] - .2 ? .33 : .42)) return 'ear'; for (const e of ['earL', 'earR']) if (d(B(e), .12) < .24) return 'ear';
+      return 'head';
+    }
+    if (p[2] < L[2] + .07) return 'tail'; if (p[1] < Math.max(.2, F[1] + .03)) return 'paw';
+    return p[2] < C[2] + .02 && p[1] > C[1] - .02 ? 'back' : 'belly';
   }
   const toyClamp = (x, z) => {
     const A = TOY_AREA; x = clamp(x, A.x0, A.x1); z = clamp(z, A.z0, A.z1);
@@ -6210,6 +6263,7 @@ const World = (() => {
       const c = screen(.65 - dy * 1.3);
       return { x: c.x, y: c.y, w: h, h };
     },
+    petSpot, petNear(sec = 5) { st.petT = sec; if (!toy) st.idleT = Math.max(st.idleT || 0, sec); }, petTurn(a) { if (!toy && !st.path.length) { st.faceGoal = a; st.idleT = 6; } },
     fetStart, fetSet, fetSend, fetPick, fetHint, fetSpots() { return toy && toy.fet ? toy.fet.list.map(g => { const v = g.position.clone().project(camera); return [(v.x + 1) / 2 * room.clientWidth, (1 - v.y) / 2 * room.clientHeight]; }) : []; },
     toyStart, toyStop, toyThrow, toyDo, toyState() { return toy ? { dog: toy.dog, ball: toy.ball, n: toy.n, at: ball.m.position.toArray() } : null; },
     set onTap(fn) { onTap = fn; },
@@ -6247,10 +6301,10 @@ World.onTap = hit => {
   const p = P(); if (!p) return;
   const u = hit.o.userData;
   if (toyUI && toyUI._tap) return toyUI._tap(hit);
-  if (toyUI) return u.pet ? patPet() : toyThrow(hit.point.x, hit.point.z);
+  if (toyUI) return u.pet ? patPet(hit) : toyThrow(hit.point.x, hit.point.z);
   if (placing) { if (World.area() === 'house') placeAt(hit.point.x, hit.point.z); return; }
   if (World.area() === 'land' && landTap(hit)) return;
-  if (u.pet) return patPet();
+  if (u.pet) return patPet(hit);
   if (!p.hatched) return say(u.use === 'door' ? '알에서 깨어나면 같이 나가요!' : idleLine(), 3000);
   if (talking) return;
   if (u.comp !== undefined) { World.compJump(u.comp); return switchPet(u.comp); }
@@ -6475,7 +6529,7 @@ function openToy() {
     if (ev === 'found') { sfx('up'); return say('찾았다! The ball is here! 공은 여기 있어!', 3500); }
     if (!played) { played = true; mission('play'); }
     change({ fun: 4, energy: -1 }); if (n % 2) addXP(1);
-    sfx('coin'); burst(['💗', '✨'], 2, -.15); setMood('happy', 1500); say(pick(TOY_BACK[toyStyle(p.sp).after]), 3000); render();
+    sfx('coin'); dogVoice('bark2'); burst(['💗', '✨'], 2, -.15); setMood('happy', 1500); say(pick(TOY_BACK[toyStyle(p.sp).after]), 3000); render();
     if (P().energy < 15) { toyEnd(true); say('헥헥, 정말 재밌었다! 이제 조금 졸려…', 4000); }
   });
   if (!ok) return;
@@ -6491,7 +6545,7 @@ function openToy() {
   });
 }
 function toyThrow(x, z, line) {
-  if (World.toyThrow(x, z)) { sfx('pop'); say(line || pick(['간다!', '잡을 수 있어!', '우와, 멀리 간다!']), 1800); }
+  if (World.toyThrow(x, z)) { sfx('pop'); dogVoice('yip'); say(line || pick(['간다!', '잡을 수 있어!', '우와, 멀리 간다!']), 1800); }
   else say(pick(['잠깐만! 공 가지고 갈게~', '아직 달리는 중이야!']), 1500);
 }
 function toyEnd(quiet) {
@@ -6569,7 +6623,7 @@ function openBring() {
       World.toyDo('come'); open = true; return wait();
     }
     sfx('correct'); burst(['💗', '⭐', '✨'], 4, -.15); setMood('happy', 1500); mission('play'); change({ fun: 3 });
-    engSay(`Here is the ${q.name}!`); guide(q.ko); say(pick([`${josa(BRING_KO[q.name], '을', '를')} 가져왔어! 나 잘했지?`, '여기 있어! 칭찬해 줘~', '찾았다! 또 시켜 줘!']), 2400);
+    dogVoice('bark2'); setTimeout(() => { if (toyUI === ui) engSay(`Here is the ${q.name}!`); }, 520); guide(q.ko); say(pick([`${josa(BRING_KO[q.name], '을', '를')} 가져왔어! 나 잘했지?`, '여기 있어! 칭찬해 줘~', '찾았다! 또 시켜 줘!']), 2400);
     clearTimeout(timer); timer = setTimeout(() => { World.fetSet([]); World.toyDo('come'); timer = setTimeout(ask, 500); }, 2100);
   });
   if (!ok) return;
@@ -6579,22 +6633,52 @@ function openBring() {
   q$('#brSay').addEventListener('click', () => { if (i >= 0 && i < qs.length) { engSay(qs[i].say); if (open) wait(); } });
   q$('#brHint').addEventListener('click', hint);
 }
-function patPet() {
+/* ---------- 만지는 곳마다 다른 반응: 일곱 군데를 찾으며 몸 이름을 영어로 듣는다 ----------
+   [영어, 우리말, 동작, 소리, 표정, 하는 말] · 찾은 곳은 S.rewardClaims['pat:<곳>']에 남는다 (새 최상위 필드 없음) */
+const PAT_SPOT = {
+  head: ['Head', '머리', 'nuzzle', 'hum', 'love', ['머리 쓰담쓰담, 정말 좋아~', '으음~ 눈이 스르르 감겨.', '조금만 더 쓰다듬어 줘!']],
+  nose: ['Nose', '코', 'sneeze', 'sneeze', 'love', ['에… 에취! 코 간지러워~', '코를 콕! 에취!', '내 코 촉촉하지? 에취!']],
+  ear: ['Ear', '귀', 'perk', 'sniff', 'curious', ['귀가 쫑긋! 무슨 소리지?', '귀가 팔랑팔랑~ 간지러워!', '다 들려! 내 귀는 밝거든.']],
+  belly: ['Tummy', '배', 'roll', 'yip', 'love', ['벌러덩! 배 만져 주는 거 최고야!', '아하하, 배 간지러워~', '배 쓰담쓰담 더 해 줘!']],
+  paw: ['Paw', '발', 'wave', 'woof', 'happy', ['손! 나 잘하지?', '하이파이브! 발바닥 짝!', '내 발바닥 말랑말랑하지?']],
+  back: ['Back', '등', 'dance', 'pant', 'happy', ['거기 거기! 등이 시원해~', '등을 긁어 주니까 춤이 나와!', '아, 시원하다~']],
+  tail: ['Tail', '꼬리', 'spin', 'bark2', 'happy', ['앗, 내 꼬리! 잡아야지~', '꼬리가 저절로 살랑살랑!', '빙글빙글, 꼬리 잡기!']]
+};
+const patFound = () => Object.keys(PAT_SPOT).filter(k => (S.rewardClaims || {})['pat:' + k]);
+let lastSpot = '', spotSaid = 0, patTurn = 0;
+function patSpot(p, spot) {
+  const [en, ko, act, voice, mood, lines] = PAT_SPOT[spot], claims = S.rewardClaims = S.rewardClaims || {}, fresh = !claims['pat:' + spot], tm = TEMPER[p.sp], now = Date.now();
+  if (fresh) claims['pat:' + spot] = 1;
+  const n = patFound().length, own = !fresh && tm && spot === 'head' && Math.random() < .4;   // 머리는 가끔 성격대로 대답한다
+  World.petNear(6); World.trick(act); dogVoice(voice); setMood(mood, 1600);
+  say(own ? pick(tm.pat) : `${en}! ${pick(lines)}`, 3200);
+  if (!toyUI && (spot !== lastSpot || now - spotSaid > 8000) && (engState().stage ?? 0) <= 2) { spotSaid = now; setTimeout(() => { if (!gameOn && !toyUI && !talking) engSay(en + '!'); }, SND_DOG[voice][0] * 1000 + 80); }   // 강아지 소리가 끝난 뒤에
+  lastSpot = spot;
+  if (!fresh) return;
+  toast(`🐾 ${en}, ${ko}! 좋아하는 곳을 찾았어요 (${n}/7)`);
+  if (n === 7) { const c = boundedReward('patAll', 30, 1); if (c) setTimeout(() => { confetti(60); sfx('fanfare'); toast(`🎉 일곱 군데를 모두 찾았어요! ${c}코인`); }, 1800); return; }
+  // 앞에서 안 보이는 등과 꼬리는 강아지가 돌아서서 알려 준다
+  if (n >= 3 && !toyUI && !(claims['pat:back'] && claims['pat:tail'])) { clearTimeout(patTurn); patTurn = setTimeout(() => { if (P() !== p || p.asleep || toyUI || gameOn || talking || World.area() !== 'house') return; World.petNear(7); World.petTurn(2.2); say(claims['pat:back'] ? '내 꼬리도 만져 볼래?' : '등도 긁어 줄래?', 3500); }, 3300); }
+}
+function patPet(hit) {
   const p = P(); if (!p || bathing) return;
   if (!p.hatched) return tapEgg();
   if (p.asleep) { const c = petCenter(-.3); particle('Z', c.x + 30, c.y, 'zz'); return say('쿨쿨… (자고 있어요. 깨우려면 ☀️ 버튼!)', 3000); }
-  const now = Date.now();
-  const tm = TEMPER[p.sp]; if (!tm || now - lastPat >= 600) World.trick(tm ? pick(tm.patDo) : 'jump');
-  sfx('tap');
-  if (now - lastPat < 600) return;
-  lastPat = now;
+  const now = Date.now(), dog = !!DOG_OF[p.sp] && World.ok;
+  if (now - lastPat < 600) return sfx('tap');
+  lastPat = now; sfx('tap');
+  const tm = TEMPER[p.sp], spot = dog ? World.petSpot(hit && hit.point) : '';
+  if (!dog) World.trick(tm ? pick(tm.patDo) : 'jump');
   const five = World.highFive();   // 주인공이 있으면 펫이 폴짝 뛰어 주인공 손에 하이파이브
   mission('pat');
   change({ fun: 3 }); addXP(1);
-  burst(['💗', '💕', '✨'], 3, -.15);
-  setMood('love', 1100);
-  if (five) burst(['🙌'], 1, -.35);
-  say(five ? pick(['하이파이브! 짝!', '헤헤, 우리 최고!', '손바닥 짝~ 신난다!', `${p.name} 기분 최고!`]) : tm ? pick(tm.pat) : pick(['헤헤, 간지러워!', '더 쓰다듬어 줘~', '좋아좋아!', `${p.name} 행복해!`, '말랑말랑~']), 2500);
+  burst(spot === 'nose' ? ['💦', '✨'] : ['💗', '💕', '✨'], 3, -.15);
+  if (dog && !five) patSpot(p, spot);
+  else {
+    setMood('love', 1100);
+    if (five) burst(['🙌'], 1, -.35);
+    say(five ? pick(['하이파이브! 짝!', '헤헤, 우리 최고!', '손바닥 짝~ 신난다!', `${p.name} 기분 최고!`]) : tm ? pick(tm.pat) : pick(['헤헤, 간지러워!', '더 쓰다듬어 줘~', '좋아좋아!', `${p.name} 행복해!`, '말랑말랑~']), 2500);
+  }
   render();
 }
 
@@ -6643,7 +6727,7 @@ function feed(food) {
   say(outside ? `${food.name} 소풍 도시락이다!` : `${food.name} 먹으러 부엌으로 고고!`, 3000);
   (outside ? (cb => setTimeout(cb, 300)) : (cb => goSpotThen('bowl', cb)))(() => {
     const isFav = SPECIES[p.sp].fav === food.id;
-    World.eat(1.4, outside ? null : food.e); setMood('eat', 1400); sfx('eat');
+    World.eat(1.4, outside ? null : food.e); setMood('eat', 1400); sfx('eat'); setTimeout(() => dogVoice(isFav ? 'bark2' : 'woof'), 1500);
     const c = petCenter(.1);
     for (let i = 0; i < 5; i++) setTimeout(() => particle(food.e, c.x + rand(-14, 14), c.y + 6, 'crumb'), i * 140);
     change({ hunger: food.hunger, fun: (food.fun || 0) + (isFav ? 10 : 0), energy: food.energy || 0 });
@@ -6712,7 +6796,9 @@ function sleep() {
     render(); persist();
   });
 }
+let snoreN = 0;
 function wake(auto) {
+  dogVoice('yawn');
   const p = P();
   p.asleep = false;
   if (p.energy >= 60) addXP(5);
@@ -6723,7 +6809,7 @@ function wake(auto) {
 }
 setInterval(() => {
   const p = P();
-  if (p && p.asleep && !document.hidden && !$('#home').hidden) { const c = petCenter(-.3); particle(pick(['Z', 'z', 'Z']), c.x + 24, c.y, 'zz'); }
+  if (p && p.asleep && !document.hidden && !$('#home').hidden) { const c = petCenter(-.3); particle(pick(['Z', 'z', 'Z']), c.x + 24, c.y, 'zz'); if (++snoreN % 3 === 0) dogVoice('snore', true); }
 }, 1500);
 
 /* =========================================================
@@ -9940,6 +10026,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '5.8', date: '12월 31일', items: ['🐶 강아지가 이제 소리를 내요! 멍멍 짖고, 킁킁 냄새 맡고, 쿨쿨 코를 골아요. 큰 강아지는 낮게, 작은 강아지는 높게 짖어요', '🐾 만지는 곳마다 반응이 달라요. 코, 귀, 배, 발, 등, 꼬리… 일곱 군데를 모두 찾아봐요'] },
   { v: '5.7', date: '12월 31일', items: ['🦴 새 영어 놀이 "물어 와 놀이"! Bring me the ball! 하고 들리면 맞는 물건을 눌러요. 강아지가 달려가서 물어 와요', '🎨 나이에 따라 색깔, 크기, 뜻으로 찾는 부탁도 나와요'] },
   { v: '5.6', date: '12월 31일', items: ['🔊 유아 단계에서는 할 일과 문제를 한국어로 읽어 줘요', '💡 문제를 틀리면 답을 바로 보여 주지 않고 한 번 더 고를 수 있어요. 한 번에 맞힐수록 선물이 커져요', '🐾 마을에 갈 때 강아지가 폴짝폴짝 기다려 줘요'] },
   { v: '5.5', date: '12월 30일', items: ['🐶 앱 그림이 강아지 멍실이로 바뀌었어요! 첫 화면에서 멍실이를 바로 고를 수 있어요'] },
