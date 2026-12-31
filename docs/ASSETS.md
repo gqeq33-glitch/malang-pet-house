@@ -82,10 +82,11 @@ Sketchfab에서 받은 **CC BY 4.0** 모델을 `tools/ai3d/fit_real.py`로 고�
 
 | 파일 | 원본 | 라이선스 |
 |---|---|---|
-| `www/models/tex/*.jpg` 8장(회벽·벽지·기와 2종·마루·판자·잔디·모래) | Poly Haven: white_stucco, painted_plaster_wall, clay_roof_tiles, grey_roof_tiles, wood_floor, brown_planks_05, leafy_grass, coast_sand_01 | CC0 |
+| `www/models/tex/*.jpg` 3장(`stucco` 바깥 회벽·`roof2` 청회색 기와·`sand` 모래) | Poly Haven: white_stucco, grey_roof_tiles, coast_sand_01 | CC0 |
+| `www/models/tex/*.jpg` 10장 + 올록볼록 정보 `*_n.jpg` 8장 (2026-12-31) | ambientCG: Grass005(grass), PavingStones146(pave), RoofingTiles012A(roof), Bark012(bark), WoodFloor051(floor), WoodFloor062(planks), Carpet016(rug), Fabric086(fabric), Tiles107(tile), PaintedPlaster017(plaster) | CC0 (docs.ambientcg.com/license) |
 | `www/models/interior/*.glb` 5개(화분 2·협탁·서랍장·부엌 서랍) | Quaternius Ultimate House Interior Pack | CC0 |
 
-- 질감은 512px 밝은 흑백 무늬로 바꿔 두고, 색은 게임 코드(`texToon`)가 입힙니다. 못 불러오면 무늬 없는 단색으로 보입니다.
+- 질감은 512px 밝은 흑백 무늬로 바꿔 두고, 색은 게임 코드(`texToon`)가 입힙니다. 못 불러오면 무늬 없는 단색으로 보입니다. ambientCG 재질은 `python tools/make_textures.py <원본 폴더>`로 다시 만들 수 있습니다. 느린 기기와 '예전 그래픽'에서는 `*_n.jpg`와 반짝임을 쓰지 않습니다.
 - 건물(`house3D`), 둥근 가구(`rb`), 나무(`tree`), 벤치(`bench`)는 코드로 만듭니다.
 - 움직이지 않는 물체는 `bakeOn` 상태에서 만들고 `bake()`가 재질별 한 덩어리로 합칩니다. **나중에 움직이거나 색이 바뀌거나 숨겨야 하는 물체는 `bakeOn = false`로 두고 만들어야 합니다.**
 - 한 화면 그리기 횟수(1280×800, 컴퓨터에서 잰 값): 집 203 → 115, 마을 904 → 871. 실제 휴대폰 속도는 재지 않았습니다.
