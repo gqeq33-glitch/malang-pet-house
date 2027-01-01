@@ -2121,7 +2121,7 @@ const World = (() => {
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (LOW_GFX ? '' : 'float rA = rn(vRP * 2.3), rB = rn(vRP * 21.0), rW = 1.0 - .8 * smoothstep(.86, .97, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b))); \n#ifdef USE_NORMALMAP\ndiffuseColor.rgb *= 1.0 - rW * (.03 - .05 * rA);\n#else\ndiffuseColor.rgb *= 1.0 - rW * (.1 - .13 * rA - .09 * rB);\n#endif\n')
         + 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, .94);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#if defined(DOUBLE_SIDED) && defined(ALPHATEST)\nnormal = normalize(vNormal);\n#endif\n' + (LOW_GFX ? '' : '#ifndef USE_NORMALMAP\nnormal = normalize(normal + (vec3(rn(vRP * 34.0), rn(vRP * 34.0 + 7.0), rn(vRP * 34.0 + 13.0)) - .5) * .16 * rW);\n#endif\n'))
-      .replace(/(vec3 outgoingLight = [^;]+;)/, '$1\n#if defined(GLOSS) && NUM_DIR_LIGHTS > 0\nfloat gz = dot(normal, normalize(directionalLights[0].direction + normalize(vViewPosition))); outgoingLight += directionalLights[0].color * GLOSS * (1.1 * pow(max(gz, 0.0), 18.0) + 1.2 * pow(1.0 - max(dot(normal, normalize(vViewPosition)), 0.0), 4.0));\n#endif');
+      .replace(/(vec3 outgoingLight = [^;]+;)/, '$1\n#if defined(LIFT) && NUM_HEMI_LIGHTS > 0\noutgoingLight += diffuseColor.rgb * diffuseColor.rgb * LIFT * min(hemisphereLights[0].skyColor.g * 2.17, 1.0);\n#endif\n#if defined(GLOSS) && NUM_DIR_LIGHTS > 0\nfloat gz = dot(normal, normalize(directionalLights[0].direction + normalize(vViewPosition))); outgoingLight += directionalLights[0].color * GLOSS * (1.1 * pow(max(gz, 0.0), 18.0) + 1.2 * pow(1.0 - max(dot(normal, normalize(vViewPosition)), 0.0), 4.0));\n#endif');
   }
   function leafSetup() {   // 잎 한 움큼: 공 겉면에 작은 잎 카드를 흩뿌린다. 법선은 바깥쪽이라 빛이 둥글게 받는다
     const N = 64, P = [], Nn = [], U = [], I = []; let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, a = new T.Vector3(), b = new T.Vector3(), d = new T.Vector3();
@@ -2206,8 +2206,9 @@ const World = (() => {
     TEXS[name].push(t); return TEXS[k] = t;
   }
   // 올록볼록한 느낌(노멀 그림)과 은은한 반짝임. 무늬 이름마다 정해 두고, 느린 기기에서는 쓰지 않는다
-  const BUMP = { grass: ['grass_n', .7], roof: ['roof_n', 1], bark: ['bark_n', 1], rug: ['rug_n', .9], fabric: ['fabric_n', .8], tile: ['tile_n', .8], plaster: ['plaster_n', .7], stucco: ['plaster_n', 1] }, GLOSS = { floor: '.22', tile: '.3' };
+  const BUMP = { grass: ['grass_n', .7], roof: ['roof_n', 1], roof2: ['roof2_n', 1], pave: ['pave_n', 1], bark: ['bark_n', 1], rug: ['rug_n', .9], fabric: ['fabric_n', .8], tile: ['tile_n', .8], plaster: ['plaster_n', .7], stucco: ['plaster_n', 1] }, GLOSS = { floor: '.22', tile: '.3' };
   function detail(m, name, rx = 1, ry = 1) {
+    if (REAL && name === 'stucco') m.defines = Object.assign(m.defines || {}, { LIFT: '.3' });   // 그늘진 바깥벽도 제 색(분홍·하늘·연두)이 보이게
     if (LOW_GFX || !REAL) return m;
     const b = BUMP[name]; if (b) { m.normalMap = texOf(b[0], rx, ry); m.normalScale.set(b[1], b[1]); }
     if (GLOSS[name]) m.defines = Object.assign(m.defines || {}, { GLOSS: GLOSS[name] });
@@ -4138,7 +4139,7 @@ const World = (() => {
   function house3D(gb, o) {
     const w = o.w, d = o.d, fl = o.fl || 1, fh = o.h || 2.6, base = .32, H = fl * fh, top = base + H, trim = o.trim || '#FFFFFF';
     const glass = o.lit ? basic('#FFF1C2') : basic('#BFE4F5'), shine = basic('#EAF8FF');
-    mesh(BOX, '', 0, base / 2, 0, w + .36, base, d + .36, gb, { receive: true, mat: texToon('sand', '#D6CBBE', (w + .4) / 2, .4) });
+    mesh(BOX, '', 0, base / 2, 0, w + .36, base, d + .36, gb, { receive: true, mat: texToon('pave', '#CFC3B4', (w + .4) / 3, .25) });
     mesh(BOX, '', 0, base + H / 2, 0, w, H, d, gb, { receive: true, outline: 1.012, mat: texToon('stucco', o.wall, w / 2.2, H / 2.2) });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) mesh(BOX, trim, sx * (w / 2 - .03), base + H / 2, sz * (d / 2 - .03), .24, H, .24, gb, { cast: false });
     for (let f = 1; f < fl; f++) mesh(BOX, trim, 0, base + f * fh, 0, w + .12, .14, d + .12, gb, { cast: false });
@@ -4147,7 +4148,7 @@ const World = (() => {
     const ov = .5, rise = d * .42, run = d / 2, a = Math.atan2(rise, run), rt = run + ov, L = rt / Math.cos(a);
     const sh = new T.Shape(); sh.moveTo(-d / 2, 0); sh.lineTo(d / 2, 0); sh.lineTo(0, rise); sh.closePath();
     const gk = w + 'x' + d, gm = mesh(GABLE[gk] || (GABLE[gk] = new T.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false })), '', -w / 2, top + .07, 0, 1, 1, 1, gb, { mat: texToon('stucco', o.wall, .45, .45), cast: false }); gm.rotation.y = Math.PI / 2;
-    const rm = texToon(o.roofTex || 'roof', o.roof, (w + 1) / (o.roofTex ? 1.5 : 3), L / (o.roofTex ? 1.5 : 3));
+    const rm = texToon(o.roofTex || 'roof', o.roof, (w + 1) / 3, L / 3);
     for (const sgn of [-1, 1]) { const sl = mesh(BOX, '', 0, top + rise - rt * Math.tan(a) / 2 + .16, sgn * rt / 2, w + 1, .18, L, gb, { outline: 1.008, mat: rm }); sl.rotation.x = sgn * a; }
     const rg = mesh(CYL, darker(o.roof, .78), 0, top + rise + .2, 0, .13, w + 1.06, .13, gb, { cast: false }); rg.rotation.z = Math.PI / 2;
     if (o.chim !== false) { mesh(BOX, '', w * .27, top + rise * .55 + .3, -d * .2, .55, rise * .9 + .5, .55, gb, { outline: 1.03, mat: texToon('stucco', '#D49A7E', .3, .6) }); mesh(BOX, '#8C6A5A', w * .27, top + rise + .58, -d * .2, .7, .14, .7, gb, { cast: false }); }
@@ -4179,7 +4180,7 @@ const World = (() => {
       mesh(BOX, '', 0, -base + .1, .42, 1.7, .2, .55, dg, { receive: true, mat: texToon('sand', '#D6CBBE', .6, .3) });
       mesh(BOX, '', 0, -base + .2, .2, 1.5, .2, .32, dg, { receive: true, mat: texToon('sand', '#DDD3C6', .5, .2), cast: false });
       for (const s2 of [-1, 1]) { mesh(CYL, '#35435A', s2 * .92, 1.85, .14, .025, .25, .025, dg, { cast: false }); mesh(SPH, '', s2 * .92, 1.68, .16, .1, .13, .1, dg, { mat: basic('#FFE9A8'), cast: false }); }
-      if (!o.awn && !o.porch) { const cn = mesh(BOX, '', 0, 2.4, .42, 1.8, .08, .9, dg, { outline: 1.03, mat: texToon(o.roofTex || 'roof', o.roof, 1.2, .6) }); cn.rotation.x = .32; }
+      if (!o.awn && !o.porch) { const cn = mesh(BOX, '', 0, 2.4, .42, 1.8, .08, .9, dg, { outline: 1.03, mat: texToon(o.roofTex || 'roof', o.roof, .5, .25) }); cn.rotation.x = .32; }
     }
     // 가게 차양(줄무늬 천)
     if (o.awn) {
@@ -4398,7 +4399,7 @@ const World = (() => {
     mesh(new T.CylinderGeometry(.68, 1.05, 3, 28), '', VX + 17.5, 1.6, -9.5, 1, 1, 1, null, { outline: 1.02, mat: texToon('stucco', '#FFF3E0', 2.5, 1.5) });
     mesh(CYL, '', VX + 17.5, .16, -9.5, 1.22, .32, 1.22, null, { mat: texToon('sand', '#D6CBBE', 2, .3) }); mesh(CYL, '#FFFFFF', VX + 17.5, 3.1, -9.5, .78, .12, .78);
     rb('', VX + 17.5, .95, -8.52, .62, 1.3, .12, .05, null, { mat: texToon('planks', '#C98A5A', .3, .8) }); mesh(SPH, '#FFD54F', VX + 17.7, .95, -8.44, .05, .05, .05, null, { cast: false }); rb('#FFFFFF', VX + 17.5, 2.1, -8.74, .46, .46, .1, .05, null, { cast: false }); rb('#BFE4F5', VX + 17.5, 2.1, -8.7, .32, .32, .08, .03, null, { cast: false });
-    mesh(new T.ConeGeometry(1, 1, 28), '', VX + 17.5, 3.62, -9.5, .98, 1, .98, null, { outline: 1.03, mat: texToon('roof', '#FF9EB0', 5, 1) }); mesh(SPH, '#FFE27A', VX + 17.5, 2.8, -8.62, .14, .14, .14);
+    mesh(new T.ConeGeometry(1, 1, 28), '', VX + 17.5, 3.62, -9.5, .98, 1, .98, null, { outline: 1.03, mat: texToon('roof', '#FF9EB0', 2, .5) }); mesh(SPH, '#FFE27A', VX + 17.5, 2.8, -8.62, .14, .14, .14);
     blades = group(VX + 17.5, 2.8, -8.7, villageG); blades.userData.use = 'blades';   // 도는 날개는 날개끼리만 합친다
     for (let i = 0; i < 4; i++) { const bg2 = group(0, 0, 0, blades); bg2.rotation.z = i * Math.PI / 2; rb('#B98256', 0, .95, 0, .08, 1.9, .08, .03, bg2); rb('#FFF9F0', .2, 1.15, 0, .4, 1.4, .04, .02, bg2, { outline: 1.02 }); for (let k = 0; k < 4; k++) mesh(BOX, '#E9C79A', .2, .6 + k * .36, .03, .4, .03, .02, bg2, { cast: false }); }
     BUSHES.forEach(([x, z], i) => {
@@ -4747,7 +4748,7 @@ const World = (() => {
     // 멀리 떠 있는 작은 섬들과 무지개
     for (let i = 0; i < 9; i++) { const sd = i % 2 ? 1 : -1, g = group(OX + sd * (8.5 + (i * 3.7) % 5), -1 + (i * 2.3) % 6, -2 - i * 7.6);
       mesh(CYL, '', 0, 0, 0, 1.9, .5, 1.7, g, { mat: texToon('grass', '#A8E39A', 1.2, 1.2), outline: 1.02 }); mesh(CONE, '', 0, -1.35, 0, 1.75, 2.4, 1.55, g, { mat: texToon('sand', '#C79A6E', 2, 1) }).rotation.x = Math.PI;
-      if (i % 3 === 0) { mesh(BOX, '', 0, .75, 0, 1.1, 1, 1, g, { mat: texToon('stucco', '#FFF1DC', .5, .5) }); mesh(ROOF5 || (ROOF5 = new T.ConeGeometry(1, 1, 4)), '', 0, 1.65, 0, 1.05, .85, 1, g, { mat: texToon('roof', '#FF9EB0', 1, .5), outline: 1.02 }).rotation.y = Math.PI / 4; rb('#C98A5A', 0, .55, .52, .32, .6, .05, .02, g); }
+      if (i % 3 === 0) { mesh(BOX, '', 0, .75, 0, 1.1, 1, 1, g, { mat: texToon('stucco', '#FFF1DC', .5, .5) }); mesh(ROOF5 || (ROOF5 = new T.ConeGeometry(1, 1, 4)), '', 0, 1.65, 0, 1.05, .85, 1, g, { mat: texToon('roof', '#FF9EB0', .75, .25), outline: 1.02 }).rotation.y = Math.PI / 4; rb('#C98A5A', 0, .55, .52, .32, .6, .05, .02, g); }
       else { mesh(CYL, '', 0, .7, 0, .14, 1, .14, g, { mat: texToon('bark', '#A8754B', 1, .5) }); mesh(SPH, '#7FCB7A', 0, 1.6, 0, .8, .7, .8, g, { outline: 1.03 }); mesh(SPH, '#8FD694', .4, 1.9, .2, .5, .45, .5, g); }
       for (let k = 0; k < 5; k++) mesh(SPH, ['#FFB7C9', '#FFE27A', '#FFFFFF'][k % 3], Math.cos(k * 1.3) * 1.35, .3, Math.sin(k * 1.3) * 1.2, .1, .1, .1, g, { cast: false }); }
     ['#FF9DB5', '#FFB86B', '#FFE27A', '#9BD77E', '#A9DDF7', '#CDBBFF'].forEach((c, i) => mesh(new T.TorusGeometry(15 - i * .7, .36, 8, 48, Math.PI), '', OX, -4, -74, 1, 1, 1, null, { mat: new T.MeshBasicMaterial({ color: c, fog: false }), cast: false }));
@@ -5109,7 +5110,7 @@ const World = (() => {
     }
     else if (kind === 'hut') {   // 펫 놀이집: 문이 앞(돌린 방향)을 본다
       mesh(BOX, '', 0, .05, 0, .92, .1, .92, g, { mat: texToon('sand', '#D6CBBE', .5, .3) }); mesh(BOX, '', 0, .4, 0, .78, .62, .78, g, { outline: 1.02, mat: texToon('stucco', '#FFE7C8', .4, .4) });
-      for (const s of [-1, 1]) { const rf = mesh(BOX, '', s * .24, .88, 0, .64, .07, 1, g, { outline: 1.02, mat: texToon('roof', '#FF8FA3', .5, .5) }); rf.rotation.z = -s * .72; }
+      for (const s of [-1, 1]) { const rf = mesh(BOX, '', s * .24, .88, 0, .64, .07, 1, g, { outline: 1.02, mat: texToon('roof', '#FF8FA3', .25, .25) }); rf.rotation.z = -s * .72; }
       const gb = mesh(CYL, '#FFE7C8', 0, .72, 0, .28, .76, .28, g, { cast: false }); gb.rotation.set(Math.PI / 2, 0, 0);
       mesh(CYL, '#FFFFFF', 0, .32, .39, .2, .03, .2, g, { cast: false }).rotation.x = Math.PI / 2; mesh(CYL, '#8A5A3A', 0, .32, .4, .16, .03, .16, g, { cast: false }).rotation.x = Math.PI / 2; mesh(STAR, '#FFE27A', 0, .7, .42, .08, .08, .06, g, { cast: false });
     }
@@ -5131,7 +5132,7 @@ const World = (() => {
       if (landHas(L, 'garage')) { const gr = site('garage', 6.5, 38); const gs = group(0, 0, 0, gr); bakeOn = true; mesh(BOX, '', 0, .03, 0, 7, .06, 6, gs, { cast: false, receive: true, mat: texToon('sand', '#CFC9DC', 3, 2.6) }); for (const x of [-2.5, 0, 2.5]) mesh(BOX, '#FFFFFF', x, .07, .6, .12, .02, 3.6, gs, { cast: false });
         // 지붕 있는 차고: 뒷벽·기둥·기와지붕·공구 선반·타이어
         mesh(BOX, '', .6, 1.3, -2.8, 5.6, 2.6, .2, gs, { mat: texToon('stucco', '#F3EAF8', 2.4, 1.2), outline: 1.01 }); for (const x of [-2.1, 3.3]) { mesh(BOX, '', x, 1.3, -1.9, .2, 2.6, 1.9, gs, { mat: texToon('stucco', '#F3EAF8', .8, 1.2), outline: 1.02 }); rb('#FFFFFF', x, 1.3, -.9, .28, 2.6, .28, .05, gs); }
-        const rf = mesh(BOX, '', .6, 2.86, -1.8, 6.2, .16, 2.7, gs, { mat: texToon('roof2', '#A996E0', 4, 1.8), outline: 1.01 }); rf.rotation.x = .16; rb('#FFFFFF', .6, 2.58, -.56, 6, .2, .12, .04, gs);
+        const rf = mesh(BOX, '', .6, 2.86, -1.8, 6.2, .16, 2.7, gs, { mat: texToon('roof2', '#A996E0', 2, 1), outline: 1.01 }); rf.rotation.x = .16; rb('#FFFFFF', .6, 2.58, -.56, 6, .2, .12, .04, gs);
         rb('', 1.6, .5, -2.4, 2.4, .1, .6, .03, gs, { mat: texToon('planks', '#EBC08C', 1.2, .3) }); for (const x of [.5, 2.7]) mesh(BOX, '#C98A5A', x, .24, -2.4, .1, .48, .5, gs); rb('#FF6B7A', 1, .68, -2.4, .5, .26, .3, .05, gs); rb('#7EC8F2', 2.1, .66, -2.4, .3, .22, .3, .05, gs);
         for (const [x, c] of [[.8, '#FF8FA3'], [1.2, '#7ED9C3'], [1.6, '#FFE27A'], [2, '#7EC8F2']]) { rb(c, x, 1.75, -2.66, .08, .34, .05, .02, gs, { cast: false }); mesh(CYL, '#B9C6D0', x, 1.5, -2.66, .03, .26, .03, gs, { cast: false }); }
         for (let i = 0; i < 3; i++) { const t = mesh(new T.TorusGeometry(.26, .11, 8, 20), '#35435A', -1.5, .12 + i * .22, -2.3, 1, 1, 1, gs); t.rotation.x = Math.PI / 2; } bakeOn = false; bake(gs);
@@ -5140,7 +5141,7 @@ const World = (() => {
         mesh(BOX, '', 0, .16, 3.1, 5.6, .32, 1.3, hh, { receive: true, mat: texToon('sand', '#E6DDD3', 2.4, .6) }); mesh(BOX, '', 0, .08, 3.95, 3.4, .16, .5, hh, { receive: true, mat: texToon('sand', '#DDD3C6', 1.5, .3) });
         for (const x of [-2.4, -.95, .95, 2.4]) { mesh(CYL, '#FFFFFF', x, 1.72, 3.42, .17, 2.7, .17, hh); rb('#FFFFFF', x, .42, 3.42, .48, .2, .48, .05, hh); rb('#FFFFFF', x, 3.1, 3.42, .48, .18, .48, .05, hh); }
         rb('#FFFFFF', 0, 3.3, 3.1, 5.7, .26, 1.3, .06, hh, { outline: 1.01 }); rb('#FFF6D8', 0, 3.68, 3.5, 3.2, .7, .24, .1, hh, { outline: 1.02 });
-        mesh(BOX, '', 0, 5.9, 0, 1.7, 2.2, 1.7, hh, { mat: texToon('stucco', '#FFF6D8', .8, 1), outline: 1.015 }); rb('#FFFFFF', 0, 6.95, 0, 1.95, .18, 1.95, .06, hh); mesh(ROOF4, '', 0, 7.7, 0, 1.5, 1.4, 1.5, hh, { mat: texToon('roof2', '#B99CFF', 2, 1), outline: 1.02 }).rotation.y = Math.PI / 4; mesh(SPH, '#FFD84D', 0, 8.45, 0, .14, .14, .14, hh);
+        mesh(BOX, '', 0, 5.9, 0, 1.7, 2.2, 1.7, hh, { mat: texToon('stucco', '#FFF6D8', .8, 1), outline: 1.015 }); rb('#FFFFFF', 0, 6.95, 0, 1.95, .18, 1.95, .06, hh); mesh(ROOF4, '', 0, 7.7, 0, 1.5, 1.4, 1.5, hh, { mat: texToon('roof2', '#B99CFF', 2, .5), outline: 1.02 }).rotation.y = Math.PI / 4; mesh(SPH, '#FFD84D', 0, 8.45, 0, .14, .14, .14, hh);
         mesh(CYL, '#FFFFFF', 0, 6.15, .87, .56, .06, .56, hh, { cast: false }).rotation.x = Math.PI / 2; mesh(BOX, '#35435A', 0, 6.3, .92, .06, .32, .02, hh, { cast: false }); mesh(BOX, '#35435A', .11, 6.15, .92, .24, .05, .02, hh, { cast: false }); for (let i = 0; i < 12; i++) mesh(SPH, '#B99CFF', Math.sin(i * .5236) * .46, 6.15 + Math.cos(i * .5236) * .46, .91, .035, .035, .02, hh, { cast: false });
         for (const s of [-1, 1]) { mesh(SPH, '#7FCB7A', s * 3.2, .45, 3.2, .5, .45, .45, hh, { outline: 1.03 }); for (let i = 0; i < 3; i++) mesh(SPH, '#FFB7C9', s * 3.2 - .2 + i * .2, .75, 3.5, .08, .08, .08, hh, { cast: false }); }
         bakeOn = false; bake(hh); tag(hh, 'hall');
@@ -10054,6 +10055,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '6.1', date: '1월 1일', items: ['🏡 마을 집들이 환해졌어요! 분홍 집, 하늘 집, 연두 집… 벽 색이 또렷하게 보여요', '🧱 파란 지붕과 보라 지붕에도 기와를 한 장 한 장 얹고, 집 아래에는 돌을 쌓았어요'] },
   { v: '6.0', date: '1월 1일', items: ['📚 영어 학년이 이제 딱 맞아요! 학년 탭을 누르면 그 학년의 다음 레슨이 나오고, 공부 단계도 바로 바꿀 수 있어요', '🃏 단어 카드 매칭에 3~4학년, 5~6학년 낱말이 나와요'] },
   { v: '5.9', date: '12월 31일', items: ['🏠 집이 더 진짜 같아졌어요! 반들반들한 마루와 타일, 보들보들한 깔개와 이불을 가까이서 봐요', '🏘️ 마을 돌길에 진짜 돌을 깔고, 지붕에는 기와를, 나무에는 울퉁불퉁한 껍질을 입혔어요'] },
   { v: '5.8', date: '12월 31일', items: ['🐶 강아지가 이제 소리를 내요! 멍멍 짖고, 킁킁 냄새 맡고, 쿨쿨 코를 골아요. 큰 강아지는 낮게, 작은 강아지는 높게 짖어요', '🐾 만지는 곳마다 반응이 달라요. 코, 귀, 배, 발, 등, 꼬리… 일곱 군데를 모두 찾아봐요'] },
@@ -12736,7 +12738,7 @@ function openRunner() {
     const wood = tmat('planks', '#A8754B', .3, .6);
     if (i % 6 === 5) {   // 작은 집
       add(BOX, tmat('sand', '#D6CBBE', 1, .3), 0, .1, 0, 2.3, .2, 2.1, g); add(BOX, tmat('stucco', ['#FFF1DC', '#DCEBFA', '#FFE1EC'][i % 5 % 3], 1, 1), 0, 1, 0, 2, 1.7, 1.8, g);
-      for (const s of [-1, 1]) { const r = add(BOX, tmat('roof', i % 4 ? '#FF9EB0' : '#8E9BEA', 1.4, 1), 0, 2.2, s * .5, 2.4, .12, 1.36, g); r.rotation.x = s * .62; }
+      for (const s of [-1, 1]) { const r = add(BOX, tmat('roof', i % 4 ? '#FF9EB0' : '#8E9BEA', .75, .5), 0, 2.2, s * .5, 2.4, .12, 1.36, g); r.rotation.x = s * .62; }
       const gb = add(CYL, tmat('stucco', '#FFF1DC', 1, 1), 0, 1.66, 0, .66, 1.9, .66, g); gb.rotation.z = Math.PI / 2; box('#C98A5A', -side * 1.01, .68, 0, .08, .95, .5, .03, g); for (const z of [-.58, .58]) box('#CFEFFF', -side * 1.01, 1.12, z, .08, .42, .36, .03, g);
       for (const x of [-.5, .5]) { box('#FFFFFF', x, 1.1, .92, .56, .56, .06, .02, g); box('#CFEFFF', x, 1.1, .95, .44, .44, .06, .02, g); }
     } else if (i % 3 === 2) { for (const [x, z, r, c] of [[0, 0, .6, '#7FCB7A'], [.55, .15, .45, '#8FD694'], [-.55, .1, .45, '#6FBE6A']]) add(SPH, c, x, r * .8, z, r, r * .85, r, g); for (let k = 0; k < 6; k++) add(SPH, ['#FF9DB5', '#FFE27A', '#CDBBFF', '#FFFFFF'][k % 4], -.7 + k * .28, .72 + (k % 2) * .2, .42, .1, .1, .1, g); }

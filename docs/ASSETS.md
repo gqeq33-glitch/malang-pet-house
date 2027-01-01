@@ -82,8 +82,8 @@ Sketchfab에서 받은 **CC BY 4.0** 모델을 `tools/ai3d/fit_real.py`로 고�
 
 | 파일 | 원본 | 라이선스 |
 |---|---|---|
-| `www/models/tex/*.jpg` 3장(`stucco` 바깥 회벽·`roof2` 청회색 기와·`sand` 모래) | Poly Haven: white_stucco, grey_roof_tiles, coast_sand_01 | CC0 |
-| `www/models/tex/*.jpg` 10장 + 올록볼록 정보 `*_n.jpg` 8장 (2026-12-31) | ambientCG: Grass005(grass), PavingStones146(pave), RoofingTiles012A(roof), Bark012(bark), WoodFloor051(floor), WoodFloor062(planks), Carpet016(rug), Fabric086(fabric), Tiles107(tile), PaintedPlaster017(plaster) | CC0 (docs.ambientcg.com/license) |
+| `www/models/tex/*.jpg` 1장(`sand` 모래) | Poly Haven: coast_sand_01 | CC0 |
+| `www/models/tex/*.jpg` 12장 + 올록볼록 정보 `*_n.jpg` 9장 (2027-01-01) | ambientCG: Grass005(grass), PavingStones146(pave), RoofingTiles012A(roof, 줄을 어긋나게 쌓은 roof2), Bark012(bark), WoodFloor051(floor), WoodFloor062(planks), Carpet016(rug), Fabric086(fabric), Tiles107(tile), PaintedPlaster017(plaster, 바깥벽 stucco) | CC0 (docs.ambientcg.com/license) |
 | `www/models/interior/*.glb` 5개(화분 2·협탁·서랍장·부엌 서랍) | Quaternius Ultimate House Interior Pack | CC0 |
 
 - 질감은 512px 밝은 흑백 무늬로 바꿔 두고, 색은 게임 코드(`texToon`)가 입힙니다. 못 불러오면 무늬 없는 단색으로 보입니다. ambientCG 재질은 `python tools/make_textures.py <원본 폴더>`로 다시 만들 수 있습니다. 느린 기기와 '예전 그래픽'에서는 `*_n.jpg`와 반짝임을 쓰지 않습니다.

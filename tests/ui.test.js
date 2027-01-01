@@ -894,7 +894,8 @@ test('ambientCG 재질: 올록볼록 그림이 모두 있고 오프라인 캐시
   for (const f of new Set([...bump, 'pave', 'pave_n', 'rug', 'tile', 'fabric', 'bark'])) { const p = path.join(www, 'models/tex', f + '.jpg'); assert.ok(fs.existsSync(p), f); assert.ok(sw.includes(`'models/tex/${f}.jpg'`), '오프라인 ' + f); total += fs.statSync(p).size; }
   assert.ok(total < 1.5e6, '재질 용량');
   const d = html.slice(html.indexOf('function detail(m, name'), html.indexOf('function patFloor(')); assert.ok(d.includes('if (LOW_GFX || !REAL) return m;'), '느린 기기');
-  assert.ok(html.includes('const stone = REAL && !LOW_GFX'), '느린 기기 돌길'); assert.ok(assets.includes('ambientCG') && assets.includes('CC0'), '출처 기록');
+  assert.ok(html.includes('const stone = REAL && !LOW_GFX'), '느린 기기 돌길');
+  for (const n of new Set([...html.matchAll(/tex(?:Toon|Of)\('(roof2?|stucco|plaster|bark|rug|fabric|tile|grass|pave)'/g)].map(m => m[1]))) assert.ok(new RegExp('\\b' + n + ': \\[').test(html.match(/const BUMP = \{(.*?)\}/)[1]) || n === 'pave_n', n + ' 올록볼록'); assert.ok(assets.includes('ambientCG') && assets.includes('CC0'), '출처 기록');
 });
 test('출시 준비: 처음 하는 날 밤에 잠기지 않고, 안드로이드 뒤로가기는 창만 닫고, 준비 중인 기능은 보이지 않는다', () => {
   assert.ok(html.includes('S.pets.length ? { limit: 60, breakEvery: 30, bedtime: true } : { limit: 60, breakEvery: 30, bedtime: false, asked: false }'), '새 저장만 밤 쉬기가 꺼진 채 시작, 하던 저장은 그대로');
