@@ -981,9 +981,9 @@ Object.assign(SPECIES, {
 });
 Object.assign(SPECIES, {
   kitten: {
-    name: '나비', kind: '치와와', color: '#FFC98A', bg: '#FFF4E6', fav: 'milk',
+    name: '나비', kind: '장모 치와와', color: '#FFC98A', bg: '#FFF4E6', fav: 'milk',
     hatTop: 56, eye: 118, mouth: 136,
-    desc: '쫑긋한 커다란 귀가 자랑인 치와와예요. 용감하지만 천둥소리는 조금 무서워해요.',
+    desc: '쫑긋한 커다란 귀와 깃털 같은 꼬리가 자랑인 장모 치와와예요. 용감하지만 천둥소리는 조금 무서워해요.',
     draw() {
       // 3D 장모 치와와와 같은 모습: 아주 큰 세모 귀와 장식털, 사과 같은 큰 머리, 크림 바탕에 갈색 무늬
       const f = '#FFE2B8', p = '#D69A62';
@@ -1087,7 +1087,7 @@ const DOG_START = ['bichon', 'poodle', 'pomeranian', 'maltese', 'chihuahua'];   
 const DOG_GLB = { bichon: 'models/dogs/bichon.glb', poodle: 'models/dogs/poodle.glb', pomeranian: 'models/dogs/pomeranian.glb', golden: 'models/dogs/golden.glb', corgi: 'models/dogs/corgi.glb', shiba: 'models/dogs/shiba.glb', dachshund: 'models/dogs/dachshund.glb', collie: 'models/dogs/collie.glb', jackrussell: 'models/dogs/jackrussell.glb', maltese: 'models/dogs/maltese.glb', yorkie: 'models/dogs/yorkie.glb', samoyed: 'models/dogs/samoyed.glb', chihuahua: 'models/dogs/chihuahua.glb', pug: 'models/dogs/pug.glb', schnauzer: 'models/dogs/schnauzer.glb', shihtzu: 'models/dogs/shihtzu.glb', cocker: 'models/dogs/cocker.glb', basset: 'models/dogs/basset.glb', sheepdog: 'models/dogs/sheepdog.glb', pugRex: 'models/dogs/pugRex.glb', frenchTri: 'models/dogs/frenchTri.glb', beagleStego: 'models/dogs/beagleStego.glb', schnauzerAnky: 'models/dogs/schnauzerAnky.glb' };   // Blender로 만든 강아지 모델(GLB): 시작 화면 5마리. 있으면 이 모델, 못 불러오면 코드로 만든 강아지 (tools/blender_dogs/make_dogs.py)
 // 강아지 모델(tools/ai3d/cute_dog.py): 머리 뼈에서 잰 [머리 꼭대기 높이, 눈 앞쪽 거리, 눈 높이], 가슴 뼈에서 잰 등 높이, 목 굵기 → 모자·안경·등·목 장식 자리
 const DOG_SUIT = { pugRex: 1, frenchTri: 1, beagleStego: 1, schnauzerAnky: 1 };   // 공룡 옷을 입은 실제 개 모델: 염색은 옷에만
-const DOG_REAL = { corgi: [.4, .3, .156, .22, .3, .07], shiba: [.46, .37, .13, .12, .34, .05], golden: [.39, .33, .16, .32, .36, .1], jackrussell: [0.489, .284, .157, .203, .233], collie: [.451, .338, .176, .248, .338, .079], dachshund: [.45, .385, .15, .11, .165, .02], pomeranian: [.46, .34, .128, .2, .36, .13], samoyed: [.503, .372, .14, .33, .394, .142], shihtzu: [.606, .344, .168, .191, .239], maltese: [.44, .29, .135, .1, .3, .05], bichon: [.635, .36, .176, .2, .25], yorkie: [.489, .258, .143, .12, .212], sheepdog: [.653, .37, .181, .206, .257], poodle: [.53, .28, .155, .2, .23], cocker: [0.532, .309, .171, .221, .254], basset: [0.532, .309, .171, .221, .254], chihuahua: [.35, .27, .055, .07, .15, .05], pug: [0.498, .289, .16, .206, .237], schnauzer: [0.504, .293, .162, .209, .24], pugRex: [0.517, .3, .166, .214, .246], frenchTri: [.415, .312, .162, .228, .312, .073], beagleStego: [0.520, .302, .167, .215, .248], schnauzerAnky: [0.517, .3, .166, .214, .246] };
+const DOG_REAL = { corgi: [.4, .3, .156, .22, .3, .07], shiba: [.46, .37, .13, .12, .34, .05], golden: [.39, .33, .16, .32, .36, .1], jackrussell: [0.489, .284, .157, .203, .233], collie: [.451, .338, .176, .248, .338, .079], dachshund: [.45, .385, .15, .11, .165, .02], pomeranian: [.46, .34, .128, .2, .36, .13], samoyed: [.503, .372, .14, .33, .394, .142], shihtzu: [.606, .344, .168, .191, .239], maltese: [.44, .29, .135, .1, .3, .05], bichon: [.635, .36, .176, .2, .25], yorkie: [.489, .258, .143, .12, .212], sheepdog: [.653, .37, .181, .206, .257], poodle: [.53, .28, .155, .2, .23], cocker: [0.532, .309, .171, .221, .254], basset: [0.532, .309, .171, .221, .254], chihuahua: [.35, .27, .055, .1, .165, .095], pug: [0.498, .289, .16, .206, .237], schnauzer: [0.504, .293, .162, .209, .24], pugRex: [0.517, .3, .166, .214, .246], frenchTri: [.415, .312, .162, .228, .312, .073], beagleStego: [0.520, .302, .167, .215, .248], schnauzerAnky: [0.517, .3, .166, .214, .246] };
 
 // 안경 맞춤: [좌우, 위아래, 앞뒤, 크기 배율, 고개 돌린 각도] — 품종마다 눈 사이와 얼굴 깊이가 달라서
 const DOG_CUTE = { bichon: { hat: .95, neckY: 0 }, poodle: { hat: .85, neckY: 0 }, maltese: { hat: .9, neckY: -.03 }, pomeranian: { hat: .75, neckY: 0, bowX: .1 }, corgi: { hat: .7, neckY: .03, bowX: .1 }, chihuahua: { hat: .6, neckY: 0, bowX: .1 }, golden: { hat: .95, neckY: 0 }, shiba: { hat: .85, neckY: -.06, bowX: .12 }, jackrussell: { hat: .861, neckY: 0 }, collie: { hat: .79, neckY: .034, bowX: .113 }, dachshund: { hat: .9, neckY: 0 }, yorkie: { hat: .784, neckY: 0 }, samoyed: { hat: .82, neckY: 0, bowX: .109 }, shihtzu: { hat: .907, neckY: 0 }, cocker: { hat: .938, neckY: 0 }, basset: { hat: .938, neckY: 0 }, sheepdog: { hat: .977, neckY: 0 }, pug: { hat: .877, neckY: 0 }, schnauzer: { hat: .888, neckY: 0 }, pugRex: { hat: .91, neckY: 0 }, frenchTri: { hat: .727, neckY: .031, bowX: .104 }, beagleStego: { hat: .916, neckY: 0 }, schnauzerAnky: { hat: .91, neckY: 0 } };   // 머리가 둥근 귀여운 모델: 모자 크기, 목 장식 높이
@@ -10087,6 +10087,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '6.4', date: '1월 1일', items: ['🐶 나비가 긴 털 치와와가 됐어요! 가슴에는 복슬복슬한 갈기, 뒤에는 깃털처럼 풍성한 꼬리가 생겼어요'] },
   { v: '6.3', date: '1월 1일', items: ['🔄 게임이 새로워질 때 예전 그림이 잠깐 섞여 보이던 것을 고쳤어요'] },
   { v: '6.2', date: '1월 1일', items: ['🐶 강아지 다섯 마리가 새 모습으로 왔어요! 느긋이는 진짜 골든리트리버처럼, 몽글이는 찰랑찰랑 긴 귀로, 나비는 커다란 귀로 변신했어요', '🐾 솟은 꼬리와 길게 늘어진 귀도 만지면 바로 알아채요'] },
   { v: '6.1', date: '1월 1일', items: ['🏡 마을 집들이 환해졌어요! 분홍 집, 하늘 집, 연두 집… 벽 색이 또렷하게 보여요', '🧱 파란 지붕과 보라 지붕에도 기와를 한 장 한 장 얹고, 집 아래에는 돌을 쌓았어요'] },

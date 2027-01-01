@@ -352,6 +352,7 @@ def lie(f, sl):
     return pose(dz=-LIED + .006 * KH * sn(2 * t), feet=ft, neck=-2 + 1.5 * sn(2 * t), yaw=14 * sn(t), tilt=7 * sn(t + .2), wag=26 * sn(4 * t), ear=5 * sn(2 * t))
 action('sleep', range(0, 64, 8), lambda f: lie(f, True)); action('lie', range(0, 64, 4), lambda f: lie(f, False))
 
+if SPEC.get('fur'): import long_fur as LF_; fV, fN, fU, fR, fT, TEX2 = LF_.grow(SPEC['fur'], P, newP, newN, I, TEX2, UV, ~on)   # 긴 털 가닥
 # ---------- 쓰기 ----------
 G = dict(asset=dict(version='2.0', generator='malang cute_dog.py'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[], accessors=[], bufferViews=[], skins=[], animations=[], textures=[], images=[], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)]); buf = bytearray()
 def view(b, **kw):
@@ -387,6 +388,9 @@ if SPEC.get('suit'):   # 옷 부분은 따로 나눈다: 염색하면 강아지 
     node('cute_dog', [prim(I[~blue][~su], UV, m0), prim(I[~blue][su], UV, m9)])
 elif SPEC.get('knot'):   # 정수리 리본과 묶은 머리는 따로 나눈다: 모자를 쓰면 숨긴다
     kn = P[I].mean(1)[:, 1] > SPEC['knot']; node('cute_dog', [prim(I[~kn], UV, m0)]); node('MB_bow', [prim(I[kn], UV, m0)])
+elif SPEC.get('fur'):   # 긴 털 가닥까지 한 덩어리로 (염색·누르기가 같이 된다)
+    k0 = len(newP); keep_ = weld, UV; newP, newN, UV, JO, W4 = np.concatenate([newP, fV]), np.concatenate([newN, fN]), np.concatenate([UV, fU]), np.concatenate([JO, JO[fR]]), np.concatenate([W4, W4[fR]]); weld = np.concatenate([weld, NW + np.arange(len(fV))])
+    node('cute_dog', [prim(np.concatenate([I, fT + k0]), UV, m0)]); weld, UV = keep_
 else: node('cute_dog', [prim(I[~blue], UV, m0)])
 if SPEC.get('glasses') and blue.any(): node('MB_glasses', [prim(I[blue], None, mat('glasses', pbr=dict(baseColorFactor=lin((122, 190, 214)))))])
 if SPEC.get('bow'):   # 정수리 리본: 납작한 고리 둘과 매듭

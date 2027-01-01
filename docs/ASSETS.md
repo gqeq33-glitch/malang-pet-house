@@ -48,8 +48,18 @@
 - 2026-12-29(v98): 나머지 강아지 17마리(느긋이·콩떡이·방울이·도토·뭉실이·퐁당이·공룡 옷 4마리·마을 친구 7종)도 같은 원본 4개를 바탕으로 만들었습니다. `tools/ai3d/cute_more.py`가 귀·몸길이·주둥이·꼬리 모양을 바꾸고 털색을 새로 칠하며, 공룡 옷의 뿔·등판·꼬리는 코드로 만든 도형입니다. 이제 게임의 강아지 23마리는 모두 Meshy 바탕(**CC BY 4.0**, 출처 표시)이고, 아래 실사 모델은 더 이상 쓰지 않습니다(출처 표시는 남겨 둠).
 - 2026-12-30(v101): 앱 아이콘과 시작 화면 그림도 토끼에서 강아지 멍실이(코기)로 바꿨습니다. 게임 모델을 `tools/shoot_icon.js`로 찍고 `tools/make_icons.py`로 크기별로 만듭니다. 바탕 모델은 위와 같은 Meshy AI, **CC BY 4.0**입니다.
 - 2027-01-01(v111): 느긋이(골든리트리버)·몽글이(말티즈)·콩떡이(시바)·나비(치와와)·퐁당이(닥스훈트)에게 품종별 바탕 모델을 따로 만들어 바꿨습니다. Meshy 그림 생성으로 기준 그림(`tools/ai3d/refs_full/`)을 만들고 Meshy 6 Lite로 3D로 바꿨습니다(무료 크레딧, **CC BY 4.0**, 출처 표시 필요). `tools/ai3d/slim_dog.py`가 면을 14,000개로 줄여 `tools/ai3d/cute/<품종>_src.glb`에 두고, `tools/ai3d/cute_own.py`의 치수로 `cute_dog.py`가 뼈대·동작·표정 판을 붙입니다. 시작 화면 사진 dog_3·dog_4·dog_7도 새로 찍었습니다. 바탕이 따로 있는 품종은 이제 9개입니다.
+- 2027-01-01(v113): 나비를 **장모 치와와**로 바꿨습니다. 바탕은 v111의 `chihuahua_src.glb`(Meshy, **CC BY 4.0**) 그대로이고, `tools/ai3d/long_fur.py`가 가슴 갈기·깃털 꼬리·다리 뒤·몸 옆·목덜미·귀의 긴 털 가닥을 코드로 만들어 붙입니다. 새로 받은 자료는 없습니다. 시작 화면 사진 dog_4도 새로 찍었습니다.
 
-## 실제 개 비율 강아지 모델 (2026-12-23, v87·v88)
+**지금 게임에 있는 `www/models/dogs/*.glb` 23개의 바탕 (모두 Meshy AI, CC BY 4.0, meshy.ai)**
+
+| 바탕 | 파일 |
+|---|---|
+| 자기 바탕 9개 | `bichon` `poodle` `pomeranian` `corgi` `golden` `maltese` `shiba` `chihuahua` `dachshund` |
+| 위 바탕을 고쳐 씀 (`cute_more.py`의 `src`) | 나머지 14개: `jackrussell`(poodle), `collie`(corgi), `yorkie`(poodle), `samoyed`(pomeranian), `shihtzu`(bichon), `cocker`(poodle), `basset`(poodle), `sheepdog`(bichon), `pug`(poodle), `schnauzer`(poodle), `pugRex`(poodle), `frenchTri`(corgi), `beagleStego`(poodle), `schnauzerAnky`(poodle) |
+
+## 예전 실제 개 비율 강아지 모델 (2026-12-23, v87·v88 · 지금은 쓰지 않음)
+
+> 아래 표는 v87~v94에 쓰던 모델의 출처 기록입니다. 파일 이름은 같지만 지금 파일은 모두 위의 Meshy 바탕으로 바뀌었습니다.
 
 Sketchfab에서 받은 **CC BY 4.0** 모델을 `tools/ai3d/fit_real.py`로 고쳐 썼습니다(삼각형 약 1.3만 개로 줄임, 그림 1024, 관절 뼈대와 동작 8개를 새로 만듦). 원본은 `tools/ai3d/inbox/real/`(Git 제외)에 있습니다. 출처는 게임 보호자 메뉴(`aiCredit`)에도 적었고, 스토어 설명에도 넣어야 합니다.
 

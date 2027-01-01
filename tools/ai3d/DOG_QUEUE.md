@@ -14,7 +14,7 @@
 | 2 | golden | 펫 거북 → 골든 리트리버(느긋이) | golden retriever puppy, soft golden fur, floppy ears, gentle smile |
 | 3 | maltese | 펫 토끼 → 말티즈 | white maltese puppy, long silky white fur, tiny pink bow |
 | 4 | shiba | 펫 햄스터 → 시바 / 마을 친구 | shiba inu puppy, orange and cream fur, curled tail |
-| 5 | chihuahua | 펫 고양이 → 치와와 | tiny fawn chihuahua puppy, big upright ears |
+| 5 | chihuahua | 펫 고양이 → 장모 치와와(긴 털은 `long_fur.py`가 코드로 심음) | tiny fawn chihuahua puppy, big upright ears |
 | 6 | dachshund | 펫 수달 → 닥스훈트 | brown dachshund puppy, long body, short legs, long floppy ears |
 | 7 | samoyed | 펫 양 → 사모예드 | white fluffy samoyed puppy, smiling face |
 | 8 | yorkie | 펫 다람쥐 → 요크셔테리어 | yorkshire terrier puppy, tan and steel blue fur, small top knot |
@@ -34,7 +34,7 @@
 2. 모델 작업공간에서 **Meshy 6 Lite**를 골라 3D(10) + 텍스처(10). 새로 열 때마다 비싼 모델로 돌아가 있으니 꼭 확인한다.
 3. GLB를 `tools/ai3d/inbox/dog_<품종>.glb`에 두고 `python tools/ai3d/slim_dog.py <품종>`.
 4. 앞·옆 모습에서 잰 치수를 `tools/ai3d/cute_own.py`의 `OWN`에 적고 `python tools/ai3d/cute_dog.py <품종> --out 시험폴더`. 지금 모델보다 나을 때만 `www/models/dogs/`에 넣는다.
-5. `www/index.html`의 `DOG_REAL`·`DOG_CUTE`·`DOG_GLASS`(모자·안경·목줄 자리), `aiCredit`, `docs/ASSETS.md`, `www/sw.js`의 VERSION을 고친다. 시작 화면에 나오는 강아지는 `shoot_cute.js`로 사진을 다시 찍는다.
+5. `www/index.html`의 `DOG_REAL`·`DOG_CUTE`·`DOG_GLASS`(모자·안경·목줄 자리), `aiCredit`, `docs/ASSETS.md`, `www/sw.js`의 VERSION을 고친다. 시작 화면에 나오는 강아지는 `shoot_cute.js`로 사진을 다시 찍는다. 사진이 12만 바이트를 넘으면 Pillow로 `save(optimize=True)` 해서 줄인다(화질은 그대로).
 6. `npm test`가 통과해야 커밋한다.
 
 ## 게임에 없던 품종을 연결하는 법

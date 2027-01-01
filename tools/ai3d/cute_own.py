@@ -1,9 +1,23 @@
 """자기 바탕 모델이 있는 품종의 치수 (cute_dog.py가 부른다). 2027-01에 Meshy로 품종마다 따로 만든 모델이다.
 pre: 바탕 모양 다듬기 — body (z0, 배율): z0보다 뒤의 몸 길이를 줄인다 · thin (배율, 아래 y, 위 y): 몸통 너비 · front: 떠 있는 앞발을 내린다 · turn: 얼굴 방향
 ms: 입 그림 크기 배율 · mr: 지울 입 넓이(x, y) · glint: 눈 반짝임 · eb: 귀로 볼 자리(|x|, y, z 시작, z 끝) · lxb: 뒷다리 x
+   plume (배율): 꼬리를 굵게 · fur: 긴 털 가닥(long_fur.py)
    knot: 이 높이보다 위의 리본·묶은 머리를 MB_bow로 떼어 모자를 쓰면 숨긴다 · tzz: 눕힌 꼬리의 둘째 마디가 시작하는 자리(-z) · eartop: 이 높이부터는 모두 귀"""
 import numpy as np
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, dtype=float) - a) / (b - a), 0, 1))
+CREAM = (.99, .95, .88)
+side_ = lambda x: np.where(x < 0, -1., 1.)
+TLINE = np.array([(-.28, .46), (-.42, .465), (-.55, .52), (-.64, .62), (-.66, .75), (-.63, .87), (-.56, .95)])   # 나비 꼬리의 가운데 줄 (z, y)
+def along(x, y, z): i = int(np.argmin((((TLINE[:-1] + TLINE[1:]) / 2 - (z, y)) ** 2).sum(1))); d = TLINE[i + 1] - TLINE[i]; d = d / np.hypot(*d); return (side_(x) * .12, d[1], d[0])
+LONG = [   # 장모 치와와: 가슴 갈기, 깃털 꼬리, 다리 뒤 장식털, 몸 옆의 부드러운 털, 귀 장식털
+    dict(name='몸 옆 아래', at=lambda x, y, z, n: (np.abs(n[:, 0]) > .35) & (y > .23) & (y < .34) & (z > -.26) & (z < .24), flow=lambda x, y, z: (0, -1, -.5), L=.14, w=.085, gap=.036, lift=.1, drop=.03, tip=(CREAM, .2)),
+    dict(name='몸 옆 위', at=lambda x, y, z, n: (np.abs(n[:, 0]) > .3) & (y >= .34) & (y < .46) & (z > -.27) & (z < .2), flow=lambda x, y, z: (0, -.8, -.7), L=.15, w=.09, gap=.046, lift=.07, drop=.02, tip=(CREAM, .1)),
+    dict(name='갈기', at=lambda x, y, z, n: (y > .24) & (y < .5) & (z > .2) & (z < .5) & ((n[:, 2] > .1) | (np.abs(n[:, 0]) > .5)) & (n[:, 1] > -.6), flow=lambda x, y, z: (x * .9, -1, .05 if z > .3 else -.3), L=.16, w=.09, gap=.04, lift=.12, drop=.03, tip=(CREAM, .6)),
+    dict(name='목덜미', at=lambda x, y, z, n: (y > .45) & (y < .62) & (z > .02) & (z < .3) & (n[:, 1] < .9), flow=lambda x, y, z: (side_(x) * min(1, abs(x) * 6) * .5, -.7, -.9), L=.14, w=.09, gap=.05, lift=.14, drop=.04, tip=(CREAM, .2)),
+    dict(name='다리 뒤', at=lambda x, y, z, n: (n[:, 2] < -.45) & (((y > .12) & (y < .36) & (z < -.16)) | ((y > .1) & (y < .24) & (z > .05) & (z < .25))), flow=lambda x, y, z: (0, -1, -.45), L=.1, w=.085, gap=.044, lift=.15, drop=.04, tip=(CREAM, .5)),
+    dict(name='꼬리', at=lambda x, y, z, n: (z < -.31) & (y > .41) & ((z < -.5) | (n[:, 1] > -.35)), flow=along, L=.23, w=.095, gap=.042, lift=.36, drop=.15, thick=2, tip=(CREAM, .5)),
+    dict(name='귀 바깥', at=lambda x, y, z, n: (np.abs(x) > .37) & (y > .86) & (y < 1.12) & (z < .2) & (np.abs(n[:, 2]) < .8) & (n[:, 0] * x > 0), flow=lambda x, y, z: (side_(x) * .55, -1, 0), L=.13, w=.07, gap=.034, lift=.1, drop=.1, thick=1.8, tip=(CREAM, .5)),
+    dict(name='귀 안', at=lambda x, y, z, n: (np.abs(x) > .29) & (np.abs(x) < .41) & (y > .9) & (y < 1.04) & (n[:, 2] > .4) & (z > .05) & (z < .2), flow=lambda x, y, z: (side_(x) * .6, .9, .1), L=.12, w=.06, gap=.04, lift=.18, drop=0, tip=(CREAM, .8))]
 OWN = {
     'golden': dict(h=1.36, pre=dict(body=(.1, .7), front=.035), legs=(1.7, .25), curl=(.07, .002, .05), chin=(.72, .64), nape=(.05, 1.12), side=9, eb=(.45, .76, .25, .75), low=.12, soft=.05, trunk=.5,
         F=[(.2, .5), (.16, .3), (.15, .12), (.27, .02)], B=[(-.33, .5), (-.27, .3), (-.38, .12), (-.29, .02)], lx=.24, lxb=.36,
@@ -17,7 +31,7 @@ OWN = {
         F=[(.42, .42), (.4, .26), (.38, .12), (.5, .03)], B=[(-.18, .42), (-.124, .26), (-.187, .12), (-.089, .03)], lx=.17,
         body=[(-.285, .5), (-.05, .5), (.32, .5)], neck=(.34, .6), head=(.42, .78), ear=[(.32, 1.15, .43), (.38, 1.43, .47)], earw=('up', .18, .28, 1.18, 1.32), tail=[(-.29, .43), (-.46, .55), (-.495, .85)], tz=(-.31, .3), tzz=(.38, .52),
         drop=(.1, .11), eye=(.212, .925, .078, .08), mouth=(0, .745), ms=1.35, mr=(.1, .04), fz=.6),
-    'chihuahua': dict(h=1.2, pre=dict(body=(.05, .8)), legs=(1.5, .2), curl=(.07, .002, .05), chin=(.46, .45), nape=(.15, .54), side=9, low=.1, soft=.04, trunk=.42,
+    'chihuahua': dict(h=1.2, px=500, q=73, fur=LONG, pre=dict(body=(.05, .8), plume=2.2), legs=(1.5, .2), curl=(.07, .002, .05), chin=(.46, .45), nape=(.15, .54), side=9, low=.1, soft=.04, trunk=.42,
         F=[(.24, .4), (.2, .26), (.2, .1), (.27, .03)], B=[(-.19, .4), (-.086, .25), (-.214, .12), (-.126, .03)], lx=.12, lxb=.16,
         body=[(-.28, .44), (-.06, .44), (.18, .43)], neck=(.25, .48), head=(.3, .65), ear=[(.27, .98, .12), (.48, 1.38, .13)], earw=('up', .2, .34, .84, 1.1), eartop=(1.1, 1.18), tail=[(-.278, .46), (-.55, .52), (-.646, .75)], tz=(-.31, .38), tzz=(.42, .6),
         drop=(.09, .1), eye=(.168, .712, .068, .07), mouth=(0, .54), ms=1.35, mr=(.13, .05), fz=.45),
@@ -29,5 +43,8 @@ def pre(p, a):
     p = np.array(p, float)
     if 'body' in a: z0, k = a['body']; p[:, 2] = np.where(p[:, 2] < z0, z0 + (p[:, 2] - z0) * k, p[:, 2])
     if 'thin' in a: k, y0, y1 = a['thin']; p[:, 0] *= k + (1 - k) * ss(y0, y1, p[:, 1])
+    if 'plume' in a:   # 꼬리 가운데 줄에서 바깥으로 부풀린다
+        t = (p[:, 2] < -.3) & (p[:, 1] > .38); ln = TLINE; q = p[t]; s = np.concatenate([a_ + (b_ - a_) * np.linspace(0, 1, 30)[:, None] for a_, b_ in zip(ln, ln[1:])])
+        c = s[((q[:, None, [2, 1]] - s[None]) ** 2).sum(2).argmin(1)]; k = 1 + (a['plume'] - 1) * ss(-.32, -.45, q[:, 2]); q[:, 0] *= k; q[:, 2] = c[:, 0] + (q[:, 2] - c[:, 0]) * k; q[:, 1] = c[:, 1] + (q[:, 1] - c[:, 1]) * k; p[t] = q
     if 'front' in a: p[:, 1] -= a['front'] * ss(0, .15, p[:, 2]) * (1 - ss(.2, .5, p[:, 1]))
     return p
