@@ -15,7 +15,7 @@ def frame(p):   # 몸을 앞가슴에서 옆구리로 감는 자리 u, 털이 �
     x, y, z = p.T; zf, R = .22, .17; u = np.where(z > zf, R * np.arctan2(np.abs(x), np.maximum(z - zf, 1e-6)), R * np.pi / 2 + zf - z); k = ss(.18, .42, u); return u + .6 * y * k + .013 * (x < 0), -y * (1 + .1 * k) + .25 * u * k
 def line(z): return .47 + (.46 - z) * .09 / .31   # 턱 밑과 목덜미를 잇는 머리·몸 경계
 def body(p):   # 몸 털이 나는 세기
-    x, y, z = p.T; return ss(.12, .25, y) * (1 - ss(line(z) - .07, line(z) + .07, y)) * ss(.56, .47, z) * ss(-.42, -.3, z)
+    x, y, z = p.T; return ss(.1, .34, y) * (1 - ss(line(z) - .07, line(z) + .07, y)) * ss(.56, .47, z) * ss(-.42, -.3, z)
 def cheek(p): x, y, z = p.T; return ss(.02, .1, z) * ss(.4, .28, z) * ss(.42, .52, y) * ss(.72, .58, y) * ss(.1, .22, np.abs(x)) * (np.abs(x) < .4)   # 볼 뒤
 def finer(P, N, UV, I, size=.031):   # 털이 나는 곳의 큰 면을 잘게 나눈다 (결이 뭉개지지 않게)
     m = (body(P) > .15) | (cheek(P) > .2)
@@ -49,15 +49,15 @@ def trim(P, N, UV, I, tan):   # 예전 귀를 머리 면으로 눕힌다: 귀의
 def ears(nu=24, nv=18):   # 새 귀 두 짝: 얇은 잎 모양을 오목하게 → 점, 그림 자리, 삼각형, 쪽(-1/1)
     A, X, Y = np.array([.25, .915]), np.array([.864, -.504]), np.array([.504, .864]); q = (1 - (1 - np.linspace(0, 1, nv)) ** 1.5) * 1.16 - .16; a = np.arange(nu + 1) / nu * 2 * np.pi; V, U = [], []
     for v in q:
-        w = .182 * np.sin(np.pi * (.17 + .83 * max(v, 0))).clip(1e-4) ** .52 * (.42 + .58 * ss(-.2, .36, v)); t = np.cos(a); cup = .085 * (w / .182) * (1 - t * t); zm = .125 + .045 * v - cup + .07 * ss(.22, -.1, v); th = .013 * np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .7 * (w / .182) ** .5
-        xy = A + Y * v * .565 + X * (t * w + .02 * np.sin(np.pi * max(v, 0)))[:, None]; V.append(np.stack([xy[:, 0], xy[:, 1], zm + th], 1)); U.append(np.stack([a / (2 * np.pi), np.full(nu + 1, (v + .16) / 1.16)], 1))
+        w = .176 * (.9 + .1 * ss(-.1, .25, v)) * (1 - min(max(v, 0) ** 1.9, .9985)) ** .68; t = np.cos(a); cup = .085 * (w / .176) * (1 - t * t); zm = .125 + .045 * v - cup + .07 * ss(.22, -.1, v); th = .013 * np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .7 * (w / .176) ** .5
+        xy = A + Y * v * .565 + X * (t * w * np.where(t > 0, 1 - .5 * ss(.42, -.12, v), 1.06) + .02 * np.sin(np.pi * max(v, 0)))[:, None]; V.append(np.stack([xy[:, 0], xy[:, 1], zm + th], 1)); U.append(np.stack([a / (2 * np.pi), np.full(nu + 1, (v + .16) / 1.16)], 1))
     T = np.array([(i * (nu + 1) + j + a_, i * (nu + 1) + j + b_, i * (nu + 1) + j + c_) for i in range(nv - 1) for j in range(nu) for a_, b_, c_ in ((0, 1, nu + 1), (1, nu + 2, nu + 1))]); V, U = np.concatenate(V), np.concatenate(U); return np.concatenate([V * (-1, 1, 1), V]), np.concatenate([U, U]), np.concatenate([T, T[:, ::-1] + len(V)]), np.r_[-np.ones(len(V)), np.ones(len(V))]
 def ear_paint(w, h, tan):   # 귀 그림: 왼쪽 반은 안쪽(분홍), 오른쪽 반은 뒤쪽(털색)
     u, v = np.meshgrid((np.arange(w) + .5) / w, (np.arange(h) + .5) / h); v = v * 1.16 - .16; t = np.abs(np.cos(u * 2 * np.pi)); s = strand(u * .35, v * .5)[..., None]; rim = tan * .6 + CREAM * .4; back = tan * (1 + .01 * s)
     pink = (ss(.93, .62, t) * ss(.98, .78, v) * ss(.0, .3, v))[..., None]; fl = (ss(.5, .12, v + .09 * np.sin(u * 95)) * ss(.9, .5, t) * .8)[..., None]; f = rim * (1 - pink) + np.array([1., .715, .72]) * pink; f = f * (1 - fl) + CREAM * fl; k = ss(.47, .5, u)[..., None] * ss(1.0, .985, u)[..., None]; return (f * (1 - k) + back * k).clip(0, 1)
 def puff(p, n):   # 점마다 움직일 거리: 가닥 없이 둥근 부피만
     x, y, z = p.T; m = body(p); hz = np.hypot(n[:, 0], n[:, 2]); front = ss(.16, .34, z); low = ss(.44, .28, y)
-    d = n * [1, .25, 1] * (m * (.02 + .056 * hz + .088 * front * hz + .022 * low * hz))[:, None]; d[:, 1] -= m * ss(.38, .2, y) * ss(.5, .1, n[:, 1]) * (.03 + .02 * front)
+    d = n * [1, .25, 1] * (m * (.016 + .04 * hz + .05 * front * hz + .006 * low * hz))[:, None]; d[:, 1] -= m * ss(.38, .2, y) * ss(.5, .1, n[:, 1]) * (.016 + .006 * front)
     d[:, 2] -= ss(.07, .14, y) * ss(.34, .24, y) * ss(-.2, -.7, n[:, 2]) * .024
     return d + n * (cheek(p) * .024)[:, None]
 def soft(u, v, W, L): return sum(tufts(u + a * W, v + b * L, W, L) for a, b in ((0, 0), (.12, .05), (-.12, .05), (0, .1), (0, -.06))) / 5   # 가장자리가 번진 털 뭉치

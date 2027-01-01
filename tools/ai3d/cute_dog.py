@@ -148,7 +148,7 @@ if SPEC.get('iron'):   # 털이 짧은 품종: 새겨진 곱슬결을 다려서 
 tric = sample(UV[I].mean(1)); blue = tric[:, 2] - tric[:, 0] > .1; blue &= (P[I].mean(1)[:, 2] > .45) & bool(SPEC.get('glasses'))   # 안경테
 
 # ---------- 앞에서 본 얼굴 그림 (안경은 빼고) ----------
-PX = SPEC.get('px', 600)   # 길이 1에 점 600개
+DEPTH = {}; PX = SPEC.get('px', 600)   # 길이 1에 점 600개
 def front(x0, x1, y0, y1):
     W, H = int((x1 - x0) * PX), int((y1 - y0) * PX); zb = np.full((H, W), -9.); out = np.zeros((H, W, 3))
     for t in np.where(~blue)[0]:
@@ -160,7 +160,7 @@ def front(x0, x1, y0, y1):
         z = a * p[0, 2] + b * p[1, 2] + c * p[2, 2]; ok = (a > -.02) & (b > -.02) & (c > -.02) & (z > zb[gy, gx])
         if not ok.any(): continue
         u = a[..., None] * UV[I[t, 0]] + b[..., None] * UV[I[t, 1]] + c[..., None] * UV[I[t, 2]]; zb[gy[ok], gx[ok]] = z[ok]; out[gy[ok], gx[ok]] = sample(u[ok])
-    return out
+    DEPTH[(x0, x1, y0, y1)] = zb; return out
 def grid(box): x0, x1, y0, y1 = box; W, H = int((x1 - x0) * PX), int((y1 - y0) * PX); return np.meshgrid(x0 + (np.arange(W) + .5) / PX, y1 - (np.arange(H) + .5) / PX)
 def heal(img, mask):   # 가린 곳을 둘레 색으로 부드럽게 메운다
     o = img.copy(); o[mask] = img[~mask].mean(0)
@@ -209,14 +209,16 @@ def mouth_open(w, h, tongue, top):
 def mouth_o(im, d, q):
     a, b = q(MX - .021, MY + .004), q(MX + .021, MY - .05); d.ellipse((*a, *b), fill=(126, 44, 52), outline=INK, width=int(.008 * PX * SS)); curve(d, q, [(MX, MY + k) for k in np.linspace(.004, .024, 12)], .008)
 def mouth_sad(im, d, q): curve(d, q, [(MX + .042 * a, MY - .012 - .02 * a * a) for a in np.linspace(-1, 1, 50)], .011); curve(d, q, [(MX, MY + k) for k in np.linspace(-.012, .024, 12)], .008)
-feather_e = 1 - ss(1.3, 1.5, eye_r()); feather_m = 1 - ss(.82, 1, np.hypot((xm - MX) / .125, (ym - MY + .012 * MS) / .068) / MS)
+zb_ = DEPTH[EB]; er_ = eye_r(); EZ = float(np.median(zb_[er_ < 1])); zb_ = EZ - .2 + .4 * np.asarray(Image.fromarray(((np.where(zb_ < -1, EZ, zb_) - EZ + .2) / .4 * 255).clip(0, 255).astype('u1')).filter(ImageFilter.GaussianBlur(PX * .012))) / 255.
+feather_e = (1 - ss(1.2, 1.62, er_)) * np.maximum(1 - ss(EZ + .05, EZ + .13, zb_), 1 - ss(1.04, 1.22, er_))   # 눈꺼풀 판은 둘레와 주둥이 쪽에서 서서히 사라진다 (면이 잘린 자리가 보이면 찢어진 것 같다)
+feather_m = 1 - ss(.82, 1, np.hypot((xm - MX) / .125, (ym - MY + .012 * MS) / .068) / MS)
 FACES = [('MB_eyeSleep', EB, draw(base_e, EB, eyes_line(-1)), feather_e), ('MB_eyeHappy', EB, draw(base_e, EB, eyes_line(1)), feather_e), ('MB_eyeSad', EB, draw(fe, EB, lids), feather_e), ('MB_eyeWide', EB, draw(base_e, EB, wide), feather_e),
          ('MB_mouthOpen', MB, draw(base_m, MB, mouth_open(.05, .058, True, 1), MS), feather_m), ('MB_mouthO', MB, draw(base_m, MB, mouth_o, MS), feather_m), ('MB_mouthSad', MB, draw(base_m, MB, mouth_sad, MS), feather_m)]
 ATLAS = np.zeros((1024, 1024, 4)); ATLAS[..., :3] = base_e[4, 4]; place = {}; cx_ = cy_ = rowh = 0
 for n, box, img, al in FACES:
     h, w = al.shape
     if cx_ + w > 1024: cx_, cy_, rowh = 0, cy_ + rowh + 4, 0
-    ATLAS[cy_:cy_ + h, cx_:cx_ + w, :3] = np.where(al[..., None] > 0, img, base_e[4, 4]); ATLAS[cy_:cy_ + h, cx_:cx_ + w, 3] = al; place[n] = (cx_, cy_); cx_ += w + 4; rowh = max(rowh, h)
+    ATLAS[cy_:cy_ + h, cx_:cx_ + w, :3] = np.where(al[..., None] > .004, img, base_e[4, 4]); ATLAS[cy_:cy_ + h, cx_:cx_ + w, 3] = al; place[n] = (cx_, cy_); cx_ += w + 4; rowh = max(rowh, h)
 
 # ---------- 털: 동글동글한 뭉치(솜사탕) ----------
 rng = np.random.default_rng(7); CELL, AMP, TONE = SPEC['curl']; JIT = rng.random((32, 32, 32, 3))
@@ -250,6 +252,13 @@ CZ = 0; CZ = (SPEC['F'][3][0] + SPEC['B'][3][0]) / 2 * K + .1
 def soft_(f, k):
     for _ in range(k): f = .5 * f + .5 * spread(f)
     return f
+if SPEC.get('fur') is not None:   # 바탕 모델 다리·배에 새겨진 털 조각 모양의 턱을 고른다 (발끝과 가슴 앞은 그대로)
+    e_ = np.sort(np.concatenate([weld[I[:, [0, 1]]], weld[I[:, [1, 2]]], weld[I[:, [2, 0]]]]), 1); e_ = e_[e_[:, 0] != e_[:, 1]]; u_, c_ = np.unique(e_, axis=0, return_counts=True); rim = np.zeros(NW, bool); rim[np.unique(u_[c_ == 1])] = True
+    k_ = (ss(.085, .13, WP[:, 1]) * ss(.42, .34, WP[:, 1]) * ss(.24, .14, WP[:, 2])); print('다리 둘레 터진 점', int((rim & (k_ > .1)).sum())); k_ = k_[:, None]; S_ = WP.copy()
+    for _ in range(36):
+        for q_ in (.6, -.62): S_ = S_ + k_ * q_ * (spread(S_) - S_)
+        S_ = S_ + k_ * .1 * (spread(S_) - S_)
+    WP = S_
 newW = place3(WP + WN * bump[:, None] + (soft_(LF_.puff(WP, WN), 4) if SPEC.get('fur') is not None else 0)); newP = newW[weld]
 fn = np.cross(newP[I[:, 1]] - newP[I[:, 0]], newP[I[:, 2]] - newP[I[:, 0]]); nn = np.zeros((NW, 3)); [np.add.at(nn, weld[I[:, a]], fn) for a in range(3)]; l_ = np.linalg.norm(nn, axis=1, keepdims=True); nn = np.where(l_ > 1e-7, nn / l_.clip(1e-9), np.where(np.linalg.norm(WN, axis=1, keepdims=True) > .5, WN, (0, 1, 0)))
 if SPEC.get('fur') is not None: k_ = (LF_.body(WP) * .8)[:, None]; nn = nn * (1 - k_) + soft_(nn, 4) * k_; k_ = (ss(.1, .16, np.abs(WP[:, 0])) * ss(.78, .86, WP[:, 1]) * ss(.34, .24, WP[:, 2]))[:, None]; nn = nn * (1 - k_) + soft_(nn, 14) * k_; nn /= np.linalg.norm(nn, axis=1, keepdims=True).clip(1e-9)   # 긴 털은 빛을 부드럽게 받는다
@@ -384,6 +393,11 @@ def put(a, typ, ct, mm=False, **kw):
     G['accessors'].append(d); return len(G['accessors']) - 1
 def image(a, mode, **kw): f = io.BytesIO(); Image.fromarray((a.clip(0, 1) * 255 + .5).astype('u1'), mode).save(f, **kw); G['images'].append(dict(mimeType='image/' + kw['format'].lower(), bufferView=view(f.getvalue()))); G['textures'].append(dict(sampler=0, source=len(G['images']) - 1)); return len(G['textures']) - 1
 def mat(n, **kw): G['materials'].append(dict(name=n, doubleSided=kw.pop('ds', False), pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.85, **kw.pop('pbr', {})), **kw)); return len(G['materials']) - 1
+SAME = {}; put0 = put
+def put(a, *q, **kw):   # 똑같은 자료는 한 번만 담는다 (표정 판끼리 점·뼈 무게가 같다)
+    k = (np.asarray(a).tobytes(), np.asarray(a).dtype.str, q, tuple(sorted(kw.items())))
+    if k not in SAME: SAME[k] = put0(a, *q, **kw)
+    return SAME[k]
 def prim(tri, uv, m, off=0, nor=None):
     nor = newN if nor is None else nor; t_ = np.asarray(tri).ravel()
     if uv is not None and t_.max() < len(weld): q = np.round(uv * 8192).astype(np.int64); _, fi, iv = np.unique(np.stack([weld[t_], q[t_, 0], q[t_, 1]], 1), axis=0, return_index=True, return_inverse=True); u, inv = t_[fi], iv.ravel()   # 같은 자리·같은 색 자리는 한 점으로(파일 줄이기)
@@ -437,12 +451,15 @@ if SPEC.get('suit'):   # 공룡 옷 장식: 가장 가까운 몸의 뼈를 따�
 ctr = P[I].mean(1); tn = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); tn /= np.linalg.norm(tn, axis=1, keepdims=True).clip(1e-12)
 ez = np.median(ctr[(np.hypot((np.abs(ctr[:, 0] - CX) - EX) / ERX, (ctr[:, 1] - EY) / ERY) < 1) & ~blue & (tn[:, 2] > .08) & (ctr[:, 2] > FZ), 2]); flat = nn.copy()
 for _ in range(40): flat = spread(flat)
-flat = (flat / np.linalg.norm(flat, axis=1, keepdims=True).clip(1e-9))[weld]   # 감은 눈은 눈알 자국이 비치지 않게 매끈한 결로 빛을 받는다
+k_ = ss(1.05, 1.55, np.hypot((np.abs(P[:, 0] - CX) - EX) / ERX, (P[:, 1] - EY) / ERY))[:, None]; flat = (flat / np.linalg.norm(flat, axis=1, keepdims=True).clip(1e-9))[weld]; flat = flat * (1 - k_) + newN[:len(P)] * k_; flat /= np.linalg.norm(flat, axis=1, keepdims=True).clip(1e-9)   # 감은 눈은 눈알 자국이 비치지 않게 매끈한 결로 빛을 받는다
 for n, box, img, al in FACES:
     a, b = place[n]; h, w = al.shape; pu = np.stack([(a + ((P[:, 0] - box[0]) * PX).clip(1, w - 1)) / 1024, (b + ((box[3] - P[:, 1]) * PX).clip(1, h - 1)) / 1024], 1)
-    if 'eye' in n: near = np.hypot((np.abs(ctr[:, 0] - CX) - EX) / (ERX * 1.75), (ctr[:, 1] - EY) / (ERY * 1.75)) < 1; near &= ctr[:, 2] < ez + .05   # 앞으로 나온 주둥이는 뺀다
+    if 'eye' in n: near = np.hypot((np.abs(ctr[:, 0] - CX) - EX) / (ERX * 1.75), (ctr[:, 1] - EY) / (ERY * 1.75)) < 1; near &= ctr[:, 2] < ez + .2   # 앞으로 나온 주둥이 끝은 뺀다
     else: near = np.hypot((ctr[:, 0] - MX) / .145, (ctr[:, 1] - MY + .012 * MS) / .085) < MS
-    node(n, [prim(I[near & ~blue & (tn[:, 2] > (-.25 if OWN and 'eye' in n and 'Wide' not in n else .08)) & (ctr[:, 2] > FZ)], pu, m1, .003 if 'eye' in n else .004, flat if n in ('MB_eyeSleep', 'MB_eyeHappy') else None)])
+    at_ = lambda q: al[((box[3] - q[:, 1]) * PX).astype(int).clip(0, h - 1), ((q[:, 0] - box[0]) * PX).astype(int).clip(0, w - 1)]; C_ = P[I]; near &= np.max([at_(C_[:, i] * a_ + C_[:, j] * (1 - a_)) for i, j in ((0, 1), (1, 2), (2, 0)) for a_ in (1, .67, .33)] + [at_(ctr)], 0) > .01   # 다 비치는 면은 빼서 파일을 줄인다
+    node(n, [prim(I[near & ~blue & (tn[:, 2] > (-.3 if 'eye' in n and 'Wide' not in n else .08)) & (ctr[:, 2] > FZ)], pu, m1, .003 if 'eye' in n else .004, flat if n in ('MB_eyeSleep', 'MB_eyeHappy') else None)])
+for g_ in G['nodes']:   # 눈꺼풀이 내려올 자리: 그림에서 [왼눈 x, 오른눈 x, 눈 y, 반너비, 반높이]
+    if g_['name'] in place and 'eye' in g_['name']: a, b = place[g_['name']]; g_['extras'] = dict(lid=[round(v / 1024, 5) for v in (a + (CX - EX - EB[0]) * PX, a + (CX + EX - EB[0]) * PX, b + (EB[3] - EY) * PX, ERX * PX, ERY * PX)])
 G['nodes'].append(dict(name='MB_rig', children=kids)); G['scenes'][0]['nodes'] = [len(G['nodes']) - 1]
 for n, (ts, qs, loc) in ACTS.items():
     t = put(ts, 'SCALAR', 5126, True); S, C = [], []

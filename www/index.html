@@ -1087,7 +1087,7 @@ const DOG_START = ['bichon', 'poodle', 'pomeranian', 'maltese', 'chihuahua'];   
 const DOG_GLB = { bichon: 'models/dogs/bichon.glb', poodle: 'models/dogs/poodle.glb', pomeranian: 'models/dogs/pomeranian.glb', golden: 'models/dogs/golden.glb', corgi: 'models/dogs/corgi.glb', shiba: 'models/dogs/shiba.glb', dachshund: 'models/dogs/dachshund.glb', collie: 'models/dogs/collie.glb', jackrussell: 'models/dogs/jackrussell.glb', maltese: 'models/dogs/maltese.glb', yorkie: 'models/dogs/yorkie.glb', samoyed: 'models/dogs/samoyed.glb', chihuahua: 'models/dogs/chihuahua.glb', pug: 'models/dogs/pug.glb', schnauzer: 'models/dogs/schnauzer.glb', shihtzu: 'models/dogs/shihtzu.glb', cocker: 'models/dogs/cocker.glb', basset: 'models/dogs/basset.glb', sheepdog: 'models/dogs/sheepdog.glb', pugRex: 'models/dogs/pugRex.glb', frenchTri: 'models/dogs/frenchTri.glb', beagleStego: 'models/dogs/beagleStego.glb', schnauzerAnky: 'models/dogs/schnauzerAnky.glb' };   // Blender로 만든 강아지 모델(GLB): 시작 화면 5마리. 있으면 이 모델, 못 불러오면 코드로 만든 강아지 (tools/blender_dogs/make_dogs.py)
 // 강아지 모델(tools/ai3d/cute_dog.py): 머리 뼈에서 잰 [머리 꼭대기 높이, 눈 앞쪽 거리, 눈 높이], 가슴 뼈에서 잰 등 높이, 목 굵기 → 모자·안경·등·목 장식 자리
 const DOG_SUIT = { pugRex: 1, frenchTri: 1, beagleStego: 1, schnauzerAnky: 1 };   // 공룡 옷을 입은 실제 개 모델: 염색은 옷에만
-const DOG_REAL = { corgi: [.4, .3, .156, .22, .3, .07], shiba: [.46, .37, .13, .12, .34, .05], golden: [.39, .33, .16, .32, .36, .1], jackrussell: [0.489, .284, .157, .203, .233], collie: [.451, .338, .176, .248, .338, .079], dachshund: [.45, .385, .15, .11, .165, .02], pomeranian: [.46, .34, .128, .2, .36, .13], samoyed: [.503, .372, .14, .33, .394, .142], shihtzu: [.606, .344, .168, .191, .239], maltese: [.44, .29, .135, .1, .3, .05], bichon: [.635, .36, .176, .2, .25], yorkie: [.489, .258, .143, .12, .212], sheepdog: [.653, .37, .181, .206, .257], poodle: [.53, .28, .155, .2, .23], cocker: [0.532, .309, .171, .221, .254], basset: [0.532, .309, .171, .221, .254], chihuahua: [.35, .27, .055, .1, .188, .145], pug: [0.498, .289, .16, .206, .237], schnauzer: [0.504, .293, .162, .209, .24], pugRex: [0.517, .3, .166, .214, .246], frenchTri: [.415, .312, .162, .228, .312, .073], beagleStego: [0.520, .302, .167, .215, .248], schnauzerAnky: [0.517, .3, .166, .214, .246] };
+const DOG_REAL = { corgi: [.4, .3, .156, .22, .3, .07], shiba: [.46, .37, .13, .12, .34, .05], golden: [.39, .33, .16, .32, .36, .1], jackrussell: [0.489, .284, .157, .203, .233], collie: [.451, .338, .176, .248, .338, .079], dachshund: [.45, .385, .15, .11, .165, .02], pomeranian: [.46, .34, .128, .2, .36, .13], samoyed: [.503, .372, .14, .33, .394, .142], shihtzu: [.606, .344, .168, .191, .239], maltese: [.44, .29, .135, .1, .3, .05], bichon: [.635, .36, .176, .2, .25], yorkie: [.489, .258, .143, .12, .212], sheepdog: [.653, .37, .181, .206, .257], poodle: [.53, .28, .155, .2, .23], cocker: [0.532, .309, .171, .221, .254], basset: [0.532, .309, .171, .221, .254], chihuahua: [.35, .27, .055, .1, .17, .128], pug: [0.498, .289, .16, .206, .237], schnauzer: [0.504, .293, .162, .209, .24], pugRex: [0.517, .3, .166, .214, .246], frenchTri: [.415, .312, .162, .228, .312, .073], beagleStego: [0.520, .302, .167, .215, .248], schnauzerAnky: [0.517, .3, .166, .214, .246] };
 
 // 안경 맞춤: [좌우, 위아래, 앞뒤, 크기 배율, 고개 돌린 각도] — 품종마다 눈 사이와 얼굴 깊이가 달라서
 const DOG_CUTE = { bichon: { hat: .95, neckY: 0 }, poodle: { hat: .85, neckY: 0 }, maltese: { hat: .9, neckY: -.03 }, pomeranian: { hat: .75, neckY: 0, bowX: .1 }, corgi: { hat: .7, neckY: .03, bowX: .1 }, chihuahua: { hat: .6, neckY: 0, bowX: .1 }, golden: { hat: .95, neckY: 0 }, shiba: { hat: .85, neckY: -.06, bowX: .12 }, jackrussell: { hat: .861, neckY: 0 }, collie: { hat: .79, neckY: .034, bowX: .113 }, dachshund: { hat: .9, neckY: 0 }, yorkie: { hat: .784, neckY: 0 }, samoyed: { hat: .82, neckY: 0, bowX: .109 }, shihtzu: { hat: .907, neckY: 0 }, cocker: { hat: .938, neckY: 0 }, basset: { hat: .938, neckY: 0 }, sheepdog: { hat: .977, neckY: 0 }, pug: { hat: .877, neckY: 0 }, schnauzer: { hat: .888, neckY: 0 }, pugRex: { hat: .91, neckY: 0 }, frenchTri: { hat: .727, neckY: .031, bowX: .104 }, beagleStego: { hat: .916, neckY: 0 }, schnauzerAnky: { hat: .91, neckY: 0 } };   // 머리가 둥근 귀여운 모델: 모자 크기, 목 장식 높이
@@ -2539,6 +2539,21 @@ const World = (() => {
     m.info = () => ({ v: m.v, r: m.v / L, L, ph: m.ph, w: m.w, sc: m.sc });
     return m;
   }
+  // 눈꺼풀: 판을 투명하게 섞지 않고, 위에서 눈꺼풀 선이 내려오며 눈을 덮는다. lid = 그림에서 [왼눈 x, 오른눈 x, 눈 y, 반너비, 반높이] (cute_dog.py가 적어 둔다)
+  function lidShader(o, m) {
+    const [xl, xr, y, rw, rh] = o.userData.lid, lidP = { value: 1 }; o.userData.lidP = lidP;
+    m.customProgramCacheKey = () => 'lid'; m.onBeforeCompile = s => {   // 값은 모두 uniform: 모든 강아지가 그리기 프로그램 하나를 함께 쓴다
+      Object.assign(s.uniforms, { lidP, lidC: { value: new T.Vector3(xl, xr, y) }, lidR: { value: new T.Vector2(rw, rh) }, lidInk: { value: o.name === 'MB_eyeSad' ? 0 : 1 } });
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float lidP, lidInk; uniform vec3 lidC; uniform vec2 lidR;\nvoid main() {').replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        if (lidP < .999) {
+          float ld = min(abs(vUv.x - lidC.x), abs(vUv.x - lidC.y)) / lidR.x, lc = 1. - min(ld * ld, 1.3), ly = (vUv.y - lidC.z) / lidR.y;
+          float le = mix(-1.2, 1.3, lidP) + .42 * mix(-1., 1., lidP) * lc;   // 열려 있을 땐 ∩, 감길수록 ∪
+          float eyeIn = lidInk * (1. - smoothstep(.95, 1.1, length(vec2(ld, ly))));
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.24, .15, .13), smoothstep(le - .24, le - .16, ly) * eyeIn);
+          gl_FragColor.a *= 1. - smoothstep(le - .05, le, ly);
+        }`);
+    };
+  }
   function glbDogInto(pt, body, tint, breed) {
     const src = glbDogs[breed];
     if (!src.vcFixed) {   // glTF 정점 색은 선형 값이라, 다른 펫 색(그대로 쓰는 값)과 맞추려고 한 번만 sRGB로 바꾼다
@@ -2556,7 +2571,7 @@ const World = (() => {
         const suitB = costume && tint && o.material.userData.base, dye = tint && !costume ? tint : null, m = new T.MeshStandardMaterial({ map: o.material.map, emissiveMap: o.material.map, emissive: dye || '#FFFFFF', emissiveIntensity: dye ? .38 : .28, roughness: .78, metalness: 0, color: dye ? new T.Color(tint).lerp(new T.Color('#FFFFFF'), .2) : '#FFFFFF' });   // 염색하면 털 그림에 그 색이 확실히 보이게   // 그림자 쪽도 털 색이 살아 있게 그림을 약하게 스스로 빛내기
         if (suitB) { const c = new T.Color(tint); m.color.setRGB(c.r / suitB[0], c.g / suitB[1], c.b / suitB[2]); m.emissive.copy(m.color); }   // 공룡 옷 염색: 그림의 옷 색을 고른 색으로 바꾼다(강아지 얼굴은 그대로)
         m.map.encoding = T.LinearEncoding; m.map.needsUpdate = true; m.skinning = !!o.isSkinnedMesh; own.push(m); o.material = m;
-        if (/^MB_(eye|mouth)[A-Z]/.test(o.name)) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -2; o.visible = false; faces[o.name] = o; }   // 표정 판: 얼굴에 얇게 덧댄 감은 눈·웃는 눈·입
+        if (/^MB_(eye|mouth)[A-Z]/.test(o.name)) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -2; o.visible = false; faces[o.name] = o; if (o.userData.lid) lidShader(o, m); }   // 표정 판: 얼굴에 얇게 덧댄 감은 눈·웃는 눈·입
       }
       else if (/^cloth_/i.test(o.material.name)) {   // 공룡 옷: 보송한 천. 염색하면 강아지 털이 아니라 옷 색이 바뀐다
         const c = o.material.color.clone().convertLinearToSRGB(); if (tint && /_1$/.test(o.material.name)) c.set(tint);
@@ -2589,7 +2604,12 @@ const World = (() => {
       const eye = e === 'Sleep' || e === 'Happy' ? e : shut ? 'Sleep' : live && faceMood === 'happy' && now < smileEnd ? 'Happy' : e;   // 기분이 좋으면 가끔 눈웃음
       const mouth = live && (faceMood === 'eat' || faceMood === 'talk') ? mouthNow : m;
       for (const k in faces) {
-        const want = k === 'MB_eye' + eye || k === 'MB_mouth' + mouth ? 1 : 0; shown[k] = live ? T.MathUtils.clamp(shown[k] + (want ? step / 60 : -step / 110), 0, 1) : want;
+        const lid = faces[k].userData.lidP; let want = k === 'MB_eye' + eye || k === 'MB_mouth' + mouth ? 1 : 0;
+        if (lid) {   // 눈: 새 눈꺼풀이 다 내려온 뒤에 먼저 있던 판을 걷는다. 놀란 눈은 깜짝 뜨는 것이라 바로 바뀐다
+          const snap = !live || k === 'MB_eyeWide', next = 'MB_eye' + eye, cover = !want && shown[k] > 0 && faces[next] && shown[next] < 1; faces[k].renderOrder = want ? 2 : 1;
+          shown[k] = snap ? want : cover ? shown[k] : !want && faces[next] ? 0 : T.MathUtils.clamp(shown[k] + (want ? step / 75 : -step / 120), 0, 1); lid.value = shown[k]; faces[k].visible = shown[k] > .01; faces[k].material.opacity = 1; continue;
+        }
+        shown[k] = live ? T.MathUtils.clamp(shown[k] + (want ? step / 60 : -step / 110), 0, 1) : want;
         faces[k].visible = shown[k] > .02; faces[k].material.opacity = shown[k];
       }
     };
@@ -10119,6 +10139,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '6.7', date: '1월 1일', items: ['😌 강아지들이 눈을 깜빡일 때 눈꺼풀이 스르르 내려와요', '🤎 나비의 귀가 더 치와와다워졌고, 가슴 털이 다리까지 자연스럽게 이어져요'] },
   { v: '6.6', date: '1월 1일', items: ['🤎 나비의 털이 매끈하고 폭신해졌어요! 가슴 털은 둥글고 보송하게, 귀는 깨끗하게, 꼬리는 부드럽게 다듬었어요'] },
   { v: '6.5', date: '1월 1일', items: ['🐾 강아지들 움직임이 더 자연스러워졌어요! 귀와 꼬리가 살랑 따라오고, 치와와는 종종걸음, 골든은 성큼성큼 걸어요', '😊 눈 깜빡임과 표정이 부드럽게 바뀌어요. 나비도 이제 눈을 잘 깜빡여요'] },
   { v: '6.4', date: '1월 1일', items: ['🐶 나비가 긴 털 치와와가 됐어요! 가슴에는 복슬복슬한 갈기, 뒤에는 깃털처럼 풍성한 꼬리가 생겼어요'] },
