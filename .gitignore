@@ -13,3 +13,5 @@ code_copy.html
 # AI 3D 캐릭터: 받은 원본과 미리보기는 올리지 않는다 (게임용 결과는 www/models/에)
 tools/ai3d/inbox/
 tools/ai3d/preview/
+# 제미나이에게 보내는 묶음: 언제든 다시 만들 수 있다
+tools/gemini/out/
