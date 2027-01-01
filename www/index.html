@@ -154,6 +154,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .obby-ui{position:absolute;inset:0;z-index:8;pointer-events:none}
 .ob-top{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;align-items:center;justify-content:flex-end;pointer-events:auto}
 .ob-top .pill{font-size:15px;padding:5px 10px;background:rgba(255,255,255,.92)}
+.show-ui{position:absolute;inset:0;z-index:8;pointer-events:none}
+.sh-bot{position:absolute;left:8px;right:8px;bottom:10px;display:grid;gap:8px;justify-items:center;pointer-events:auto}
+.sh-songs{display:flex;gap:6px;overflow-x:auto;max-width:100%;scrollbar-width:none;padding:2px}.sh-songs::-webkit-scrollbar{display:none}
+.sh-songs button{flex:none;border:0;min-height:40px;border-radius:20px;padding:6px 13px;font-family:var(--display);font-size:15px;color:var(--ink);background:rgba(255,255,255,.9)}
+.sh-songs button[aria-pressed=true]{background:var(--butter);box-shadow:0 0 0 2.5px var(--ink) inset}
+.sh-acts{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:8px;width:100%;max-width:460px}.sh-acts .candy{padding:8px 6px;min-height:58px;font-size:16px;line-height:1.15;white-space:nowrap}.sh-acts small{display:block;font-size:13px}.sh-acts b{font-size:19px}
+.room:has(.show-ui) :is(.quest,.adv-card,.adv-act,.jump-mini,.ride-btn,.photo-btn,.emote-btn,.emote-tray,.bubble){display:none!important}
 .ob-tip{position:absolute;top:60px;left:16px;right:16px;margin:0 auto;text-align:center;font-family:var(--display);font-size:15px;color:#fff;background:rgba(43,54,75,.86);border-radius:14px;padding:6px 14px;width:fit-content;line-height:1.35;word-break:keep-all;text-wrap:balance}
 .joy{position:absolute;left:18px;bottom:18px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.45);box-shadow:0 0 0 3px rgba(53,67,90,.55) inset;pointer-events:auto;touch-action:none;display:grid;place-items:center}
 .joy i{width:56px;height:56px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 3px var(--ink) inset,0 4px 0 rgba(53,67,90,.3)}
@@ -722,7 +729,7 @@ body{-webkit-touch-callout:none}
       <button class="land-tip" id="landTip" hidden></button>
       <div class="build-bar" id="buildBar" hidden><span id="buildMsg">놓을 자리를 눌러요</span><button class="mini-btn" id="bRot" aria-label="90도 돌리기">↻ 돌리기</button><button class="mini-btn" id="bOk">✅ 놓기</button><button class="mini-btn" id="bEnd">✕ 그만</button></div>
       <div class="room-tabs" id="villageTabs" hidden>
-        <button data-go="home">🏠 집으로</button><button data-go="myland">🌱 내 땅</button><button data-go="plaza">⛲ 광장</button><button data-go="bakery">🍯 빵집</button><button data-go="library">📚 도서관</button><button data-go="flower">🌸 꽃집</button><button data-go="street">🏘️ 주택가</button><button data-go="playground">🛝 놀이터</button><button data-go="camp">⛺ 캠핑장</button><button data-go="beach">🏖️ 해변</button><button data-go="meadow">🌼 꽃언덕</button><button data-go="garden">🥕 텃밭</button><button data-go="portal">🌈 점프 코스</button>
+        <button data-go="home">🏠 집으로</button><button data-go="myland">🌱 내 땅</button><button data-go="plaza">⛲ 광장</button><button data-go="hall">🎤 공연장</button><button data-go="bakery">🍯 빵집</button><button data-go="library">📚 도서관</button><button data-go="flower">🌸 꽃집</button><button data-go="street">🏘️ 주택가</button><button data-go="playground">🛝 놀이터</button><button data-go="camp">⛺ 캠핑장</button><button data-go="beach">🏖️ 해변</button><button data-go="meadow">🌼 꽃언덕</button><button data-go="garden">🥕 텃밭</button><button data-go="portal">🌈 점프 코스</button>
       </div>
       <div class="bubble" id="bubble">안녕!</div>
       <div class="night"></div>
@@ -1867,14 +1874,14 @@ function renderHUD() {
   $('#home').classList.toggle('sprout', sproutMode());
   document.querySelectorAll('.act').forEach(b => {
     const a = b.dataset.act;
-    b.disabled = (egg && !['shop', 'dex'].includes(a)) || (bathing && a !== 'bath') || (p.asleep && ['feed', 'play', 'bath'].includes(a)) || World.area() === 'obby';
+    b.disabled = (egg && !['shop', 'dex'].includes(a)) || (bathing && a !== 'bath') || (p.asleep && ['feed', 'play', 'bath'].includes(a)) || inShow();
   });
   $('#sleepIc').textContent = p.asleep ? '☀️' : '🌙';
   $('#sleepTxt').textContent = p.asleep ? '깨우기' : '잠';
   room.classList.toggle('sleeping', !!p.asleep);
   World.setTheme(ROOMS[S.room] || ROOMS.mint);
   const outside = World.area() === 'village', inLand = World.area() === 'land';
-  const inObby = World.area() === 'obby';
+  const inObby = inShow();
   $('#roomTabs').hidden = outside || inObby || inLand; $('#villageTabs').hidden = !outside; $('#landTabs').hidden = !inLand;
   if (inLand) landTabsSync(); else if (landMode) landEnd(); else landTipShow();
   const engE = engState(), engN = engE.stage === null || engE.stage === undefined ? null : engNext();
@@ -2505,7 +2512,7 @@ const World = (() => {
   }
   // Blender 강아지(GLB): 한 덩어리 몸 + 뼈대 동작(idle·walk·run·jump·happy·sit·wave·sleep), 표정은 눈 크기·혀로
   const DOG_CLIP_ALIAS = { dance: 'happy', surprised: 'jump', sad: 'sit', beg: 'sit', lie: 'sit' };
-  const DOG_FACE = { normal: ['', ''], happy: ['', 'Open'], love: ['Happy', 'Open'], eat: ['Happy', 'Open'], excited: ['Wide', 'Open'], sleep: ['Sleep', ''], sad: ['Sad', 'Sad'], surprise: ['Wide', 'O'], talk: ['', 'O'], curious: ['Wide', ''], think: ['', 'O'] };
+  const DOG_FACE = { normal: ['', ''], happy: ['', 'Open'], love: ['Happy', 'Open'], eat: ['Happy', 'Open'], excited: ['Wide', 'Open'], sleep: ['Sleep', ''], sad: ['Sad', 'Sad'], surprise: ['Wide', 'O'], talk: ['', 'O'], sing: ['', 'O'], curious: ['Wide', ''], think: ['', 'O'] };
   /* 강아지 걸음(실제 개의 걸음새). 모델에 든 걷기 동작은 속도가 정해져 있어 발이 미끄러졌다.
      여기서는 실제로 움직인 거리만큼만 발을 옮긴다: 느리면 걷기, 보통은 속보, 빠르면 질주로 이어지고, 발은 땅에 붙은 채 몸이 지나간다.
      좌표: y 앞(-)·뒤(+), z 위. 각도는 도 단위, x 숙이기·y 갸웃·z 돌리기 */
@@ -2685,8 +2692,8 @@ const World = (() => {
         if (now > mouthAt) { const eat = faceMood === 'eat'; mouthNow = mouthNow ? '' : eat || Math.random() < .35 ? 'Open' : 'O'; mouthAt = now + (eat ? 130 + Math.random() * 70 : mouthNow ? 110 + Math.random() * 130 : 70 + Math.random() * 130); }
       }
       const shut = live ? now < blinkEnd : pt.eyesOpen.scale.y < .5;
-      const eye = e === 'Sleep' || e === 'Happy' ? e : shut ? 'Sleep' : live && faceMood === 'happy' && now < smileEnd ? 'Happy' : e;   // 기분이 좋으면 가끔 눈웃음
-      const mouth = live && (faceMood === 'eat' || faceMood === 'talk') ? mouthNow : m;
+      const eye = e === 'Sleep' || e === 'Happy' ? e : shut ? 'Sleep' : live && (faceMood === 'happy' || faceMood === 'sing') && now < smileEnd ? 'Happy' : e;   // 기분이 좋으면 가끔 눈웃음
+      const mouth = faceMood === 'sing' ? pt.sing || '' : live && (faceMood === 'eat' || faceMood === 'talk') ? mouthNow : m;
       for (const k in faces) {
         const lid = faces[k].userData.lidP; let want = k === 'MB_eye' + eye || k === 'MB_mouth' + mouth ? 1 : 0;
         if (lid) {   // 눈: 새 눈꺼풀이 다 내려온 뒤에 먼저 있던 판을 걷는다. 놀란 눈은 깜짝 뜨는 것이라 바로 바뀐다
@@ -3238,7 +3245,7 @@ const World = (() => {
     if (pp && pp.asleep) return 'sleep';
     if (st.sitT > 0) return 'sit';
     if (st.eatT > 0) return pet && pet.gait ? 'idle' : 'happy';
-    if (pet && pet.gait && !riding && !st.at && !talking && st.stillT > 7 && st.area !== 'obby') return st.stillT > 22 && pet.acts.lie ? 'lie' : 'sit';   // 한참 가만히 있으면 앉는다
+    if (pet && pet.gait && !riding && !st.at && !talking && st.stillT > 7 && st.area !== 'obby' && st.area !== 'stage') return st.stillT > 22 && pet.acts.lie ? 'lie' : 'sit';   // 한참 가만히 있으면 앉는다
     return 'idle';
   }
   const GLB_FACE = { normal: ['open', 'w'], happy: ['happy', 'open'], love: ['heart', 'open'], eat: ['happy', 'open'], sleep: ['closed', 'sleep'], sad: ['sad', 'sad'], surprise: ['surprised', 'o'], talk: ['open', 'open'], curious: ['open', 'o'], think: ['open', 'flat'], excited: ['star', 'open'] };
@@ -4164,7 +4171,7 @@ const World = (() => {
     { x: 13.4, z: -21.8, w: 6, d: 4.4, fl: 2, wall: '#E9F7DF', roof: '#C9775B', shut: '#FFFFFF', trim: '#FFF8EC', door: '#5E8F6A' },
     { x: 21.6, z: -21.6, w: 5.4, d: 4.2, fl: 1, h: 3, wall: '#F3E6FF', roof: '#5FA8C9', roofTex: 'roof2', shut: '#FFE27A', door: '#B07AD9' }
   ];
-  const VSPOTS = { gate: [-12.6, -.5], plaza: [0, 2.6], bakery: [-10, -6.9], library: [0, -7.6], flower: [10, -6.9], playground: [-8, 3.2], pond: [8.4, 2.4], camp: [-5.5, 12.4], beach: [6.5, 12.6], meadow: [18.5, 2.5], garden: [26.3, 12.2], portal: [12.4, 11.6], street: [1.6, -15.6] };
+  const VSPOTS = { gate: [-12.6, -.5], plaza: [0, 2.6], bakery: [-10, -6.9], library: [0, -7.6], flower: [10, -6.9], playground: [-8, 3.2], pond: [8.4, 2.4], camp: [-5.5, 12.4], beach: [6.5, 12.6], meadow: [18.5, 2.5], garden: [26.3, 12.2], portal: [12.4, 11.6], hall: [16.8, 8.3], street: [1.6, -15.6] };
   const BEDS = [[6.8, -6.4], [13.2, -6.2], [12.6, -3.4]];
   const BUSHES = [[16.5, 4], [26.5, 3], [17, 10.5], [26, 11.5], [17.6, -2.2]];      // 숨바꼭질 덤불
   const SHELLS = [[2.6, 13], [12.6, 13.6], [2, 16.6], [14, 16.8], [6.2, 17.2], [10.4, 12.6], [3.6, 14.6], [12, 15.6]];
@@ -4802,6 +4809,17 @@ const World = (() => {
     sign('점프 코스', 0, 3.25, .05, 2.2, pg);
     tag(pg, 'portal');
     OBS.push({ x0: 11, x1: 13.8, z0: 9.6, z1: 10.4 });
+    // 말랑 공연장 입구: 동그란 지붕과 별, 빨간 커튼
+    const hg = group(VX + 16.8, 0, 6.4, villageG);
+    rb('', 0, .12, .2, 4.2, .24, 2, .06, hg, { outline: 1.01, mat: texToon('sand', '#E6DDD3', 2, 1) }); rb('', 0, 1.6, -.1, 3.7, 2.8, 1.2, .12, hg, { outline: 1.012, mat: texToon('plaster', '#CDBBFF', 2, 1.4) });
+    for (const sx of [-1, 1]) { rb('#FF9DC4', sx * 1.72, 1.65, .5, .36, 2.9, .36, .1, hg, { outline: 1.02 }); mesh(SPH, '#FFE27A', sx * 1.72, 3.24, .5, .22, .22, .22, hg, { outline: 1.04 }); for (let i = 0; i < 4; i++) mesh(CYL, '#E8476A', sx * (.22 + i * .2), 1.25, .56, .13, 2, .1, hg, { cast: false }); }
+    mesh(BOX, '#4B2A5E', 0, 1.25, .5, .5, 2, .05, hg, { cast: false }); rb('#FFD54F', 0, 2.36, .6, 1.9, .16, .2, .05, hg, { outline: 1.02 });
+    mesh(CYL, '#8E7BE0', 0, 2.95, -.1, 1.75, 1.24, .95, hg, { outline: 1.012 }).rotation.x = Math.PI / 2;
+    mesh(STAR, '#FFE27A', 0, 4.1, .2, .42, .42, .14, hg, { outline: 1.04 });
+    for (let i = 0; i < 9; i++) mesh(SPH, ['#FFE27A', '#FFFFFF', '#FF9DC4'][i % 3], -1.44 + i * .36, 2.56, .7, .06, .06, .06, hg, { cast: false });
+    sign('말랑 공연장', 0, 2.95, .72, 2.5, hg);
+    tag(hg, 'hall');
+    OBS.push({ x0: 14.8, x1: 18.8, z0: 5.6, z1: 7.3 });
   }
   function cropMesh(g, c, stage) {
     if (stage === 0) { mesh(SPH, '#6B4430', 0, .03, 0, .12, .06, .12, g, { cast: false }); return; }
@@ -5050,7 +5068,7 @@ const World = (() => {
       mesh(new T.TorusGeometry(.32, .06, 8, 24), '#FF8FA3', 0, .42, 0, 1, 1, 1, guideM, { cast: false }).rotation.x = Math.PI / 2;
     }
     let pos = null; const g = guide;
-    if (g && st.area !== 'obby') {
+    if (g && st.area !== 'obby' && st.area !== 'stage') {
       if (g.exit) pos = st.area === 'house' ? [SPOTS.door.x, 2.4, SPOTS.door.z] : [VX + VSPOTS.gate[0] - 1.6, 3.2, VSPOTS.gate[1]];
       else if (g.spot && st.area === 'house') { const sp = SPOTS[g.spot]; pos = [sp.x, 2.2 + (sp.y || 0), sp.z]; }
       else if (g.vspot && st.area === 'village') { const [x, z] = VSPOTS[g.vspot]; pos = [VX + x, 3, z]; }
@@ -5166,7 +5184,7 @@ const World = (() => {
     const last = trail[trail.length - 1];
     if (!last || Math.hypot(st.x - last[0], st.z - last[1]) > .25) { trail.push([st.x, st.z]); if (trail.length > 80) trail.shift(); }
     comps.forEach((c, k) => {
-      const p = c.parts, vis = st.area !== 'obby' && !duo;
+      const p = c.parts, vis = st.area !== 'obby' && st.area !== 'stage' && !duo;
       p.root.visible = vis; if (!vis) return;
       // 펫이 지나간 길을 그대로 따라오기 때문에 문을 지나 방을 옮겨도 벽을 뚫지 않는다
       const back = trail[trail.length - 1 - 7 * (k + 1 + (heroOn() || heroHome() ? 1 : 0))] || [st.x - Math.sin(st.face) * 1.4, st.z - Math.cos(st.face) * 1.4];
@@ -5492,6 +5510,109 @@ const World = (() => {
   function landCull() {
     for (const g of Object.values(landChunkG)) g.visible = Math.hypot(g.userData.cx - st.camX, g.userData.cz - st.camZ) < 30;
   }
+  /* ---------- 말랑 공연장: 강아지 아이돌 '말랑 스타즈'가 노래 박자에 맞춰 함께 춤춘다 ----------
+     박자(beat)는 지금 나오는 노래에서 받아 온다. 빛은 천천히만 바뀌고 번쩍이지 않는다. 화면 움직임 줄이기에서는 조명·관객·카메라가 쉰다 */
+  const SHX = 600, SHOW_Y = 1, SHOW_CAST = ['bear', 'dragon', 'fox', 'bunny', 'kitten', 'puppy'];
+  const SHOW_COL = ['#FF8FC4', '#7FD0FF', '#FFE27A', '#9BE8B8', '#CDBBFF'];
+  // 동작 이름(영어·한국어)과 강아지 몸짓. 4박자마다 다음 동작으로 넘어간다
+  const SHOW_MOVES = { dance: ['DANCE', '신나게 춤춰요', 'dance'], step: ['STEP', '옆으로 한 걸음', 'dance'], jump: ['JUMP', '폴짝 뛰어요', 'jump'], spin: ['SPIN', '빙그르르 돌아요', 'spin'], wave: ['WAVE', '손을 흔들어요', 'wave'], stand: ['STAND UP', '두 발로 서요', 'beg'] };
+  const SHOW_SEQ = ['dance', 'step', 'wave', 'jump', 'dance', 'step', 'stand', 'spin', 'wave', 'step', 'jump', 'dance', 'stand', 'jump', 'wave', 'spin'];
+  const SHOW_FORM = [
+    [[0, -.7], [-1.45, -1.1], [1.45, -1.1], [-.8, -3], [.8, -3]],
+    [[0, -.8], [-1.2, -1.1], [1.2, -1.1], [-2.3, -1.5], [2.3, -1.5]],
+    [[0, -3], [-.75, -.8], [.75, -.8], [-1.9, -2.9], [1.9, -2.9]]
+  ], SHOW_JOIN = [[-1.3, -.9], [1.3, -.9], [-2.3, -1.3], [2.3, -1.3], [0, -3]];   // 내 강아지가 가운데 설 때
+  let showG = null, show = null, showCalm = false;
+  function showBuild() {
+    showG = still(new T.Group()); scene.add(showG); const g = group(SHX, 0, 0, showG), lite = LOW_GFX || st.lite; bakeOn = true;
+    mesh(BOX, '#3A2F6B', 0, -.05, 2, 44, .1, 40, g, { cast: false, receive: true });
+    rb('', 0, .5, -2, 9, 1, 5.2, .08, g, { receive: true, mat: texToon('planks', '#A48BE8', 3, 2) }); rb('#6A55B8', 0, .46, .62, 9.1, .8, .1, .03, g, { cast: false });
+    rb('', 0, SHOW_Y + .28, -3.1, 5.2, .56, 1.5, .06, g, { receive: true, mat: texToon('planks', '#C3B0F5', 2, 1) });
+    mesh(BOX, '#2B2352', 0, 3.6, -4.75, 12, 7.4, .2, g, { cast: false });
+    rb('#16122E', 0, 3.5, -4.55, 7.7, 3.9, .16, .08, g, { cast: false }); for (const x of [-3.95, 3.95]) rb('#FFB3D9', x, 3.5, -4.5, .12, 4.1, .2, .05, g, { cast: false });
+    for (const sx of [-1, 1]) {
+      for (let i = 0; i < 5; i++) mesh(CYL, i % 2 ? '#D23C6B' : '#E8568A', sx * (4.35 + i * .34), 3.3, -4.1 + i * .12, .2, 6.6, .2, g, { cast: false });
+      for (let i = 0; i < 2; i++) { rb('#37305E', sx * 3.9, SHOW_Y + .5 + i * .95, -.35, .8, .92, .7, .06, g); for (const [y, r] of [[-.14, .26], [.27, .13]]) mesh(CYL, '#8C80C8', sx * 3.9, SHOW_Y + .5 + i * .95 + y, .01, r, .04, r, g, { cast: false }).rotation.x = Math.PI / 2; }
+      mesh(CYL, '#9A8FD0', sx * 4.35, 3.3, .2, .09, 6.6, .09, g);
+    }
+    for (const y of [6.3, 6.62]) mesh(CYL, '#9A8FD0', 0, y, .2, .06, 8.8, .06, g, { cast: false }).rotation.z = Math.PI / 2; for (let i = 0; i < 12; i++) mesh(CYL, '#9A8FD0', -4.1 + i * .75, 6.46, .2, .035, .46, .035, g, { cast: false }).rotation.z = i % 2 ? .8 : -.8;
+    for (let i = 0; i < 4; i++) { rb('#37305E', -3 + i * 2, 6.05, .25, .42, .46, .42, .08, g, { cast: false }); }
+    bakeOn = false; bake(g);
+    const S0 = { g, beams: [], leds: [], fans: [], word: '', drawAt: 0, hearts: 0 };
+    // 무대 앞 불빛 띠: 색이 아주 천천히 흐른다
+    for (let i = 0; i < 5; i++) { const m = new T.Mesh(BOX, new T.MeshBasicMaterial({ color: SHOW_COL[i] })); m.position.set(-3.6 + i * 1.8, .9, .69); m.scale.set(1.7, .1, .05); g.add(m); S0.leds.push(m); }
+    const cone = new T.ConeGeometry(1, 1, 20, 1, true); cone.translate(0, -.5, 0);
+    for (let i = 0; i < (lite ? 2 : 4); i++) {
+      const c = new T.Mesh(cone, new T.MeshBasicMaterial({ color: SHOW_COL[i], transparent: true, opacity: .09, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide })); c.position.set(lite ? i * 4 - 2 : -3 + i * 2, 5.85, .25); c.scale.set(1.25, 6.2, 1.25); g.add(c); S0.beams.push(c);
+    }
+    // 무대 화면: 동작 이름과 막대 그래프
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 192; S0.cv = cv; S0.tex = new T.CanvasTexture(cv);
+    const sc = new T.Mesh(new T.PlaneGeometry(7.4, 3.7), new T.MeshBasicMaterial({ map: S0.tex })); sc.position.set(0, 3.5, -4.45); g.add(sc);
+    // 관객: 같은 모양을 한꺼번에 그려 가볍다. 응원봉은 박자에 맞춰 흔든다
+    const rows = lite ? 3 : 4, per = lite ? 7 : 9; for (let r = 0; r < rows; r++) for (let c = 0; c < per; c++) { const x = (c - (per - 1) / 2) * (lite ? 1.2 : 1.02) + (r % 2 ? .4 : 0), z = 2.3 + r * 1.05; if (z > 2.6 && Math.abs(x) < .95) continue; S0.fans.push({ x, z, s: .9 + ((r * 7 + c * 3) % 5) * .04, c: (r * 3 + c) % 5 }); }
+    const n = S0.fans.length, ball = new T.SphereGeometry(1, 12, 9), FUR = ['#FFF0D6', '#FFFFFF', '#F0C79A', '#FFDDB8', '#D9B48C'], inst = (geo, mat, k) => { const m = new T.InstancedMesh(geo, mat, n * k); m.frustumCulled = false; g.add(m); return m; }, col = new T.Color();
+    S0.body = inst(ball, new T.MeshLambertMaterial({ emissive: '#1E1830' }), 2); S0.ear = inst(ball, new T.MeshLambertMaterial({ emissive: '#1E1830' }), 2); S0.stick = inst(CYL, new T.MeshBasicMaterial({ color: '#F4F0FF' }), 1); S0.bulb = inst(ball, new T.MeshBasicMaterial(), 1);
+    S0.fans.forEach((f, i) => { col.set(FUR[(f.c * 2 + i) % 5]); S0.body.setColorAt(i * 2, col); S0.body.setColorAt(i * 2 + 1, col); col.multiplyScalar(.82); S0.ear.setColorAt(i * 2, col); S0.ear.setColorAt(i * 2 + 1, col); S0.bulb.setColorAt(i, col.set(SHOW_COL[f.c])); });
+    return S0;
+  }
+  // 얼굴 옆 작은 마이크: 입 그림판 자리를 재어 머리 뼈에 붙인다
+  function showMic(pt) {
+    const h = pt.glbHead, m = pt.glbRoot && pt.glbRoot.getObjectByName('MB_mouthOpen'); if (!h || !m || !m.isSkinnedMesh) return;
+    const i = m.skeleton.bones.indexOf(h); if (i < 0) return; m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, toH = p => p.applyMatrix4(m.bindMatrix).applyMatrix4(m.skeleton.boneInverses[i]), w = b.max.x - b.min.x;
+    const at = toH(new T.Vector3(b.max.x + w * .25, (b.min.y + b.max.y) / 2, b.max.z)), far = toH(new T.Vector3(b.max.x + w * 1.15, b.max.y + w * .35, b.min.z - w * .5)), one = toH(new T.Vector3(b.max.x + w * 1.25, (b.min.y + b.max.y) / 2, b.max.z)).distanceTo(at) / w, r = w * one * .17;
+    const mic = new T.Mesh(SPH, new T.MeshStandardMaterial({ color: '#3B3650', roughness: .6 })); mic.position.copy(at); mic.scale.setScalar(r); h.add(mic);
+    const rod = new T.Mesh(CYL, mic.material), d = far.clone().sub(at); rod.position.copy(at).addScaledVector(d, .5); rod.scale.set(r * .28, d.length(), r * .28); rod.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); h.add(rod);
+  }
+  function showCast() {
+    const mine = P().sp, list = SHOW_CAST.filter(s => s !== mine).slice(0, LOW_GFX || st.lite ? 3 : 5);
+    show.cast = list.map((sp, i) => { const d = { sp, i, x: 0, z: -3, lean: 0 }; showDress(d); return d; });
+  }
+  function showDress(d) {
+    if (d.pt) { show.g.remove(d.pt.root); d.pt.dispose && d.pt.dispose(); }
+    d.pt = buildPet(d.sp, ['crown', 'ribbon', 'flower', 'crown', 'ribbon'][d.i], 0, null, d.i % 2 ? 'cape' : null, 'star', null); d.pt.root.scale.setScalar(1.22); for (const k of ['sparkle', 'orbit']) if (d.pt[k]) d.pt[k].visible = false;
+    d.pt.root.traverse(o => { o.userData.pet = false; }); if (!d.pt.waiting) { d.pt.root.updateMatrixWorld(true); showMic(d.pt); } show.g.add(d.pt.root);
+  }
+  function showPose(d, b, dt) {
+    const pt = d.pt, n = show.cast.length, turn = Math.floor(b / 16), F = SHOW_FORM[turn % 3], s = (d.i + turn) % n, on = show.join ? SHOW_JOIN[s] : F[s], mv = show.move, q = b % 4, k = Math.min(1, dt * 2.4), am = showCalm ? .45 : 1;
+    d.x += (on[0] - d.x) * k; d.z += (on[1] - d.z) * k;
+    let x = d.x, y = SHOW_Y, ry = 0, rz = 0, clip = 'idle', air = false; const hop = Math.abs(Math.sin(Math.PI * b));
+    if (d.z < -2.4 && Math.abs(d.x) < 2.6) d.up = Math.min(1, (d.up || 0) + dt * 4); else d.up = Math.max(0, (d.up || 0) - dt * 4); y += d.up * .56;
+    if (mv === 'jump') { y += hop * .46 * am; air = hop > .25; } else if (mv === 'step') { x += Math.sin(Math.PI * b / 2) * .34; rz = -Math.sin(Math.PI * b / 2) * .12; y += hop * .08; ry = Math.sin(Math.PI * b / 2) * .35; }
+    else if (mv === 'spin') { const u = (q % 2) / 2, e = u * u * (3 - 2 * u); ry = showCalm ? Math.sin(Math.PI * b / 2) * .6 : e * Math.PI * 2; y += hop * .14 * am; } else if (mv === 'dance') { clip = 'dance'; y += hop * .07; ry = Math.sin(Math.PI * b / 2) * .4; } else { clip = mv === 'wave' ? 'wave' : 'beg'; y += hop * .05; rz = Math.sin(Math.PI * b) * .05; }
+    pt.root.position.set(x, y, d.z); pt.root.rotation.set(0, ry, rz);
+    const sing = show.all || show.lead === d.i; if (pt.setDogFace) { const f = sing ? 'sing' : 'happy'; if (d.face !== f) pt.setDogFace(d.face = f); pt.sing = sing ? show.mouth : ''; }
+    if (pt.mixer) { if (pt.mv) { pt.mv.air = air; pt.mv.glad = true; pt.mv.nod = sing ? -4 : 0; } pt.playClip(clip, .2); const a = pt.acts[pt.curClip]; if (a && clip !== 'idle') a.time = (b / 4 * Math.max(1, Math.round(show.sec * 4 / a.getClip().duration)) % 1) * a.getClip().duration; pt.mixer.update(dt); }   // 모두 같은 순간에 같은 몸짓
+  }
+  function showScreen(b) {
+    const c = show.cv.getContext('2d'), W = 384, H = 192, gr = c.createLinearGradient(0, 0, W, H), m = SHOW_MOVES[show.move]; gr.addColorStop(0, '#5B3FA8'); gr.addColorStop(1, '#D65A9E'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    c.globalAlpha = .38; for (let i = 0; i < 16; i++) { const h = 16 + 44 * (.5 + .5 * Math.sin(i * 1.7 + (showCalm ? 0 : b * .8))) * (showCalm ? .6 : 1); c.fillStyle = SHOW_COL[i % 5]; c.fillRect(6 + i * 23.5, H - h, 18, h); } c.globalAlpha = 1;
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFFFFF'; c.font = '20px Jua, "Gowun Dodum", sans-serif'; c.fillText('⭐ 말랑 스타즈 ⭐', W / 2, 20);
+    c.font = `${m[0].length > 6 ? 52 : 66}px Jua, sans-serif`; c.fillText(m[0] + '!', W / 2, 70); c.fillStyle = '#FFF1B8'; c.font = '24px Jua, "Gowun Dodum", sans-serif'; c.fillText(m[1], W / 2, 116); show.tex.needsUpdate = true;
+  }
+  const shM = new Array(3);
+  function showTick(dt) {
+    if (!show) return; const ck = show.clock(), b = show.b = ck.beat, t = st.t, k = Math.floor(b / 4) % SHOW_SEQ.length; show.sec = ck.sec;
+    if (show.move !== SHOW_SEQ[k] || show.at !== k) { show.move = SHOW_SEQ[k]; show.at = k; show.drawAt = 0; show.onMove && show.onMove(SHOW_MOVES[show.move]); if (show.join) trick(SHOW_MOVES[show.move][2]); }
+    show.lead = Math.floor(b / 16) % show.cast.length; show.all = Math.floor(b / 32) % 2 === 1; show.mouth = ck.open > .62 ? 'Open' : ck.open > .25 ? 'O' : '';
+    for (const d of show.cast) { if (d.pt.waiting && glbDogs[DOG_OF[d.sp]]) showDress(d); showPose(d, b, dt); }
+    if ((show.drawAt -= dt) <= 0) { show.drawAt = showCalm ? 9 : st.lite ? .2 : .1; showScreen(b); }
+    const c0 = show.c0 || (show.c0 = [new T.Color(), new T.Color()]); show.leds.forEach((m, i) => { const u = (showCalm ? 0 : t / 5) + i, j = Math.floor(u); m.material.color.copy(c0[0].set(SHOW_COL[j % 5])).lerp(c0[1].set(SHOW_COL[(j + 1) % 5]), u - j); });
+    show.beams.forEach((m, i) => { const a = showCalm ? 0 : t * .45 + i * 1.5; m.rotation.set(.38 + Math.sin(a * .8) * .1, 0, Math.sin(a) * .28); });
+    // 관객: 두 박자에 한 번씩 응원봉이 오간다
+    const o = show.o || (show.o = new T.Object3D()), put = (m, i, x, y, z, a, b2, c, rz = 0) => { o.position.set(x, y, z); o.scale.set(a, b2, c); o.rotation.set(0, 0, rz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }, cheer = show.cheer = Math.max(0, (show.cheer || 0) - dt);
+    show.fans.forEach((f, i) => {
+      const w = showCalm ? 0 : Math.sin(Math.PI * b / 2 + f.x * .25), y = showCalm ? 0 : Math.abs(Math.sin(Math.PI * b / 2 + f.c)) * (.05 + (cheer ? .12 : 0)), s = f.s, rz = -w * .42;
+      put(show.body, i * 2, f.x, .36 * s + y, f.z, .33 * s, .4 * s, .3 * s); put(show.body, i * 2 + 1, f.x, .98 * s + y, f.z, .38 * s, .35 * s, .35 * s); for (const e of [-1, 1]) put(show.ear, i * 2 + (e > 0 ? 1 : 0), f.x + e * .35 * s, 1.02 * s + y, f.z, .11 * s, .24 * s, .13 * s, e * .3);
+      const bx = f.x + .36 * s, by = .95 * s + y; put(show.stick, i, bx - Math.sin(rz) * .22, by + Math.cos(rz) * .22, f.z - .1, .035, .44, .035, rz); put(show.bulb, i, bx - Math.sin(rz) * .52, by + Math.cos(rz) * .52, f.z - .1, .095, .13, .095, rz);
+    });
+    for (const m of [show.body, show.ear, show.stick, show.bulb]) m.instanceMatrix.needsUpdate = true;
+    hemi.intensity = .52; sun.intensity = .5; sun.color.setRGB(1, .9, .98); scene.background.set('#251B4D'); scene.fog.color.copy(scene.background);
+  }
+  function showCam() {
+    const hw = show.join ? 2.75 : 2.9, d = clamp(hw / (Math.tan(camera.fov * Math.PI / 360) * camera.aspect), 8.4, 13.5), a = showCalm ? 0 : Math.sin(st.t * .17) * .09;
+    camera.position.set(SHX + Math.sin(a) * d, 2.1 + d * .2, -1.6 + Math.cos(a) * d); camera.lookAt(SHX, 1.75, -1.6);
+  }
+  function showSpot(join) { st.path = []; st.mode = 'idle'; st.x = SHX; st.z = join ? .02 : 3.35; st.lift = join ? SHOW_Y : 0; st.face = st.faceGoal = join ? 0 : Math.PI; st.idleT = 99; st.stillT = 0; }
   function setArea(a) {
     if (a !== 'house') toyStop();
     trail = [];
@@ -5502,7 +5623,7 @@ const World = (() => {
     if (a !== 'village') for (const n of Object.values(npcs)) { n.follow = false; n.hidden = false; n.racing = false; }
     bushMarks.forEach(m => { m.visible = false; });
     room.classList.toggle('inobby', a === 'obby');
-    st.area = a; houseG.visible = a === 'house'; villageG.visible = a === 'village'; if (obbyG) obbyG.visible = a === 'obby';
+    st.area = a; houseG.visible = a === 'house'; villageG.visible = a === 'village'; if (obbyG) obbyG.visible = a === 'obby'; if (showG) showG.visible = a === 'stage'; if (skyDome) skyDome.visible = a !== 'stage';
     for (const n of Object.values(npcs)) n.tag.hidden = a !== 'village';
     renderHUD();
   }
@@ -5579,8 +5700,8 @@ const World = (() => {
   }
   function think(dt, p) {
     if (!st.driving && !st.path.length) st.go = 0;
-    if (race) return;
-    if ((drive.x || drive.z) && p.hatched && !p.asleep && !bathing && !talking && st.area !== 'obby') {
+    if (race || st.area === 'stage') return;
+    if ((drive.x || drive.z) && p.hatched && !p.asleep && !bathing && !talking && st.area !== 'obby' && st.area !== 'stage') {
       // 아이가 직접 조종하면 자동 걷기·가구 자리는 바로 풀고 그쪽으로 달린다
       const l = Math.min(1, Math.hypot(drive.x, drive.z)), a = Math.atan2(drive.x, drive.z), sp = (2.2 + 3.4 * l) * dt * (rideKind ? RIDE3[rideKind].mul : 1) * (st.speedMul ?? 1) * easeGo(dt, a);
       landUnseat(); st.path = []; st.mode = 'idle'; st.arrive = null; st.at = null; st.lift = 0; st.idleT = 6; st.driving = true; st.run = l > .55;
@@ -5828,6 +5949,7 @@ const World = (() => {
     if (fbedBloom > 0 && fbedFlowers) { fbedBloom = Math.max(0, fbedBloom - dt); const k = 1 - fbedBloom / 1.4; fbedFlowers.scale.set(1, .01 + .99 * (1 - Math.pow(1 - k, 3)), 1); }   // 꽃이 쑥쑥 자라 핀다
     if (st.area === 'village') { animateVillage(dt); if (portalCore) portalCore.material.opacity = .45 + Math.sin(st.t * 3) * .15; }
     if (st.area === 'obby') { if (trophy) trophy.rotation.y = st.t * 1.5; for (const pl of PLATS) if (pl.jelly) pl.mesh.scale.y = .45 * (1 + Math.sin(st.t * 8) * .12); }
+    if (st.area === 'stage') showTick(dt);
     updateGuide();
     // 카메라: 펫을 부드럽게 따라간다 (점프 코스에서는 높이도 따라간다)
     const vill = st.area === 'village', inOb = st.area === 'obby', inLand = st.area === 'land';
@@ -5851,6 +5973,7 @@ const World = (() => {
     const camH = inOb ? .72 : .56, camB = inOb ? .98 : 1.06;
     camera.position.set(st.camX, st.camY + dist * camH, st.camZ + dist * camB);
     camera.lookAt(st.camX, st.camY + (inOb ? .8 : 1), st.camZ - .6);
+    if (st.area === 'stage') showCam();
     if (st.lite) renderer.shadowMap.needsUpdate = (st.shF = !st.shF);
     renderer.render(scene, camera);
     placeBubble();
@@ -6400,6 +6523,23 @@ const World = (() => {
     setDecor,
     setGarden,
     goToPlot(i, cb) { const [x, z] = GARDEN[i]; goTo(VX + x, z + 1, true, () => { st.faceGoal = Math.PI; cb && cb(); }); },
+    // 공연장: clock()은 지금 노래의 박자, onMove(동작)는 동작이 바뀔 때
+    enterShow(clock, onMove, cb) {
+      fadeTo(() => {
+        showCalm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!show) show = showBuild(); Object.assign(show, { clock, onMove, join: false, at: -1, move: '', cheer: 0 }); showCast(); setArea('stage'); st.at = null; showSpot(false); st.camX = SHX; st.camZ = -1; st.camY = 0; cb && cb();
+      }, '공연장에 들어가는 중이에요');
+    },
+    showJoin(on) { if (!show || st.area !== 'stage') return; show.join = on; showSpot(on); st.trick = null; },
+    showFollow() { if (!show || !show.move) return; trick(SHOW_MOVES[show.move][2]); show.cheer = 1.2; },
+    showCheer() { if (show) show.cheer = 2.5; if (!show.join) trick('hop'); },
+    showState() { return show && show.cast ? { move: show.move, beat: show.b, lead: show.lead, all: show.all, mouth: show.mouth, at: show.cast.map(d => d.pt.root.position.toArray().map(v => +v.toFixed(2))), clip: show.cast.map(d => d.pt.curClip) } : null; },
+    exitShow(cb) {
+      fadeTo(() => {
+        setArea('village'); show.cast.forEach(d => { show.g.remove(d.pt.root); d.pt.dispose && d.pt.dispose(); }); show.cast = [];
+        const [x, z] = VSPOTS.hall; st.x = VX + x; st.z = z; st.lift = 0; st.path = []; st.mode = 'idle'; st.trick = null; st.face = st.faceGoal = 0; st.idleT = 5; st.camX = clamp(st.x, VX - 12.5, VX + 27.6); st.camZ = z; cb && cb();
+      });
+    },
     obbyInput: obIn,
     obbyTime() { return ob ? ob.time : 0; },
     enterObby(onEvent, stage = 0) {
@@ -6605,6 +6745,7 @@ World.onTap = hit => {
   if (toyUI) return u.pet ? patPet(hit) : toyThrow(hit.point.x, hit.point.z);
   if (placing) { if (World.area() === 'house') placeAt(hit.point.x, hit.point.z); return; }
   if (World.area() === 'land' && landTap(hit)) return;
+  if (World.area() === 'stage') return showCheer();
   if (u.pet) return patPet(hit);
   if (!p.hatched) return say(u.use === 'door' ? '알에서 깨어나면 같이 나가요!' : idleLine(), 3000);
   if (talking) return;
@@ -6617,6 +6758,7 @@ World.onTap = hit => {
   if (u.use && u.use.startsWith('bush:')) return hideGuess(+u.use.slice(5));
   if (u.use && u.use.startsWith('plot:')) return tapPlot(+u.use.slice(5));
   if (u.use === 'portal') return World.goVillage('portal', true, startObby);
+  if (u.use === 'hall') return World.goVillage('hall', true, startShow);
   if (u.use === 'fbed') return flwBedTap();
   if (u.use && u.use.startsWith('bld:')) return World.goVillage(u.use.slice(4), true);
   if (u.use && /^q(key:|chest$|board$|portal$)/.test(u.use)) return advTap(u.use);
@@ -6629,7 +6771,7 @@ World.onTap = hit => {
 };
 // 키보드로 3D 방 조작: 방향키 = 그쪽으로 몇 걸음, Enter·스페이스 = 쓰다듬기(알이면 톡톡). 점프 코스는 따로 키를 받는다
 $('#world').addEventListener('keydown', e => {
-  const p = P(); if (!p || talking || bathing || placing || World.area() === 'obby' || $('#home').hidden) return;
+  const p = P(); if (!p || talking || bathing || placing || inShow() || $('#home').hidden) return;
   if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) patPet(); }
 });
 // 방향키·WASD = 직접 달리기, 스페이스 = 점프. 창이 떠 있거나 글자를 쓰는 중이면 받지 않는다 (점프 코스는 따로 받는다)
@@ -6637,7 +6779,7 @@ const driveKeys = {};
 const DRIVE_MAP = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowUp: 'u', w: 'u', W: 'u', ArrowDown: 'd', s: 'd', S: 'd' };
 function driveBlocked() {
   const a = document.activeElement, typing = a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA');
-  return typing || $('#home').hidden || World.area() === 'obby' || !!scrim || !!talking || gameOn || !!document.querySelector('.mini, .race-ui, .gate-wrap, .rest, .adv-ov');
+  return typing || $('#home').hidden || inShow() || !!scrim || !!talking || gameOn || !!document.querySelector('.mini, .race-ui, .gate-wrap, .rest, .adv-ov');
 }
 function applyDriveKeys() {
   const d = World.drive; d.x = (driveKeys.r ? 1 : 0) - (driveKeys.l ? 1 : 0); d.z = (driveKeys.d ? 1 : 0) - (driveKeys.u ? 1 : 0);
@@ -6696,6 +6838,7 @@ $('#villageTabs').addEventListener('click', e => {
   if (b.dataset.go === 'myland') return goLand();
   if (!areaOpen(b.dataset.go)) return toast(areaLockMsg(b.dataset.go));
   if (b.dataset.go === 'portal') return World.goVillage('portal', true, startObby);
+  if (b.dataset.go === 'hall') return World.goVillage('hall', true, startShow);
   World.goVillage(b.dataset.go, true);
 });
 $('#roomTabs').addEventListener('click', e => {
@@ -8361,7 +8504,7 @@ Object.assign(SPECIAL, {
 /* ---------- 마을 놀이 라운드: 술래잡기(달아나는 친구 3명 잡기 45초) · 보물찾기(선물 상자 8개 45초) ----------
    코인은 놀이마다 처음 3번만 (boundedReward), 친구 하트와 재미는 매번 오른다 */
 const TAG_FRIENDS = ['somsom', 'banjjak', 'mongsil'];
-const TREASURE_SPOTS = [[-11, -4], [-8, 9], [-3, 15], [3, 17.5], [9, 16], [14, 12], [20, 16], [26, 15], [25, 2], [21, -6], [14, -2], [7, -3], [-2, -4], [-6, 4], [4, 6], [16, 6]];
+const TREASURE_SPOTS = [[-11, -4], [-8, 9], [-3, 15], [3, 17.5], [9, 16], [14, 12], [20, 16], [26, 15], [25, 2], [21, -6], [14, -2], [7, -3], [-2, -4], [-6, 4], [4, 6], [20, 7]];
 let round = null;
 function startRound(kind) {
   const p = P();
@@ -9365,7 +9508,7 @@ function musicStep(b, tune, step, t, dur, human = true, lite = MUSIC_LITE) {
    파일을 못 받으면(오프라인 첫 실행 등) 예전 연주곡이 그대로 나온다 */
 const KPOP = { file: 'assets/audio/kpop_puppy.mp3', name: '🎤 꼬리 살랑 우리 강아지 · 댄스곡', on: ['game', 'obby'], from: .053, bars: 32, bpm: 119.98, gain: .27 };
 const Song = (() => {
-  let buf = null, asked = false, src = null, g = null;
+  let buf = null, asked = false, src = null, g = null, at = 0, an = null, bins = null, avg = 0;
   function load() {
     if (asked || !AC) return;
     asked = true;
@@ -9379,11 +9522,14 @@ const Song = (() => {
   }
   function play() {
     if (src || !buf) return;
-    g = AC.createGain(); g.gain.setValueAtTime(.0001, AC.currentTime); g.gain.setTargetAtTime(KPOP.gain, AC.currentTime + .3, .15); g.connect(sndB.music);
+    g = AC.createGain(); g.gain.setValueAtTime(.0001, AC.currentTime); g.gain.setTargetAtTime(KPOP.gain, AC.currentTime + .3, .15); g.connect(sndB.music); an = AC.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = .5; bins = new Uint8Array(an.frequencyBinCount); g.connect(an); at = AC.currentTime + .3; avg = 0;
     src = AC.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = KPOP.from; src.loopEnd = Math.min(buf.duration, KPOP.from + KPOP.bars * 240 / KPOP.bpm); src.connect(g); src.start(AC.currentTime + .3, KPOP.from);
   }
   // 이 장면에서 댄스곡을 트는가(틀면 true → 연주곡은 쉰다)
-  return { stop, want(key) { if (!(key === 'kpop' || KPOP.on.includes(key) && S.kpop !== false)) { stop(); return false; } load(); if (!buf) return false; play(); return true; }, get playing() { return !!src; } };
+  return { stop, want(key) { if (!(key === 'kpop' || KPOP.on.includes(key) && S.kpop !== false)) { stop(); return false; } load(); if (!buf) return false; play(); return true; }, get playing() { return !!src; },
+    get beat() { const len = src.loopEnd - src.loopStart; return Math.max(0, (AC.currentTime - at) % len) * KPOP.bpm / 60; },
+    // 입 모양: 사람 목소리 높이(약 400~3000Hz)의 소리가 평소보다 커질 때 벌린다
+    get voice() { an.getByteFrequencyData(bins); const hz = AC.sampleRate / an.fftSize, a = Math.round(400 / hz), b = Math.round(3000 / hz); let s = 0; for (let i = a; i <= b; i++) s += bins[i]; s /= b - a + 1; avg += (s - avg) * .03; return s < 12 ? 0 : clamp((s / Math.max(12, avg) - .92) * 4, 0, 1); } };
 })();
 const Music = (() => {
   let timer = 0, step = 0, next = 0, tuneKey = '', started = false, nextChirp = 0, forced = null;
@@ -9411,11 +9557,19 @@ const Music = (() => {
     // 마을의 작은 새소리
     if (key === 'village' && S.sound && AC.currentTime > nextChirp) { if (nextChirp) sfx('chirp'); nextChirp = AC.currentTime + 6 + Math.random() * 9; }
   }
+  // 공연장 박자: 노래가 나오면 노래에서, 연주곡이면 연주 칸에서, 음악이 꺼져 있으면 시계로 센다
+  function clock() {
+    if (Song.playing) return { beat: Song.beat, sec: 60 / KPOP.bpm, open: Song.voice };
+    const tune = MUSIC_TUNES[tuneKey] || MUSIC_TUNES.game, dur = 30 / tune.bpm;
+    if (!AC || !next || off()) { const b = performance.now() / 500; return { beat: b, sec: .5, open: b % 1 < .5 ? .8 : 0 }; }
+    const s = Math.max(0, step - (next - AC.currentTime) / dur), n = tune.mel.length, i = Math.floor(s); let open = 0; for (let k = 0; k < 3; k++) if (tune.mel[((i - k) % n + n) % n] !== null) { open = k ? .4 : s % 1 < .7 ? .9 : .3; break; }
+    return { beat: s / 2, sec: 60 / tune.bpm, open };
+  }
   function start() {
     if (started) return;
     try { sndReady(); started = true; timer = setInterval(schedule, 100); } catch (e) {}
   }
-  return { start, sync() { if (S && S.music !== false) start(); else next = 0; }, force(k) { forced = k; start(); } };
+  return { start, clock, sync() { if (S && S.music !== false) start(); else next = 0; }, force(k) { forced = k; start(); } };
 })();
 function openSoundTest() {
   const stop = () => Music.force(null), fxNames = { correct: '정답', coin: '코인', up: '성공', fanfare: '레벨업', magic: '마법', treasure: '보물', train: '기차', flip: '카드', bad: '틀림', jump: '점프', hatch: '알 깨기', pop: '터치' };
@@ -9563,6 +9717,36 @@ const obbyOpen = i => i === 0 || !!S.best[obbyKey(i - 1)];
 // 메달: 완주하면 동, 시간 안에 들어오면 은·금. 최고 기록에서 계산하므로 따로 저장하지 않는다
 const OBBY_MEDAL = [[35, 60], [40, 70], [40, 70], [45, 80], [60, 100]];
 const obbyMedal = (i, t) => !t ? '' : t <= OBBY_MEDAL[i][0] ? '🥇' : t <= OBBY_MEDAL[i][1] ? '🥈' : '🥉';
+const inShow = () => World.area() === 'obby' || World.area() === 'stage';   // 점프 코스·공연장: 집안일 버튼을 쉬게 하는 곳
+/* ---------- 말랑 공연장 ---------- */
+const SHOW_SONGS = [['kpop', '🎤 꼬리 살랑 우리 강아지'], ['obby', '🌀 폴짝폴짝'], ['village', '🌼 햇살 산책길'], ['game', '🎹 살랑살랑 보사노바']];
+let showUI = null, showSong = 'kpop', showHearts = 0, showWord = '', showIn = 0;
+function startShow() {
+  const p = P(); if (!p || !p.hatched || showUI) return;
+  if (!World.ok) return say('공연장은 3D를 켤 수 있는 기기에서 볼 수 있어요', 3000);
+  if (talking) closeTalk(); if (following) { following = null; World.setFollow(null); } closeSheet();
+  showHearts = 0; showIn = Date.now(); showUI = document.createElement('div'); showUI.className = 'show-ui'; Music.force(showSong);
+  World.enterShow(Music.clock, m => { showWord = m[0]; const b = showUI && showUI.querySelector('#shDo'); if (b) { b.disabled = false; b.innerHTML = `<b>${m[0]}!</b><small>${m[1]}</small>`; } }, () => { room.appendChild(showUI); renderHUD(); toast('우아, 말랑 스타즈다! 같이 춤춰요!'); });
+  showUI.innerHTML = `<div class="ob-top"><span class="pill">🎤 말랑 스타즈</span><span class="pill">💖 <b id="shHeart">0</b></span><button class="pill" id="shOut">나가기</button></div>
+    <div class="sh-bot"><button class="candy primary" id="shMusic" hidden>🔊 음악 켜기</button><div class="sh-songs" role="group" aria-label="노래 고르기">${SHOW_SONGS.map(([k, n]) => `<button data-song="${k}" aria-pressed="${k === showSong}">${n}</button>`).join('')}</div>
+    <div class="sh-acts"><button class="candy" id="shJoin" aria-pressed="false">🌟 무대로</button><button class="candy primary" id="shDo" aria-label="동작 따라 하기"><b>DANCE!</b><small>신나게 춤춰요</small></button><button class="candy" id="shCheer">🪄 응원</button></div></div>`;
+  const mu = showUI.querySelector('#shMusic'); mu.hidden = S.music !== false;
+  showUI.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'shOut') return exitShow();
+    if (b.id === 'shMusic') { S.music = true; persist(); Music.sync(); mu.hidden = true; return; }
+    if (b.dataset.song) { showSong = b.dataset.song; Music.force(showSong); showUI.querySelectorAll('[data-song]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); b.scrollIntoView({ inline: 'center', block: 'nearest' }); return; }
+    if (b.id === 'shJoin') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '💺 객석으로' : '🌟 무대로'; World.showJoin(on); return sfx('pop'); }
+    if (b.id === 'shDo') { World.showFollow(); engSay(showWord.toLowerCase()); return showHeart(1); }
+    if (b.id === 'shCheer') showCheer();
+  });
+}
+function showHeart(n) { showHearts += n; const h = $('#shHeart'); if (h) h.textContent = showHearts; burst(['💖', '✨'], 4, -.1); if (showHearts % 10 === 0) { sfx('coin'); toast(`하트 ${showHearts}개! 말랑 스타즈가 고마워해요 💖`); } }
+function showCheer() { if (!showUI) return; World.showCheer(); sfx('pop'); showHeart(1); }
+function exitShow() {
+  if (!showUI) return; showUI.remove(); showUI = null; Music.force(null); const p = P(), long = Date.now() - showIn > 15000;
+  World.exitShow(() => { if (long) { p.fun = clamp(p.fun + 10, 0, 100); persist(); } renderHUD(); say(long ? '공연 최고였어! 또 오자!' : '다음에 또 보러 오자!', 3000); });
+}
 let obbyStageNow = 0;
 function startObby(stage) {
   const p = P();
@@ -10057,7 +10241,7 @@ function advBoard() {
 
 /* ---------- 미션 카드 · 상호작용 버튼 ---------- */
 function advHidden() {
-  return !advReady() || sproutMode() || $('#home').hidden || World.area() === 'obby' || !!talking || !!gameOn || !!round || !!scrim || !P() || !P().hatched
+  return !advReady() || sproutMode() || $('#home').hidden || inShow() || !!talking || !!gameOn || !!round || !!scrim || !P() || !P().hatched
     || !!document.querySelector('.adv-ov, .mini, .race-ui, .gate-wrap, .rest, #rdResult') || $('#room').classList.contains('duo');
 }
 function renderAdv() {
@@ -10240,7 +10424,7 @@ function goQuest() {
   if (!q.go) return say(q.hint || '조금만 더 힘내요!', 3500);
   if (talking) closeTalk();
   const area = World.area(), g = q.go;
-  if (area === 'obby') return;
+  if (inShow()) return;
   if (g === 'pet') return say('나를 톡톡 눌러서 쓰다듬어 줘!', 3000);
   if (g === 'shop') return openShop('decor');
   if (g === 'cook') return openCook();
@@ -10540,6 +10724,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '7.2', date: '1월 2일', items: ['🎤 마을에 말랑 공연장이 생겼어요! 강아지 아이돌 말랑 스타즈가 춤추고 노래해요', '🌟 내 강아지도 무대에 올라가 같이 춤출 수 있어요', '💃 화면의 JUMP, SPIN, WAVE를 보고 동작을 따라 해요'] },
   { v: '7.1', date: '1월 2일', items: ['🛋️ 내 집에 가구와 가전을 놓을 수 있어요! 침대, 소파, 냉장고, TV까지 16가지예요', '📺 눌러 보세요! 세탁기가 돌고 냉장고 문이 열리고, 영어 이름도 들려줘요', '🛏️ 침대를 누르면 강아지가 올라가 누워요'] },
   { v: '7.0', date: '1월 2일', items: ['🐕 강아지가 혼자서도 살아 움직여요! 기지개를 켜고, 몸을 부르르 털고, 킁킁 냄새를 맡아요', '🎾 엉덩이를 들고 엎드리면 같이 놀자는 뜻이에요', '🛁 목욕이 끝나면 물을 털고, 자고 일어나면 기지개를 켜요'] },
   { v: '6.9', date: '1월 2일', items: ['🏡 내 땅에 내 집을 지을 수 있어요! 크기와 벽, 지붕 색을 골라요', '🚪 집을 누르면 안으로 들어가요. 벽지와 바닥도 바꿀 수 있어요', '↔ 집은 언제든 옮길 수 있고, 허물면 코인을 모두 돌려받아요'] },
@@ -10656,7 +10841,7 @@ function closeTopLayer() {
   if (race) { race._close && race._close(); return true; }
   const rd = document.querySelector('#rdResult, .round-ui');
   if (rd) { rd._close && rd._close(); return true; }
-  const game = document.querySelector('#gHome, #obHome') || document.querySelector('#gClose, #obExit');
+  const game = document.querySelector('#gHome, #obHome') || document.querySelector('#gClose, #obExit, #shOut');
   if (game) { game.click(); return true; }
   if (scrim) { closeSheet(); return true; }
   if (talking) { closeTalk(); return true; }

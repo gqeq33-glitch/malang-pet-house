@@ -1031,3 +1031,29 @@ test('강아지가 스스로 하는 행동: 모든 강아지가 발을 땅에 �
   }
   assert.ok(html.includes("World.dogAct('shake')") && html.includes("World.dogAct('stretch')"), '목욕 뒤 털기, 자고 나서 기지개');
 });
+
+// ---------- 말랑 공연장 ----------
+const showConst = (() => { const a = html.indexOf("  const SHX = 600"), b = html.indexOf('  let showG = null', a); assert.ok(a > 0 && b > a); return new Function(html.slice(a, b) + '; return { SHOW_CAST, SHOW_MOVES, SHOW_SEQ, SHOW_FORM, SHOW_JOIN, SHOW_COL };')(); })();
+test('공연장: 마을에서 들어가고, 나가면 음악과 자리가 되돌아온다', () => {
+  assert.ok(html.includes('data-go="hall"') && html.includes("if (u.use === 'hall') return World.goVillage('hall', true, startShow);") && html.includes("tag(hg, 'hall')"));
+  const ex = html.slice(html.indexOf('function exitShow() {'), html.indexOf('let obbyStageNow = 0;')); assert.ok(ex.includes('Music.force(null)') && ex.includes('World.exitShow('));
+  assert.ok(html.includes("'#gClose, #obExit, #shOut'"), '뒤로 가기로도 나갈 수 있다');
+});
+test('공연장: 모든 동작에 영어·한국어 이름과 몸짓이 있고, 자리는 겹치지 않으며 무대 밖으로 나가지 않는다', () => {
+  const { SHOW_MOVES: M, SHOW_SEQ: Q, SHOW_FORM: F, SHOW_JOIN: J, SHOW_CAST: C } = showConst, len = html.match(/const TRICK_LEN = \{([^}]*)\}/)[1];
+  for (const k of Q) assert.ok(M[k], k); assert.deepEqual([...new Set(Q)].sort(), Object.keys(M).sort(), '모든 동작이 한 번은 나온다');
+  for (const [en, ko, trick] of Object.values(M)) { assert.match(en, /^[A-Z ]+$/); assert.match(ko, /[가-힣]/); assert.ok(new RegExp('\\b' + trick + ':').test(len), trick); }
+  assert.ok(C.length >= 6, '내 강아지와 같은 종을 빼도 다섯 마리');
+  for (const f of [...F, J]) { assert.equal(f.length, 5); f.forEach(([x, z], i) => { assert.ok(Math.abs(x) <= 3 && z <= .3 && z >= -3.6); f.slice(i + 1).forEach(([a, b]) => assert.ok(Math.hypot(a - x, b - z) > .85, '겹침')); }); }
+  for (const [x, z] of J) assert.ok(Math.hypot(x, z) > 1.2, '내 강아지 자리와 겹치지 않는다');
+});
+test('공연장: 번쩍이는 빛이 없고, 화면 움직임 줄이기에서는 조명·관객·카메라가 쉰다', () => {
+  const t = html.slice(html.indexOf('  function showTick(dt) {'), html.indexOf('  function showSpot(join) {'));
+  assert.ok(t.includes('(showCalm ? 0 : t / 5) + i'), '무대 띠 색은 5초에 걸쳐 바뀐다'); assert.ok(t.includes('showCalm ? 0 : t * .45'), '조명'); assert.ok(t.includes('const w = showCalm ? 0'), '관객'); assert.ok(t.includes('a = showCalm ? 0 : Math.sin(st.t * .17)'), '카메라');
+  assert.ok(!/opacity\s*=/.test(t) && !/Math\.random/.test(t), '빛의 세기를 갑자기 바꾸지 않는다');
+});
+test('공연장: 고를 수 있는 노래가 모두 있고, 새로 저장하는 값이 없다', () => {
+  const ui = html.slice(html.indexOf('const SHOW_SONGS = '), html.indexOf('let obbyStageNow = 0;')), keys = [...ui.match(/const SHOW_SONGS = (.*);/)[1].matchAll(/\['(\w+)'/g)].map(m => m[1]);
+  assert.ok(keys.length >= 4 && keys[0] === 'kpop'); for (const k of keys.slice(1)) assert.ok(new RegExp('\\n  ' + k + ': \\{ name:').test(html), k);
+  assert.deepEqual([...new Set([...ui.matchAll(/\bS\.(\w+)/g)].map(m => m[1]))], ['music'], '저장에는 음악 켜기만 닿는다');
+});
