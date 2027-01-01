@@ -2508,6 +2508,10 @@ const World = (() => {
     const sp = { earO: [0, 0], earB: [0, 0], earS: [0, 0], tailS: [0, 0], tailU: [0, 0], gy: [0, 0], gx: [0, 0], gz: [0, 0] };
     const spring = (k, goal, stiff, damp, dt) => { const a = sp[k], n = Math.ceil(dt / .02), h = dt / n; for (let i = 0; i < n; i++) { a[1] += (stiff * (goal - a[0]) - damp * a[1]) * h; a[0] += a[1] * h; } return a[0]; };
     const F = { FL: [0, 0, 0], FR: [0, 0, 0], BL: [0, 0, 0], BR: [0, 0, 0] };
+    // 가만히 있을 때 스스로 하는 행동: [걸리는 시간, 시작·끝에 번지는 시간]. 몸 털기·기지개·놀자고 엎드리기·킁킁
+    const ACT = { shake: [1.15, .14], stretch: [2.3, .5], bow: [1.9, .24], sniff: [2.6, .35] }, still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dropTo = k => Math.min(24, Math.asin(Math.min(.6, k * L / Math.max(.1, Math.abs(J.FL[0][0] - B0[0])))) / D);   // 가슴을 다리 길이의 k만큼 낮추는 각도: 다리가 짧아도 땅에 파묻히지 않는다
+    Object.assign(m, { act: '', want: '', actT: 0, actR: 0, actW: 3 + Math.random() * 5, play: k => { if (ACT[k]) m.want = k; } });
     m.before = () => { for (const n in B) B[n].b.quaternion.copy(B[n].clip); B.root.b.position.copy(rootClip); };
     m.after = dt => {
       for (const n in B) B[n].clip.copy(B[n].b.quaternion); rootClip.copy(B.root.b.position);
@@ -2544,16 +2548,27 @@ const World = (() => {
       }
       const rise = clamp(m.vy / 3, -1, 1); pitch = mix(pitch, rise > 0 ? -13 * rise : -9 * rise, m.air); dz = dz * (1 - m.air) + m.dip;
       dz -= .05 * L * m.eat; ch += 9 * m.eat; neck += (46 + 4 * Math.sin(m.t * 5)) * m.eat; head += (12 + 7 * Math.sin(m.t * 15)) * m.eat;
+      const can = pt.curClip === 'idle' && !air && !o.ride && !o.eat && !o.talk && !o.tilt && !o.nod && !o.ear && busy < .35;
+      if (!m.act && can && (m.want || !still && (m.actW -= dt) < 0)) { const u = Math.random(); m.act = m.want || (o.tired ? 'stretch' : u < .36 ? 'sniff' : u < .36 + .24 * PACE[1] ? 'bow' : u < .82 ? 'shake' : 'stretch'); m.want = ''; m.actT = m.actR = 0; m.actW = 7 + Math.random() * 12; }
+      let E = 0, reach = 0, turn = 0, flap = 0, twist = 0;
+      if (m.act) {
+        const [dur, ramp] = ACT[m.act], on = can && m.actT < dur - ramp; m.actT += dt; m.actR = clamp(m.actR + (on ? dt : -dt * (can ? 1 : 2.5)) / ramp, 0, 1); E = smooth(m.actR, 0, 1); const t = m.actT;
+        if (m.act === 'shake') { const a = E * (1 - .45 * t / dur); twist = a * Math.sin(TAU * 5 * t); flap = 24 * a * Math.sin(TAU * 5 * t - 1.1); ch += 4 * E; neck += 9 * E; }
+        else if (m.act === 'sniff') { neck += 30 * E; head += (6 + 5 * Math.sin(TAU * 4 * t)) * E; ch += 7 * E; dz -= .04 * L * E; turn = 15 * Math.sin(TAU * t / dur) * E; }
+        else { const big = m.act === 'stretch'; pitch += (dropTo(big ? .56 : .52) + (big ? 0 : 1.6 * Math.sin(t * 13))) * E; reach = (big ? .6 : .56) * L * E; head -= (big ? 12 : 4) * E; tail -= (big ? 4 : 12) * E; }
+        if (m.act !== 'sniff' && m.act !== 'bow') pt.blinkSoon = true;
+        if (!on && m.actR <= 0) m.act = '';
+      }
       neck -= (pitch + spn + ch * (1 - m.eat)) * .75 + (w * (1 - k1) * 2.2 * Math.sin(2 * cyc)); neck += 9 * k2 * w; head -= 7 * k2 * w; tail -= (6 * k1 + 10 * k2) * w + 12 * m.air;
-      const yaw = clamp(m.om * 7, -24, 24) * Math.max(w, .5); m.roll += (clamp(m.om * m.v * .55, -7, 7) * w - m.roll) * e(8);
-      const W = clamp(Math.max(w, m.air, m.eat, Math.abs(m.dip) / (.02 * L)), 0, 1);
+      const yaw = clamp(m.om * 7, -24, 24) * Math.max(w, .5) + turn; m.roll += (clamp(m.om * m.v * .55, -7, 7) * w - m.roll) * e(8);
+      const W = clamp(Math.max(w, m.air, m.eat, E, Math.abs(m.dip) / (.02 * L)), 0, 1);
       if (W > .002) {
         const rp = pitch * D, body = rp + spn * D;
-        turnB('root', pitch, -m.roll, 0); turnB('spine', spn, 0, sway); turnB('chest', ch, 0, -sway * 1.6 + yaw * .15); turnB('neck', neck, 0, yaw * .35 + sway * .6); turnB('head', head, m.roll * .6, yaw * .5);
+        turnB('root', pitch, -m.roll, 0); turnB('spine', spn, 0, sway); turnB('chest', ch, -5 * twist, -sway * 1.6 + yaw * .15); turnB('neck', neck, 10 * twist, yaw * .35 + sway * .6); turnB('head', head, m.roll * .6 + 19 * twist, yaw * .5);
         m.wp += dt * mix(11, 15, k1); const wg = 13 * Math.sin(m.wp) - yaw * .5; turnB('tail', tail, 0, wg); turnB('tail2', 0, 0, 13 * Math.sin(m.wp - .9) - yaw * .4);
         const er = (5 * k1 * Math.sin(2 * cyc) + 10 * k2 * Math.cos(cyc)) * w - 12 * m.air * rise; turnB('earL', 0, er, 0); turnB('earR', 0, -er, 0);
         for (const l of LEGS) {
-          const ps = J[l], f = F[l]; let bd = body, h = rot(ps[0], rp + spn * D, B0); if (l[0] === 'F') { h = rot(rot(ps[0], ch * D, B1), body, B0); bd += ch * D; }
+          const ps = J[l], f = F[l]; if (reach && l[0] === 'F') { f[0] -= reach; f[1] += .3 * L * E * (1 - E); } let bd = body, h = rot(ps[0], rp + spn * D, B0); if (l[0] === 'F') { h = rot(rot(ps[0], ch * D, B1), body, B0); bd += ch * D; }
           h[1] += dz; const a3 = f[2] * D, toe = [ps[3][0] + f[0], ps[3][1] + f[1]], tg = rot([toe[0] + ps[2][0] - ps[3][0], toe[1] + ps[2][1] - ps[3][1]], a3, toe);
           const l1 = len(ps[0], ps[1]), l2 = len(ps[1], ps[2]), dd = clamp(len(h, tg), Math.abs(l1 - l2) * 1.02, (l1 + l2) * .999), th = ang(h, tg), c1 = Math.acos(clamp((l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd), -1, 1));
           const sg = (ps[2][0] - ps[0][0]) * (ps[1][1] - ps[0][1]) - (ps[2][1] - ps[0][1]) * (ps[1][0] - ps[0][0]) > 0 ? 1 : -1, g1 = th + sg * c1, kn = [h[0] + l1 * Math.cos(g1), h[1] + l1 * Math.sin(g1)], hk = [h[0] + dd * Math.cos(th), h[1] + dd * Math.sin(th)];
@@ -2564,7 +2579,7 @@ const World = (() => {
       }
       // 가만히 있을 때: 가끔 휙 다른 곳을 보고 잠시 머문다. 기쁘면 꼬리를 더 흔든다
       if ((m.look -= dt) < 0) { const calm = Math.random() < .4; m.look = 1.2 + Math.random() * 3.2; if (Math.random() < .45) pt.blinkSoon = true; m.ty = calm ? 0 : (Math.random() - .5) * 56; m.tx = calm ? 0 : (Math.random() - .6) * 16; m.tz = Math.random() < .25 ? (Math.random() - .5) * 26 : 0; }
-      const asleep = pt.curClip === 'sleep', q = asleep || o.eat || air ? 0 : 1 - .8 * w; m.wag += ((o.glad ? 1 : 0) - m.wag) * e(5);
+      const asleep = pt.curClip === 'sleep', q = asleep || o.eat || air ? 0 : (1 - .8 * w) * (1 - E); m.wag += ((o.glad || m.act === 'bow' ? 1 : 0) - m.wag) * e(5);
       m.gy = spring('gy', m.ty * q, 70, 15, dt); m.gx = spring('gx', m.tx * q, 60, 14, dt); m.gz = spring('gz', (o.tilt || 0) + m.tz * q, 60, 14, dt);
       if (Math.abs(m.gy) + Math.abs(m.gx) + Math.abs(m.gz) > .05) { nudge('neck', m.gx * .4, 0, m.gy * .4); nudge('head', m.gx * .6, m.gz, m.gy * .6); }
       // 대기 중 꼬리: 쉬었다 흔들었다 한다 (늘 똑같이 흔들리지 않게)
@@ -2574,7 +2589,7 @@ const World = (() => {
       if (m.wag > .01) { nudge('tail', 0, 0, 24 * m.wag * Math.sin(m.t * 17)); nudge('tail2', 0, 0, 14 * m.wag * Math.sin(m.t * 17 - 1)); nudge('chest', 0, 0, -1.4 * m.wag * Math.sin(m.t * 17)); }
       // 늦게 따라오는 귀·꼬리: 몸이 내려가면 귀가 들리고, 달리면 뒤로 날리고, 고개를 돌리면 반대로 남는다
       const bz = dz * W, up2 = clamp(((bz - m.bz) / dt + m.vy * .5) / L, -6, 6), hy = m.gy + yaw * W, yr = clamp((hy - m.yaw) / dt + m.om * 57 * .3, -260, 260); m.bz = bz; m.yaw = hy;
-      const calmE = asleep ? .2 : 1, eo = spring('earO', clamp(-up2 * 5, -12, 20) * calmE, 150, 9, dt), eb = spring('earB', clamp(m.acc * .9 + Math.min(r, 8) * 1.1, -14, 18) * calmE, 120, 10, dt), es = spring('earS', clamp(-yr * .07, -14, 14) * calmE, 110, 8, dt);
+      const calmE = asleep ? .2 : 1, eo = spring('earO', clamp(-up2 * 5, -12, 20) * calmE, 150, 9, dt), eb = spring('earB', clamp(m.acc * .9 + Math.min(r, 8) * 1.1, -14, 18) * calmE, 120, 10, dt), es = spring('earS', clamp(-yr * .07, -14, 14) * calmE, 110, 8, dt) + flap;
       const out = k => hang ? Math.max(-3, k) : -k, bk = (hang ? 1 : -1) * eb * earA;   // 늘어진 귀는 얼굴 안쪽으로 파고들지 않게 막는다
       if (Math.abs(eo) + Math.abs(eb) + Math.abs(es) > .08) { nudge('earL', bk, out((eo + es) * earA), 0); nudge('earR', bk, -out((eo - es) * earA), 0); }
       const ts = spring('tailS', clamp(-yr * .05 - m.om * 3, -20, 20) * calmE, 80, 7, dt), tu = spring('tailU', clamp(up2 * 2.4, -12, 12) * calmE, 90, 8, dt);
@@ -3498,7 +3513,7 @@ const World = (() => {
   /* 블록 인형처럼 몸·팔·다리가 따로 움직인다. 목표 자세를 정하고 부드럽게 따라간다
      o: walk 걷는 중, run 달리는 중, cyc 걸음 위상, air 공중, act 동작 이름, k 동작 시간, t 시간, ride 탈것 */
   function poseLimbs(pt, dt, o = {}) {
-    if (pt.gait) { pt.mv.air = !!o.air; pt.mv.speed = o.speed; pt.mv.glad = o.act === 'talk'; if (o.act === 'talk') o = { ...o, act: null }; }
+    if (pt.gait) { pt.mv.air = !!o.air; pt.mv.speed = o.speed; pt.mv.glad = pt.mv.talk = o.act === 'talk'; if (o.act === 'talk') o = { ...o, act: null }; }
     if (pt.mixer && pt.playClip) {   // 뼈대 동작이 있는 모델(GLB): 마을 친구·둘이 놀기·말랑 달리기에서도 진짜로 걷고 뛴다
       pt.playClip(o.air ? 'jump' : o.walk ? (o.run ? 'run' : 'walk') : o.act === 'talk' ? 'happy' : pt.acts[o.act] ? o.act : 'idle'); pt.mixer.update(dt); return;
     }
@@ -5612,7 +5627,7 @@ const World = (() => {
       const wave = st.trick === 'wave' ? Math.sin(st.trickT * 12) * .5 + .9 : 0;
       const inAir = st.area === 'obby' && ob ? !ob.ground : false;
       if (st.area === 'obby' && st.obSq) { sy *= 1 + st.obSq; sx *= 1 - st.obSq * .45; } if (real) sx = sy = 1;   // 뛸 때 쭉, 닿을 때 꾹
-      if (real) { const mv = pet.mv; mv.air = inAir || (!!st.trick && y - st.lift > .05); mv.ride = !!rideKind || st.at === 'bed'; mv.eat = st.eatT > 0; mv.tired = p.energy < 30; mv.glad = st.mood === 'happy' || st.mood === 'love' || !!st.trick && st.trick !== 'sad'; mv.tilt = st.trick === 'curious' || st.trick === 'think' ? 20 * Math.min(1, st.trickT * 3) : 0; const tk = st.trick, q = st.trickT; mv.nod = tk === 'nuzzle' ? 9 * Math.sin(Math.min(1, q / 2) * Math.PI) + 3 * Math.sin(q * 7) : tk === 'sneeze' ? (q < .5 ? -22 * q / .5 : q < .62 ? -22 + 58 * (q - .5) / .12 : 36 * Math.max(0, 1 - (q - .62) / .5)) : 0; mv.ear = tk === 'perk' ? 20 * Math.sin(q * 16) * Math.max(0, 1 - q / 1.6) : 0; if (tk === 'nuzzle') mv.tilt = 12 * Math.sin(q * 3); if (tk === 'perk') mv.tilt = 14; }
+      if (real) { const mv = pet.mv; mv.air = inAir || (!!st.trick && y - st.lift > .05); mv.ride = !!rideKind || st.at === 'bed'; mv.eat = st.eatT > 0; mv.tired = p.energy < 30; mv.talk = !!talking; mv.glad = st.mood === 'happy' || st.mood === 'love' || !!st.trick && st.trick !== 'sad'; mv.tilt = st.trick === 'curious' || st.trick === 'think' ? 20 * Math.min(1, st.trickT * 3) : 0; const tk = st.trick, q = st.trickT; mv.nod = tk === 'nuzzle' ? 9 * Math.sin(Math.min(1, q / 2) * Math.PI) + 3 * Math.sin(q * 7) : tk === 'sneeze' ? (q < .5 ? -22 * q / .5 : q < .62 ? -22 + 58 * (q - .5) / .12 : 36 * Math.max(0, 1 - (q - .62) / .5)) : 0; mv.ear = tk === 'perk' ? 20 * Math.sin(q * 16) * Math.max(0, 1 - q / 1.6) : 0; if (tk === 'nuzzle') mv.tilt = 12 * Math.sin(q * 3); if (tk === 'perk') mv.tilt = 14; }
       if (pet.mixer) { pet.playClip(petClip(walking, inAir, rideKind)); pet.mixer.update(dt); }   // 곰 GLB: 실제 애니메이션
       else poseLimbs(pet, dt, { walk: walking, run: st.run || st.area === 'obby', cyc, t, air: inAir, act: st.trick, k: st.trickT, ride: rideKind, eat: st.eatT > 0 });
       if (pet.footL && !pet.mixer) { pet.footL.position.y = pet.footBase + (walking && !rideKind ? Math.max(0, Math.sin(cyc)) * .05 : 0); pet.footR.position.y = pet.footBase + (walking && !rideKind ? Math.max(0, -Math.sin(cyc)) * .05 : 0); }
@@ -6451,7 +6466,7 @@ const World = (() => {
       prScene.remove(parts.root);
       return portraits[id];
     },
-    goTo, goSpot, trick, kickBall,
+    goTo, goSpot, trick, kickBall, dogAct: k => { if (pet && pet.gait) pet.gait.play(k); },
     goRoom(k) { const r = ROOM3[k]; goTo(r.cx, r.cz, true); },
     roomNow() { return roomAt(st.x, st.z); },
     at() { return st.at; },
@@ -6969,7 +6984,7 @@ function endBath() {
   room.classList.remove('bathing'); sponge.hidden = true; $('#bathBar').hidden = true;
   const p = P();
   World.leave('mat');
-  if (p.clean >= 90) { setMood('happy', 1500); burst(['✨', '⭐'], 6, -.2); say('반짝반짝! 개운해요!'); }
+  if (p.clean >= 90) { setMood('happy', 1500); burst(['✨', '⭐'], 6, -.2); say('반짝반짝! 개운해요!'); World.dogAct('shake'); }
   else say('조금 더 씻고 싶었는데…');
   render(); persist();
 }
@@ -7012,7 +7027,7 @@ function wake(auto) {
   p.asleep = false;
   if (p.energy >= 60) addXP(5);
   setMood('happy', 1500);
-  World.leave('bedside');
+  World.leave('bedside'); World.dogAct('stretch');
   say(auto ? '푹 잤어요! 기운이 가득해요!' : p.energy >= 60 ? '잘 잤다~ 좋은 아침!' : '으음… 조금 더 자고 싶었는데…');
   render(); persist();
 }
@@ -10370,6 +10385,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '7.0', date: '1월 2일', items: ['🐕 강아지가 혼자서도 살아 움직여요! 기지개를 켜고, 몸을 부르르 털고, 킁킁 냄새를 맡아요', '🎾 엉덩이를 들고 엎드리면 같이 놀자는 뜻이에요', '🛁 목욕이 끝나면 물을 털고, 자고 일어나면 기지개를 켜요'] },
   { v: '6.9', date: '1월 2일', items: ['🏡 내 땅에 내 집을 지을 수 있어요! 크기와 벽, 지붕 색을 골라요', '🚪 집을 누르면 안으로 들어가요. 벽지와 바닥도 바꿀 수 있어요', '↔ 집은 언제든 옮길 수 있고, 허물면 코인을 모두 돌려받아요'] },
   { v: '6.8', date: '1월 2일', items: ['🌱 내 땅이 처음부터 네 배로 넓어졌어요! 놓아 둔 물건은 그대로 있어요', '📐 영어 레벨이 오를 때마다(Lv.17까지) 땅이 더 넓어져요', '🗺️ 📈 진행에서 내 땅 지도를 볼 수 있어요'] },
   { v: '6.7', date: '1월 1일', items: ['😌 강아지들이 눈을 깜빡일 때 눈꺼풀이 스르르 내려와요', '🤎 나비의 귀가 더 치와와다워졌고, 가슴 털이 다리까지 자연스럽게 이어져요'] },

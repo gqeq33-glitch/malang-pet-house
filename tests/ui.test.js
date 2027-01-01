@@ -1006,3 +1006,28 @@ test('눈꺼풀: 투명하게 섞지 않고 위에서 내려와 감긴다', () =
   const h = fs.readFileSync(path.join(__dirname, '..', 'www', 'index.html'), 'utf8');
   assert.ok(h.includes('function lidShader(') && /lid\.value = shown\[k\];[^\n]*opacity = 1; continue;/.test(h), '눈 판은 불투명하게 두고 눈꺼풀 선만 움직인다');
 });
+
+test('강아지가 스스로 하는 행동: 모든 강아지가 발을 땅에 둔 채 털고·기지개 켜고·엎드리고·킁킁대다가 제자리로 돌아온다', () => {
+  const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), www = path.join(__dirname, '..', 'www'), box = { console, performance }; box.self = box.window = box; vm.createContext(box);
+  vm.runInContext(fs.readFileSync(path.join(www, 'vendor', 'three.min.js'), 'utf8'), box); const T = box.THREE;
+  const code = html.slice(html.indexOf('const DOG_PACE = '), html.indexOf('// 눈꺼풀: 판을')), dogGait = vm.runInContext(`(() => { const T = THREE; ${code}; return dogGait; })()`, box);
+  for (const f of fs.readdirSync(path.join(www, 'models', 'dogs')).filter(f => f.endsWith('.glb'))) {
+    // 모델에서 뼈만 읽는다
+    const d = fs.readFileSync(path.join(www, 'models', 'dogs', f)), n = d.readUInt32LE(12), j = JSON.parse(d.subarray(20, 20 + n)), bin = d.subarray(28 + n), skin = j.skins[0];
+    const nodes = j.nodes.map((o, i) => { const b = skin.joints.includes(i) ? new T.Bone() : new T.Object3D(); b.name = o.name || ''; if (o.translation) b.position.fromArray(o.translation); if (o.rotation) b.quaternion.fromArray(o.rotation); if (o.scale) b.scale.fromArray(o.scale); return b; });
+    j.nodes.forEach((o, i) => (o.children || []).forEach(c => nodes[i].add(nodes[c]))); const g = new T.Object3D(); j.scenes[0].nodes.forEach(i => g.add(nodes[i])); g.updateMatrixWorld(true);
+    const ac = j.accessors[skin.inverseBindMatrices], at = (j.bufferViews[ac.bufferView].byteOffset || 0) + (ac.byteOffset || 0), bones = skin.joints.map(i => nodes[i]);
+    const inv = bones.map((_, i) => new T.Matrix4().fromArray(Array.from({ length: 16 }, (_, k) => bin.readFloatLE(at + (i * 16 + k) * 4)))), rest = bones.map(b => b.quaternion.clone());
+    const pt = { dogGlb: f.slice(0, -4), root: new T.Object3D(), mv: {}, curClip: 'idle' }, m = dogGait(pt, g, { skeleton: { bones, boneInverses: inv } }), L = m.info().L; assert.ok(m, f);
+    const pos = k => bones.find(b => b.name === k).getWorldPosition(new T.Vector3()), tick = () => { m.before(); bones.forEach((b, i) => b.quaternion.copy(rest[i])); m.actW = 9; m.look = 9; m.after(1 / 60); g.updateMatrixWorld(true); };
+    for (let i = 0; i < 90; i++) tick();
+    for (const act of ['shake', 'stretch', 'bow', 'sniff']) {
+      const s = {}; for (const k of ['footFL', 'footFR', 'footBL', 'footBR', 'chest', 'head']) s[k] = pos(k); let low = 0, dip = 0, back = 0, t = 0; m.play(act); tick(); assert.equal(m.act, act, f);
+      for (; m.act && t < 300; t++) { tick(); for (const k in s) { const p = pos(k); assert.ok([p.x, p.y, p.z].every(Number.isFinite), f + act); if (k.startsWith('foot')) low = Math.min(low, p.y - s[k].y); if (/^footB/.test(k)) back = Math.max(back, p.distanceTo(s[k])); } dip = Math.max(dip, s.head.y - pos('head').y); assert.ok(pos('chest').y > .12 * L, `${f} ${act} 가슴이 땅에 닿지 않는다`); }
+      assert.ok(t < 200, '끝난다'); assert.ok(low > -.12 * L, `${f} ${act} 발이 땅속으로 들어가지 않는다 ${(low / L).toFixed(3)}`); assert.ok(back < .12 * L, `${f} ${act} 뒷발은 제자리 ${(back / L).toFixed(3)}`); if (act !== 'shake') assert.ok(dip > .1 * L, `${f} ${act} 몸을 낮춘다 ${(dip / L).toFixed(3)}`);
+      for (let i = 0; i < 60; i++) tick(); assert.ok(pos('head').distanceTo(s.head) < .08 * L, `${f} ${act} 제자리로`);
+    }
+    m.play('bow'); pt.mv.eat = 1; for (let i = 0; i < 20; i++) tick(); assert.equal(m.act, '', f + ' 먹는 동안에는 시작하지 않는다');
+  }
+  assert.ok(html.includes("World.dogAct('shake')") && html.includes("World.dogAct('stretch')"), '목욕 뒤 털기, 자고 나서 기지개');
+});
