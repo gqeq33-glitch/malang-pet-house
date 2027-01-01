@@ -535,7 +535,7 @@ function landBox(coins = 100) {
   vm.createContext(box);
   vm.runInContext(`${section}\nconst persist = () => { saved++; }, World = { landRefresh: () => {} };
     ${html.slice(html.indexOf('const LAND_ITEMS = {'), html.indexOf('const LAND_RULES'))}
-    this.WorldStore = WorldStore; this.landPlace = landPlace; this.landRemove = landRemove; this.landUndoLast = landUndoLast; this.landRewards = landRewards; this.landFree = landFree; this.landCanPlace = landCanPlace;`, box);
+    this.WorldStore = WorldStore; this.landPlace = landPlace; this.landRemove = landRemove; this.landUndoLast = landUndoLast; this.landRewards = landRewards; this.landGrow = landGrow; this.landFree = landFree; this.landCanPlace = landCanPlace;`, box);
   return box;
 }
 const landCat = Object.assign({}, cat, { FRIENDS: table('somsom', 'kokkal', 'tosil') });
@@ -545,25 +545,29 @@ const landBase = () => ({ version: 1, unlockedChunks: ['home:0,0', 'home:1,0', '
 test('내 땅 저장: 예전 저장(land 없음)도 그대로 열리고, 정상 land는 그대로 남는다 (백업 왕복 포함)', () => {
   const old = strictLand(save()); assert.equal(old.err, undefined); assert.equal(old.data.land, undefined);
   const land = { version: 1, unlockedChunks: ['home:0,0', 'home:1,0', 'home:0,1', 'home:1,1', 'home:2,0'], placed: [['tree', 'home', 10, 10, 0], ['fence', 'home', 33, 3, 1]], house: { rooms: ['yard'] }, activeIsland: 'home', claimed: ['garden'], pos: ['home', 10.5, 15] };
-  const r = strictLand(save({ land })); assert.equal(r.err, undefined); assert.deepEqual(plain(r.data.land), land);
-  const back = strictLand(JSON.parse(JSON.stringify(r.data))); assert.equal(back.err, undefined); assert.deepEqual(plain(back.data.land), land);
+  const rest = o => { const c = plain(o); delete c.unlockedChunks; return c; };
+  const r = strictLand(save({ land: JSON.parse(JSON.stringify(land)) })); assert.equal(r.err, undefined); assert.deepEqual(rest(r.data.land), rest(land));
+  for (const c of land.unlockedChunks) assert.ok(r.data.land.unlockedChunks.includes(c), '열려 있던 땅은 그대로: ' + c);
+  const back = strictLand(JSON.parse(JSON.stringify(r.data))); assert.equal(back.err, undefined); assert.deepEqual(plain(back.data.land), plain(r.data.land));
 });
 test('내 땅 저장: 열린 청크 밖·건물 자리·겹침·모르는 물건·보상 없이 늘린 청크는 거부(백업)하고, 기기 저장은 고쳐 읽는다', () => {
   const bad = [
-    Object.assign(landBase(), { placed: [['tree', 'home', 40, 3, 0]] }),
+    Object.assign(landBase(), { placed: [['tree', 'home', 48, 3, 0]] }),
+    Object.assign(landBase(), { placed: [['tree', 'home', 3, -17, 0]] }),
     Object.assign(landBase(), { placed: [['tree', 'home', 3, 3, 0]] }),
     Object.assign(landBase(), { placed: [['tree', 'home', 9, 9, 0], ['lamp', 'home', 9, 9, 0]] }),
     Object.assign(landBase(), { placed: [['castle', 'home', 9, 9, 0]] }),
     Object.assign(landBase(), { placed: [['tree', 'home', 9.5, 9, 0]] }),
     Object.assign(landBase(), { placed: [['tree', 'home', 9, 9, 7]] }),
-    Object.assign(landBase(), { unlockedChunks: [...landBase().unlockedChunks, 'home:2,0'] }),
+    Object.assign(landBase(), { unlockedChunks: [...landBase().unlockedChunks, 'home:3,0'] }),
+    Object.assign(landBase(), { grow: 99 }), Object.assign(landBase(), { grow: 1.5 }),
     Object.assign(landBase(), { house: { rooms: ['floor2'] } }),
     Object.assign(landBase(), { activeIsland: 'isle2' }), Object.assign(landBase(), { evil: 1 }), 'land'
   ];
   for (const land of bad) assert.ok(strictLand(save({ land })).err, JSON.stringify(land).slice(0, 80));
   const big = Object.assign(landBase(), { placed: Array.from({ length: 501 }, (_, k) => ['flower', 'home', 6 + (k % 20), 8 + Math.floor(k / 20), 0]) });
   assert.ok(strictLand(save({ land: big })).err, '501개');
-  const f = fixLand(save({ land: Object.assign(landBase(), { placed: [['tree', 'home', 9, 9, 0], ['lamp', 'home', 9, 9, 0], ['tree', 'home', 3, 3, 0], ['tree', 'home', 40, 3, 0]], activeIsland: 'isle2' }) }));
+  const f = fixLand(save({ land: Object.assign(landBase(), { placed: [['tree', 'home', 9, 9, 0], ['lamp', 'home', 9, 9, 0], ['tree', 'home', 3, 3, 0], ['tree', 'home', 48, 3, 0]], activeIsland: 'isle2' }) }));
   assert.equal(f.err, undefined); assert.deepEqual(plain(f.data.land.placed), [['tree', 'home', 9, 9, 0]]); assert.equal(f.data.land.activeIsland, 'home');
 });
 test('내 땅 해금: 영어 등급 보상은 문턱마다 한 번만, 청크·방이 열리고 다시 받지 않는다', () => {
@@ -575,7 +579,7 @@ test('내 땅 해금: 영어 등급 보상은 문턱마다 한 번만, 청크·�
   assert.deepEqual(b.landRewards(6).map(r => r.id), [], '두 번 받지 않음');
   assert.deepEqual(b.landRewards(15).map(r => r.id), ['isle2', 'garage']);
   assert.deepEqual(b.landRewards(40).map(r => r.id), ['hall', 'flag', 'terrain']);
-  assert.equal(L.unlockedChunks.length, 13);
+  assert.equal(L.unlockedChunks.length, 32, '첫 땅 16 + 두 번째 섬 8 + 눈 언덕 8');
   const r = strictLand(save({ land: JSON.parse(JSON.stringify(L)) })); assert.equal(r.err, undefined, '보상으로 연 청크는 저장 검사를 통과');
   assert.match(html, /const landGot = review \? \[\] : landRewards\(e\.level\);/);
   assert.equal((html.match(/landRewards\(/g) || []).length, 2, '정의 1 + 레슨 완료 1');
@@ -586,14 +590,15 @@ test('내 땅 배치·충돌·되돌리기: 놓기·돌리기·치우기(코인 
   assert.equal(b.S.coins, 14);
   assert.equal(b.landPlace('lamp', 'home', 10, 10, 0, []), '이미 무언가 놓여 있어요');
   assert.equal(b.landPlace('lamp', 'home', 4, 4, 0, []), '건물 자리예요');
-  assert.equal(b.landPlace('lamp', 'home', 40, 4, 0, []), '아직 열리지 않은 땅이에요');
+  assert.equal(b.landPlace('lamp', 'home', 48, 4, 0, []), '아직 열리지 않은 땅이에요');
   assert.equal(b.landPlace('flower', 'home', 12, 12, 0, [[12.4, 12.7]]), '친구가 서 있는 자리예요');
   assert.equal(b.landPlace('lamp', 'home', 11, 11, 0, []), '');
   assert.equal(b.landPlace('lamp', 'home', 12, 11, 0, []), '코인이 모자라요');   // 6코인 남음, 가로등 8코인
   const L = b.WorldStore.get();
   assert.equal(b.landFree(L, 'home', 10.5, 10.5), false); assert.equal(b.landFree(L, 'home', 3.2, 3.8), false); assert.equal(b.landFree(L, 'home', 9.5, 10.5), true);
   assert.equal(b.landPlace('flower', 'home', 9, 10, 2, []), ''); assert.equal(b.landFree(L, 'home', 9.5, 10.5), true);
-  assert.equal(b.landFree(L, 'home', -0.5, 5), false); assert.equal(b.landFree(L, 'home', 33, 5), false, '열리지 않은 땅');
+  assert.equal(b.landFree(L, 'home', -16.5, 5), false); assert.equal(b.landFree(L, 'home', 49, 5), false, '열리지 않은 땅');
+  assert.equal(b.landFree(L, 'home', -0.5, 5), true, '왼쪽으로도 넓어진 땅');
   const c0 = b.S.coins; assert.equal(b.landRemove('home', 11, 11), ''); assert.equal(b.S.coins, c0 + 8);
   assert.equal(b.landUndoLast(), ''); assert.equal(b.S.coins, c0); assert.ok(L.placed.some(t => t[2] === 11 && t[3] === 11));
   assert.equal(b.landUndoLast(), ''); assert.ok(!L.placed.some(t => t[2] === 9 && t[3] === 10), '꽃 놓기 되돌림');
@@ -606,6 +611,53 @@ test('내 땅 저장 창구(WorldStore)와 화면 연결: get·save로만 쓰고
   assert.ok(html.includes("else if (st.area === 'land') [nx, nz] = landMove(st.x, st.z, nx, nz);"), '직접 조종 충돌');
   assert.ok(html.includes("} else if (st.area === 'land' && landRules && !landRules.free(landIsland,"), '걷기 충돌');
   assert.ok(html.includes("const list = st.area === 'village' ? pickV : st.area === 'land' ? pickL : pickH;"));
+});
+
+// ---------- 내 땅 2단계: 더 넓은 땅, 영어 레벨마다 넓히기, 예전 저장 지키기 ----------
+const landConst = expr => { const box = {}; vm.createContext(box); return vm.runInContext(`${section}\n;JSON.parse(JSON.stringify(${expr}))`, box); };
+test('내 땅 넓히기: 첫 땅은 예전의 4배(64×64칸), Lv.2~17은 오를 때마다 겹치지 않게 넓어져 128×128칸', () => {
+  const start = landConst('LAND_START'), grow = landConst('LAND_GROW');
+  assert.equal(start.length, 16); for (const c of ['home:0,0', 'home:1,0', 'home:0,1', 'home:1,1']) assert.ok(start.includes(c), '예전 첫 땅 포함');
+  assert.deepEqual(grow.map(g => g.lv), Array.from({ length: 16 }, (_, k) => k + 2), '레벨마다 하나씩');
+  const all = [...start, ...grow.flatMap(g => g.chunks)]; assert.equal(new Set(all).size, all.length, '겹치는 조각 없음'); assert.equal(all.length, 64);
+  // 넓어질 때마다 이미 있는 땅과 이어져 있다 (걸어서 갈 수 있다)
+  const open = new Set(start); for (const g of grow) { assert.ok(g.chunks.length >= 2, '두 조각 넘게'); let left = g.chunks.slice(); while (left.length) { const k = left.findIndex(c => { const [x, z] = c.split(':')[1].split(',').map(Number); return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => open.has(`home:${x + a},${z + b}`)); }); assert.ok(k >= 0, '이어진 땅'); open.add(left.splice(k, 1)[0]); } }
+  const b = landBox(), L = b.WorldStore.get(); assert.equal(b.landGrow(1), null); assert.equal(L.unlockedChunks.length, 16);
+  let n = 16; for (let lv = 2; lv <= 17; lv++) { assert.ok(b.landGrow(lv), 'Lv.' + lv); assert.ok(L.unlockedChunks.length > n); n = L.unlockedChunks.length; assert.equal(b.landGrow(lv), null, '두 번 넓어지지 않음'); }
+  assert.equal(n, 64); assert.equal(b.landGrow(99), null); assert.equal(b.landGrow(3), null, '레벨이 낮게 들어와도 땅이 줄지 않음'); assert.equal(L.unlockedChunks.length, 64);
+  assert.equal(b.landPlace('tree', 'home', -48, -48, 0, []), '', '왼쪽 위 끝'); assert.equal(b.landPlace('tree', 'home', 79, 79, 0, []), '', '오른쪽 아래 끝'); assert.notEqual(b.landPlace('tree', 'home', 80, 79, 0, []), '');
+  const r = strictLand(save({ land: JSON.parse(JSON.stringify(L)) })); assert.equal(r.err, undefined); assert.equal(r.data.land.placed.length, 2); assert.equal(r.data.land.unlockedChunks.length, 64);
+  assert.match(html, /const landMore = !review && S\.land \? landGrow\(e\.level\) : null;/);
+});
+test('예전 저장 지키기: 넓히기 전 저장의 물건·코인·방·자동차·나라가 등급마다 하나도 안 바뀐다 (백업·기기 저장 모두)', () => {
+  // 넓히기 전(v118) 규칙으로 만든 저장: 등급별로 열려 있던 청크를 그대로 적었다
+  const old = [[[], [], []], [['garden'], ['home:2,0'], ['yard']], [['garden', 'house'], ['home:2,0', 'home:2,1'], ['yard', 'room', 'floor2']],
+    [['garden', 'house', 'isle2', 'garage', 'hall', 'flag', 'terrain'], ['home:2,0', 'home:2,1', 'isle2:0,0', 'isle2:1,0', 'home:0,2', 'home:1,2', 'home:2,2', 'isle2:0,1', 'isle2:1,1'], ['yard', 'room', 'floor2']]];
+  const kinds = ['tile', 'path', 'brick', 'fence', 'tree', 'bush', 'flower', 'lamp', 'hut', 'tent'];
+  for (const [claimed, more, rooms] of old) {
+    const chunks = ['home:0,0', 'home:1,0', 'home:0,1', 'home:1,1', ...more], placed = [];
+    for (const [k, c] of chunks.entries()) { const [i, xz] = c.split(':'), [cx, cz] = xz.split(',').map(Number); for (const [dx, dz] of [[0, 0], [15, 0], [0, 15], [15, 15], [13, 9]]) placed.push([kinds[placed.length % 10], i, cx * 16 + dx, cz * 16 + dz, k % 4]); }
+    const land = { version: 1, unlockedChunks: chunks, placed, house: { rooms }, activeIsland: more.length > 3 ? 'isle2' : 'home', claimed, pos: [more.length > 3 ? 'isle2' : 'home', 9.25, 10.5] };
+    if (claimed.includes('garage')) land.car = { parts: CAR_ALL(), color: 2, built: true, rewarded: true };
+    if (claimed.includes('hall')) land.nation = { name: 1, flag: { c: 1, e: 2 }, residents: ['somsom'], share: { mode: 'private', invited: [] } };
+    for (const read of [strictLand, fixLand]) {
+      const r = read(save({ coins: 777, land: JSON.parse(JSON.stringify(land)) })); assert.equal(r.err, undefined);
+      assert.equal(r.data.coins, 777, '코인'); assert.deepEqual(plain(r.data.land.placed), placed, '놓은 물건 ' + placed.length + '개');
+      for (const k of ['house', 'activeIsland', 'claimed', 'pos', 'car', 'nation']) assert.deepEqual(plain(r.data.land)[k], land[k], k);
+      const raw = landBox(777); raw.S.land = JSON.parse(JSON.stringify(land)); raw.landGrow(1); assert.deepEqual(plain(raw.S.land.placed), placed); for (const c of landConst('LAND_START')) assert.ok(raw.S.land.unlockedChunks.includes(c), '들어갈 때 빠진 첫 땅을 채움');
+      // 넓어진 땅으로 들어가도 그대로
+      const b = landBox(777); b.S.land = JSON.parse(JSON.stringify(r.data.land)); b.landGrow(40); b.landRewards(0);
+      assert.deepEqual(plain(b.S.land.placed), placed); assert.equal(b.S.coins, 777);
+    }
+  }
+});
+test('나중에 생길 건물 자리: 놓기 전에 막고, 예전에 놓인 물건이 있으면 잃지 않고 코인으로 돌려준다', () => {
+  const b = landBox(100), L = b.WorldStore.get();
+  assert.equal(b.landPlace('tree', 'home', 22, 36, 0, []), '나중에 건물이 생길 자리예요'); assert.equal(b.S.coins, 100);
+  L.placed.push(['hut', 'home', 22, 36, 0], ['tree', 'home', 10, 10, 0]); b.landRewards(20);
+  assert.deepEqual(plain(L.placed), [['tree', 'home', 10, 10, 0]]); assert.equal(b.S.coins, 115, '놀이집 15코인');
+  const r = fixLand(save({ coins: 50, land: Object.assign(landBase(), { claimed: ['hall'], placed: [['lamp', 'home', 22, 36, 0]] }) })); assert.equal(r.err, undefined); assert.equal(r.data.coins, 58); assert.equal(r.data.land.placed.length, 0);
+  const price = landConst('LAND_PRICE'); for (const m of html.slice(html.indexOf('const LAND_ITEMS = {'), html.indexOf('const landItemOpen')).matchAll(/(\w+): \{ cat: [^}]*?price: (\d+)/g)) assert.equal(price[m[1]], +m[2], m[1]);
 });
 
 // ---------- 자동차 조립 · 내 나라 ----------
@@ -753,8 +805,8 @@ test('내 땅 청크 경계·위치 복구: 이웃 청크 칸도 같은 규칙, 
   const b = landBox(100), L = b.WorldStore.get();
   assert.equal(b.landPlace('tree', 'home', 15, 3, 0, []), ''); assert.equal(b.landPlace('tree', 'home', 16, 3, 0, []), '');
   assert.equal(b.landFree(L, 'home', 15.99, 3.5), false); assert.equal(b.landFree(L, 'home', 16.01, 3.5), false); assert.equal(b.landFree(L, 'home', 15.5, 4.5), true);
-  assert.equal(b.landFree(L, 'home', 31.99, 5), true); assert.equal(b.landFree(L, 'home', 32.01, 5), false, '열리지 않은 이웃 청크');
-  assert.equal(b.landPlace('flower', 'home', 31, 31, 0, []), ''); assert.equal(b.landPlace('flower', 'home', 32, 31, 0, []), '아직 열리지 않은 땅이에요');
+  assert.equal(b.landFree(L, 'home', 47.99, 5), true); assert.equal(b.landFree(L, 'home', 48.01, 5), false, '열리지 않은 이웃 청크');
+  assert.equal(b.landPlace('flower', 'home', 47, 31, 0, []), ''); assert.equal(b.landPlace('flower', 'home', 48, 31, 0, []), '아직 열리지 않은 땅이에요');
   assert.ok(html.includes('Math.round((st.x - LX) * 1000) / 1000'), '위치는 0.001 단위로 저장');
 });
 test('내 땅 다음에 할 일·진행 화면: 하나만 추천, 등급·다음 보상·필요한 경험치', () => {

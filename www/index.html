@@ -298,6 +298,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .build-bar{position:absolute;left:8px;right:8px;top:104px;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 0 0 2px var(--ink) inset}
 .build-bar span{flex:1 1 140px;font-size:14px}
 .land-tip{position:absolute;left:8px;right:8px;top:104px;z-index:6;padding:7px 12px;border:0;border-radius:14px;background:rgba(255,255,255,.92);box-shadow:0 0 0 2px var(--ink) inset;font:inherit;font-size:14px;text-align:left;color:var(--ink);cursor:pointer}
+.land-map{display:block;width:min(260px,70vw);margin:4px auto}
 .land-next{padding:10px 12px;border-radius:14px;background:var(--soft);margin:8px 0}
 .land-steps{list-style:none;padding:0;margin:8px 0;display:grid;gap:4px}.land-steps li{font-size:14px;color:var(--muted)}.land-steps li.got{color:var(--ink)}
 .item .nm{font-family:var(--display);font-size:15px}
@@ -1224,18 +1225,31 @@ function newPet(sp, name) {
 const HERO_IDS = ['none', 'female-b', 'female-c', 'male-a', 'male-e'];
 // ---------- 내 땅(land): 16×16칸 청크, 섬 2개. 바닥 장식은 청크 좌표로 정한 시드로 그리므로 저장하지 않는다 ----------
 const LAND_CHUNK = 16, LAND_MAX_ITEMS = 500, LAND_MAX_BYTES = 60000, LAND_ISLANDS = ['home', 'isle2'];
-const LAND_START = ['home:0,0', 'home:1,0', 'home:0,1', 'home:1,1'];   // 첫 땅 2×2 청크
+// 첫 땅은 오두막 둘레로 4×4 청크(64×64칸). 영어 레벨이 오를 때마다(Lv.2~17) 한 변의 절반씩 넓어져 8×8 청크(128×128칸)가 된다.
+// 칸 번호는 예전 그대로다: 새 땅은 0보다 작은 쪽으로도 자라므로 이미 놓은 물건의 자리가 바뀌지 않는다
+const landBlock = (i, x0, x1, z0, z1) => { const o = []; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) o.push(`${i}:${x},${z}`); return o; };
+const LAND_START = landBlock('home', -1, 2, -1, 2);
+const LAND_GROW = (() => {
+  let x0 = -1, x1 = 2, z0 = -1, z1 = 2; const out = [];
+  for (let k = 0; k < 8; k++) {
+    const row = k % 4 === 0 ? landBlock('home', ++x1, x1, z0, z1) : k % 4 === 1 ? landBlock('home', x0, x1, ++z1, z1) : k % 4 === 2 ? landBlock('home', --x0, x0, z0, z1) : landBlock('home', x0, x1, --z0, z0), half = Math.ceil(row.length / 2);
+    for (const chunks of [row.slice(0, half), row.slice(half)]) out.push({ lv: out.length + 2, chunks });
+  }
+  return out;
+})(), LAND_GROW_MAX = LAND_GROW[LAND_GROW.length - 1].lv;
+const landGrown = L => LAND_GROW.filter(g => L && g.lv <= (L.grow || 1)).flatMap(g => g.chunks);
 // 영어 등급(ENG_RANKS)과 같은 문턱. 레슨을 끝냈을 때만, 한 번씩 받는다. 기존 지역 해금(AREA_NEED)과는 따로다
 const LAND_REWARDS = [
-  { id: 'garden', lv: 3, chunks: ['home:2,0'], rooms: ['yard'], name: '🌻 정원이 넓어지고 오두막에 마당이 생겼어요' },
+  { id: 'garden', lv: 3, chunks: ['home:2,0'], rooms: ['yard'], name: '🌻 오두막에 꽃 마당이 생겼어요' },
   { id: 'house', lv: 6, chunks: ['home:2,1'], rooms: ['room', 'floor2'], name: '🏡 오두막에 방과 2층이 생겼어요' },
-  { id: 'isle2', lv: 10, chunks: ['isle2:0,0', 'isle2:1,0'], rooms: [], name: '⛵ 두 번째 섬이 열렸어요' },
+  { id: 'isle2', lv: 10, chunks: landBlock('isle2', -1, 2, -1, 0), rooms: [], name: '⛵ 두 번째 섬이 열렸어요' },
   { id: 'garage', lv: 15, chunks: ['home:0,2'], rooms: [], name: '🚗 차고 부지가 생겼어요' },
   { id: 'hall', lv: 20, chunks: ['home:1,2'], rooms: [], name: '🏛️ 내 나라 마을회관이 생겼어요' },
   { id: 'flag', lv: 30, chunks: ['home:2,2'], rooms: [], name: '🚩 국기와 중앙광장이 생겼어요' },
-  { id: 'terrain', lv: 40, chunks: ['isle2:0,1', 'isle2:1,1'], rooms: [], name: '🏔️ 두 번째 섬에 새 지형 구역이 열렸어요' }
+  { id: 'terrain', lv: 40, chunks: landBlock('isle2', -1, 2, 1, 2), rooms: [], name: '🏔️ 두 번째 섬에 새 지형 구역이 열렸어요' }
 ];
 const LAND_ITEM_IDS = ['tile', 'path', 'brick', 'fence', 'tree', 'bush', 'flower', 'lamp', 'hut', 'tent'], LAND_SOLID = ['fence', 'tree', 'bush', 'lamp', 'hut', 'tent'];
+const LAND_PRICE = { tile: 2, path: 2, brick: 3, fence: 3, tree: 6, bush: 4, flower: 2, lamp: 8, hut: 15, tent: 10 };   // 치우거나 건물이 들어설 때 돌려줄 코인
 const landChunkKey = (i, x, z) => `${i}:${Math.floor(x / LAND_CHUNK)},${Math.floor(z / LAND_CHUNK)}`;
 const landHas = (L, id) => !!L && Array.isArray(L.claimed) && L.claimed.includes(id);
 // 건물 자리(물건을 놓을 수 없다). solid = 걸어서도 못 지나감
@@ -1249,6 +1263,7 @@ const LAND_SITES = [
   { id: 'resYard', i: 'home', x0: 19, x1: 28, z0: 40, z1: 44, solid: false, need: 'hall' }   // 주민들이 지내는 마당 (물건을 놓지 않는다)
 ];
 const landSite = (L, i, x, z) => LAND_SITES.find(t => t.i === i && x >= t.x0 && x <= t.x1 && z >= t.z0 && z <= t.z1 && (!t.need || landHas(L, t.need))) || null;
+const landPlot = (i, x, z) => LAND_SITES.find(t => t.i === i && x >= t.x0 && x <= t.x1 && z >= t.z0 && z <= t.z1) || null;   // 나중에 건물이 생길 자리까지
 // 자동차(차고) · 내 나라 — 이름과 국기는 정해진 목록에서만 고른다 (아이가 직접 글자를 쓰지 않는다)
 const CAR_PARTS = ['body', 'wheel', 'seat', 'engine', 'paint'], CAR_COLORS = ['#FF8FA3', '#7FC8FF', '#8FDB86', '#FFD36E', '#B99CFF', '#FFFFFF'];
 const NATION_NAMES = ['말랑 왕국', '별빛 나라', '구름 섬나라', '무지개 나라', '꿀빵 공화국', '솜사탕 왕국', '바다별 나라', '숲속 연합'];
@@ -1352,10 +1367,11 @@ function saveGuard(raw, cat, opt = {}) {
       if (!isObj(L)) { fail('land'); delete d.land; }
       else {
         if (L.version !== 1) { fail('land.version'); L.version = 1; }
-        for (const k of Object.keys(L)) if (!['version', 'unlockedChunks', 'placed', 'house', 'activeIsland', 'claimed', 'pos', 'car', 'nation'].includes(k)) { fail('land.' + k); delete L[k]; }
+        for (const k of Object.keys(L)) if (!['version', 'unlockedChunks', 'placed', 'house', 'activeIsland', 'claimed', 'grow', 'pos', 'car', 'nation'].includes(k)) { fail('land.' + k); delete L[k]; }
         if (L.claimed !== undefined && !Array.isArray(L.claimed)) { fail('land.claimed'); L.claimed = []; }
         L.claimed = [...new Set((L.claimed || []).filter(c => { const ok = LAND_REWARDS.some(r => r.id === c); if (!ok) fail('land.claimed'); return ok; }))];
-        const got = LAND_REWARDS.filter(r => L.claimed.includes(r.id)), allowed = new Set([...LAND_START, ...got.flatMap(r => r.chunks)]);
+        if (L.grow !== undefined && !(Number.isInteger(L.grow) && L.grow >= 1 && L.grow <= LAND_GROW_MAX)) { fail('land.grow'); delete L.grow; }
+        const got = LAND_REWARDS.filter(r => L.claimed.includes(r.id)), allowed = new Set([...LAND_START, ...landGrown(L), ...got.flatMap(r => r.chunks)]);
         if (L.unlockedChunks !== undefined && !Array.isArray(L.unlockedChunks)) { fail('land.unlockedChunks'); L.unlockedChunks = []; }
         L.unlockedChunks = [...new Set((L.unlockedChunks || []).filter(c => { const ok = typeof c === 'string' && allowed.has(c); if (!ok) fail('land.unlockedChunks'); return ok; }))];
         for (const c of allowed) if (!L.unlockedChunks.includes(c)) L.unlockedChunks.push(c);   // 받은 보상의 청크는 늘 열려 있다
@@ -1367,8 +1383,9 @@ function saveGuard(raw, cat, opt = {}) {
         if ((L.placed || []).length > LAND_MAX_ITEMS) fail('land.placed');
         L.placed = (L.placed || []).slice(0, LAND_MAX_ITEMS).filter(it => {
           const ok = Array.isArray(it) && it.length === 5 && LAND_ITEM_IDS.includes(it[0]) && LAND_ISLANDS.includes(it[1]) && [it[2], it[3], it[4]].every(Number.isInteger)
-            && it[2] >= 0 && it[3] >= 0 && it[4] >= 0 && it[4] <= 3 && open.has(landChunkKey(it[1], it[2], it[3])) && !landSite(L, it[1], it[2], it[3]) && !seen.has(`${it[1]}:${it[2]},${it[3]}`);
-          if (!ok) { fail('land.placed'); return false; }
+            && it[4] >= 0 && it[4] <= 3 && open.has(landChunkKey(it[1], it[2], it[3])) && !seen.has(`${it[1]}:${it[2]},${it[3]}`), site = ok && landSite(L, it[1], it[2], it[3]);
+          if (site && site.need) { d.coins = Math.min(100000000, d.coins + LAND_PRICE[it[0]]); return false; }   // 나중에 건물이 들어선 자리의 물건: 코인으로 돌려준다
+          if (!ok || site) { fail('land.placed'); return false; }
           seen.add(`${it[1]}:${it[2]},${it[3]}`); return true;
         });
         if (L.pos !== undefined && !(Array.isArray(L.pos) && L.pos.length === 3 && LAND_ISLANDS.includes(L.pos[0]) && Number.isFinite(L.pos[1]) && Number.isFinite(L.pos[2]) && open.has(landChunkKey(L.pos[0], Math.floor(L.pos[1]), Math.floor(L.pos[2]))))) { fail('land.pos'); delete L.pos; }
@@ -5170,10 +5187,16 @@ const World = (() => {
     return g;
   }
   // 건물 자리: 오두막(방·2층·마당), 차고 부지, 마을회관, 중앙광장과 국기
-  function landSites(L, cg) {
+  function landSites(L) {
     const prev = curPick; curPick = pickL;
-    const site = (id, cx, cz) => { const k = landChunkKey('home', cx, cz), g = new T.Group(); g.position.set(LX + cx, 0, cz); (cg[k] || landG).add(g); return g; };
+    const site = (id, cx, cz) => { const g = new T.Group(); g.position.set(LX + cx, 0, cz); landBase.add(g); return g; };   // 건물은 멀리서도 보이게 청크와 함께 숨기지 않는다
     if (landIsland === 'home') {
+      // 나중에 건물이 생길 자리: 다진 흙과 말뚝, 몇 레벨에 생기는지 알려 주는 푯말
+      for (const [id, x, z, w, d, name] of [['garage', 6.5, 38, 7, 6, '차고'], ['hall', 24, 39.5, 10, 11, '마을회관'], ['flag', 40, 40, 8, 8, '국기 광장']]) if (!landHas(L, id)) {
+        const p = site(id, x, z), b = group(0, 0, 0, p); bakeOn = true; rb('#E2CDA2', 0, .01, 0, w, .05, d, .02, b, { cast: false, receive: true });
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) mesh(CYL, '#C98A5A', sx * (w / 2 - .2), .25, sz * (d / 2 - .2), .07, .5, .07, b); mesh(CYL, '#C98A5A', 0, .6, d / 2 - .5, .07, 1.2, .07, b); bakeOn = false; bake(b);
+        sign(`${name} Lv.${LAND_REWARDS.find(r => r.id === id).lv}`, 0, 1.35, d / 2 - .42, 2.4, p);
+      }
       const rooms = L.house.rooms, cab = site('cabin', 4, 4);
       const cg3 = group(0, 0, 0, cab); bakeOn = true; house3D(cg3, { w: 3.8, d: 3.6, h: 2.6, fl: rooms.includes('floor2') ? 2 : 1, wall: '#FFF1DC', roof: '#F0A56E', door: '#B5764A', shut: '#8FC9A8' }); bakeOn = false; bake(cg3); tag(cg3, 'cabin');
       if (rooms.includes('room')) { const rm = group(3.45, 0, 0, cab); bakeOn = true; house3D(rm, { w: 2.9, d: 3.2, h: 1.9, wall: '#FFE7C8', roof: '#F0A56E', door: false, chim: false, trim: '#FFFFFF' }); bakeOn = false; bake(rm); tag(rm, 'cabin'); }
@@ -5211,32 +5234,56 @@ const World = (() => {
     curPick = prev;
   }
   function landDispose(o) { o.traverse(m => { if (m.userData && m.userData.bk) m.geometry.dispose(); if (m.userData && m.userData.dispose) { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); }
-  function landRebuild(L) {
+  // 풀밭·흙·모래톱은 섬 하나를 한 덩어리로 합치고, 꽃무늬 그림은 몇 장을 나눠 쓴다: 땅이 넓어져도 그림 기억과 그리기 횟수가 늘지 않는다
+  const LANDT = {};
+  function landGroundMat(key, terrain) {
+    let n = 0; for (const ch of key) n = (n * 31 + ch.charCodeAt(0)) % 9973; const k = (terrain ? 't' : 'f') + n % (terrain ? 2 : 4);
+    return LANDT[k] || (LANDT[k] = new T.MeshToonMaterial({ map: chunkTex('seed' + k, terrain), gradientMap: grad, alphaTest: terrain ? 0 : .5 }));
+  }
+  // 물건은 바뀐 청크만 다시 만든다 (하나 놓을 때마다 온 땅을 다시 그리지 않게)
+  function landItems(L) {
+    const by = {}; for (const it of L.placed) if (it[1] === landIsland) { const k = landChunkKey(it[1], it[2], it[3]); (by[k] || (by[k] = [])).push(it); }
+    for (const k of Object.keys(landChunkG)) {
+      const g = landChunkG[k], list = by[k] || [], sig = JSON.stringify(list); if (g.userData.sig === sig) continue;
+      if (g.userData.items) { const old = new Set(g.userData.items.children); landDispose(g.userData.items); g.remove(g.userData.items); for (let n = pickL.length - 1; n >= 0; n--) if (old.has(pickL[n])) pickL.splice(n, 1); }
+      const box = g.userData.items = new T.Group(); g.userData.sig = sig; g.add(box);
+      for (const it of list) { const o = landItemMesh(it[0], it[4], box); o.position.set(LX + it[2] + .5, 0, it[3] + .5); o.userData.use = `land:${it[2]},${it[3]}`; pickL.push(o); }
+    }
+  }
+  let landSig = '', landBase = null;
+  function landRebuild(L, full) {
     if (!landG) { landG = still(new T.Group()); landG.visible = st.area === 'land'; scene.add(landG); ROOF4 = new T.ConeGeometry(1, 1, 4); }
+    const sig = JSON.stringify([L.activeIsland, L.unlockedChunks, L.claimed, L.house, L.nation]);
+    if (!full && sig === landSig) return landItems(L);
+    landSig = sig;
     for (const k of Object.keys(landChunkG)) { landDispose(landChunkG[k]); landG.remove(landChunkG[k]); }
+    if (landBase) { landDispose(landBase); landG.remove(landBase); }
     landChunkG = {}; pickL.length = 0; landResidents = [];
-    if (landWater) { landG.remove(landWater); landWater.geometry.dispose(); landWater = null; }
+    if (landWater) { landG.remove(landWater); landWater.geometry.dispose(); landWater.material.dispose(); landWater = null; }
     landIsland = L.activeIsland;
-    const keys = L.unlockedChunks.filter(c => c.startsWith(landIsland + ':'));
+    const keys = L.unlockedChunks.filter(c => c.startsWith(landIsland + ':')), has = new Set(keys);
     const cs = keys.map(k => k.split(':')[1].split(',').map(Number));
     landBounds = { x0: Math.min(...cs.map(c => c[0])) * LCH, x1: (Math.max(...cs.map(c => c[0])) + 1) * LCH, z0: Math.min(...cs.map(c => c[1])) * LCH, z1: (Math.max(...cs.map(c => c[1])) + 1) * LCH };
     const terrainSet = new Set(LAND_REWARDS.find(r => r.id === 'terrain').chunks);
+    if (!LANDP) LANDP = new T.PlaneGeometry(LCH, LCH);
+    landBase = new T.Group(); landG.add(landBase); const ground0 = new T.Group(); landBase.add(ground0); bakeOn = true;
     for (const k of keys) {
-      const [cx, cz] = k.split(':')[1].split(',').map(Number), g = new T.Group(); g.userData.cx = LX + cx * LCH + LCH / 2; g.userData.cz = cz * LCH + LCH / 2; landG.add(g); landChunkG[k] = g;
-      const ground = new T.Mesh(new T.PlaneGeometry(LCH, LCH), new T.MeshToonMaterial({ map: chunkTex(k, terrainSet.has(k)), gradientMap: grad, alphaTest: terrainSet.has(k) ? 0 : .5 }));
-      ground.rotation.x = -Math.PI / 2; ground.position.set(g.userData.cx, terrainSet.has(k) ? 0 : .012, g.userData.cz); ground.receiveShadow = true;
-      if (!terrainSet.has(k)) { const gr = mesh(LANDP || (LANDP = new T.PlaneGeometry(LCH, LCH)), '', g.userData.cx, 0, g.userData.cz, 1, 1, 1, g, { receive: true, cast: false, mat: texToon('grass', '#A8E39A', LCH / 3.2, LCH / 3.2) }); gr.rotation.x = -Math.PI / 2; } ground.userData.floor = true; ground.userData.dispose = true; g.add(ground); pickL.push(ground);
-      mesh(BOX, terrainSet.has(k) ? '#B9C6D6' : '#C9A77A', g.userData.cx, -.53, g.userData.cz, LCH, 1, LCH, g, { cast: false });   // 섬 가장자리 흙 (윗면을 바닥보다 살짝 낮춰 깜빡임 방지)
-      if (terrainSet.has(k)) for (let n = 0; n < 3; n++) { const x = g.userData.cx - 5 + n * 5, z = g.userData.cz - 6 + (n % 2) * 3; mesh(CONE, '', x, .9, z, 1.7, 1.8, 1.7, g, { mat: texToon('sand', '#A9B6C6', 2, 1), outline: 1.02 }); mesh(CONE, '#FFFFFF', x, 1.36, z, .92, .96, .92, g); for (let i = 0; i < 4; i++) mesh(SPH, '#FFFFFF', x + Math.cos(i * 1.6) * 1.5, .1, z + Math.sin(i * 1.6) * 1.5, .5, .22, .45, g, { cast: false }); }   // 새 지형: 눈 덮인 작은 언덕
+      const [cx, cz] = k.split(':')[1].split(',').map(Number), ter = terrainSet.has(k), g = new T.Group(), x = g.userData.cx = LX + cx * LCH + LCH / 2, z = g.userData.cz = cz * LCH + LCH / 2; landG.add(g); landChunkG[k] = g;
+      const ground = new T.Mesh(LANDP, landGroundMat(k, ter)); ground.rotation.x = -Math.PI / 2; ground.position.set(x, ter ? 0 : .012, z); ground.receiveShadow = true; ground.userData.floor = true; g.add(ground); pickL.push(ground);
+      if (!ter) mesh(LANDP, '', x, 0, z, 1, 1, 1, ground0, { receive: true, cast: false, mat: texToon('grass', '#A8E39A', LCH / 3.2, LCH / 3.2) }).rotation.x = -Math.PI / 2;
+      // 바다와 맞닿은 변에만 흙벽과 모래톱을 두른다
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!has.has(`${landIsland}:${cx + dx},${cz + dz}`)) {
+        const h = LCH / 2; mesh(BOX, ter ? '#B9C6D6' : '#C9A77A', x + dx * (h - .2), -.53, z + dz * (h - .2), dx ? .4 : LCH, 1, dz ? .4 : LCH, ground0, { cast: false });
+        mesh(BOX, ter ? '#E4ECF4' : '#F3DFB4', x + dx * (h + .7), -.62, z + dz * (h + .7), dx ? 1.5 : LCH + 2.8, .5, dz ? 1.5 : LCH + 2.8, ground0, { cast: false });
+      }
+      if (ter) { const hill = new T.Group(); g.add(hill); for (let n = 0; n < 3; n++) { const hx = x - 5 + n * 5, hz = z - 6 + (n % 2) * 3; mesh(CONE, '', hx, .9, hz, 1.7, 1.8, 1.7, hill, { mat: texToon('sand', '#A9B6C6', 2, 1), outline: 1.02 }); mesh(CONE, '#FFFFFF', hx, 1.36, hz, .92, .96, .92, hill); for (let i = 0; i < 4; i++) mesh(SPH, '#FFFFFF', hx + Math.cos(i * 1.6) * 1.5, .1, hz + Math.sin(i * 1.6) * 1.5, .5, .22, .45, hill, { cast: false }); } bake(hill); }   // 새 지형: 눈 덮인 작은 언덕
     }
-    const w = landBounds.x1 - landBounds.x0 + 60, h = landBounds.z1 - landBounds.z0 + 60;
+    bakeOn = false; bake(ground0);
+    const w = landBounds.x1 - landBounds.x0 + 160, h = landBounds.z1 - landBounds.z0 + 160;
     landWater = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshToonMaterial({ color: '#8FD3F5', gradientMap: grad })); landWater.rotation.x = -Math.PI / 2;
     landWater.position.set(LX + (landBounds.x0 + landBounds.x1) / 2, -.6, (landBounds.z0 + landBounds.z1) / 2); landG.add(landWater);
-    for (const it of L.placed) if (it[1] === landIsland) {
-      const g = landItemMesh(it[0], it[4], landChunkG[landChunkKey(it[1], it[2], it[3])]);
-      g.position.set(LX + it[2] + .5, 0, it[3] + .5); g.userData.use = `land:${it[2]},${it[3]}`; pickL.push(g);
-    }
-    landSites(L, landChunkG);
+    landItems(L);
+    landSites(L);
     if (landIsland === 'home' && landHas(L, 'hall') && L.nation) {
       const prev = curPick; curPick = pickL;
       L.nation.residents.slice(0, NATION_MAX_RES).forEach((id, k) => {
@@ -6059,7 +6106,7 @@ const World = (() => {
       if (!ok) return say('내 땅은 3D를 켤 수 있는 기기에서 갈 수 있어요', 3000);
       landRules = rules;
       fadeTo(() => {
-        setArea('land'); landRebuild(L);
+        setArea('land'); landRebuild(L, true);
         const pos = L.pos && L.pos[0] === landIsland && landRules.free(landIsland, L.pos[1], L.pos[2]) ? [L.pos[1], L.pos[2]] : landIsland === 'home' ? [4.5, 7.2] : [4.5, 4.5];
         st.x = LX + pos[0]; st.z = pos[1]; st.path = []; st.mode = 'idle'; st.at = null; st.lift = 0; st.face = st.faceGoal = 0; st.camX = st.x; st.camZ = st.z; st.idleT = 4;
         renderHUD();
@@ -7092,7 +7139,7 @@ const WorldStore = {
   room() { return LAND_MAX_BYTES - this.bytes(); }
 };
 const landItemAt = (L, i, x, z) => L.placed.findIndex(t => t[1] === i && t[2] === x && t[3] === z);
-const landOpen = (L, i, x, z) => x >= 0 && z >= 0 && L.unlockedChunks.includes(landChunkKey(i, x, z));
+const landOpen = (L, i, x, z) => L.unlockedChunks.includes(landChunkKey(i, x, z));
 // 걸을 수 있는 곳: 열린 청크 안, 단단한 물건(울타리·나무·가로등)과 건물 밖
 function landFree(L, i, fx, fz) {
   const x = Math.floor(fx), z = Math.floor(fz);
@@ -7104,6 +7151,7 @@ function landFree(L, i, fx, fz) {
 function landCanPlace(L, i, x, z, blockers = []) {
   if (!landOpen(L, i, x, z)) return '아직 열리지 않은 땅이에요';
   if (landSite(L, i, x, z)) return '건물 자리예요';
+  if (landPlot(i, x, z)) return '나중에 건물이 생길 자리예요';
   if (landItemAt(L, i, x, z) >= 0) return '이미 무언가 놓여 있어요';
   if (blockers.some(([bx, bz]) => Math.floor(bx) === x && Math.floor(bz) === z)) return '친구가 서 있는 자리예요';
   if (L.placed.length >= LAND_MAX_ITEMS) return `물건은 ${LAND_MAX_ITEMS}개까지 놓을 수 있어요`;
@@ -7143,8 +7191,20 @@ function landRewards(level) {
     for (const rm of r.rooms) if (!L.house.rooms.includes(rm)) L.house.rooms.push(rm);
     got.push(r);
   }
-  if (got.length) { WorldStore.save(); World.landRefresh(L); }
+  if (got.length) {
+    for (const t of L.placed.filter(t => landSite(L, t[1], t[2], t[3]))) { L.placed.splice(L.placed.indexOf(t), 1); S.coins += LAND_PRICE[t[0]]; }   // 새 건물 자리에 있던 물건은 코인으로 돌려준다
+    WorldStore.save(); World.landRefresh(L);
+  }
   return got;
+}
+// 영어 레벨만큼 땅을 넓힌다. 예전 저장도 내 땅에 들어올 때 지금 레벨까지 한꺼번에 넓어진다
+function landGrow(level) {
+  const L = WorldStore.get(), to = Math.min(LAND_GROW_MAX, Math.max(1, Math.floor(level) || 1)), from = L.grow || 1, n0 = L.unlockedChunks.length;
+  if (to > from) L.grow = to;
+  for (const c of [...LAND_START, ...landGrown(L), ...LAND_REWARDS.filter(r => L.claimed.includes(r.id)).flatMap(r => r.chunks)]) if (!L.unlockedChunks.includes(c)) L.unlockedChunks.push(c);
+  if (to <= from && L.unlockedChunks.length === n0) return null;
+  WorldStore.save(); World.landRefresh(L);
+  return { name: `📐 땅이 ${L.unlockedChunks.length - n0}조각 더 넓어졌어요` };
 }
 const LAND_RULES = { free: (i, x, z) => landFree(WorldStore.get(), i, x, z) };
 function goLand() {
@@ -7155,6 +7215,7 @@ function goLand() {
   const first = !S.land;
   const L = WorldStore.get();
   if (talking) closeTalk();
+  const grown = landGrow(engState().level); if (grown && !first) setTimeout(() => toast(grown.name), 2200);
   World.enterLand(L, LAND_RULES);
   setTimeout(() => say(first ? '여기가 우리 땅이야! 🔨 짓기로 꾸며 볼까?' : '우리 땅에 왔다!', 3500), 700);
 }
@@ -7205,7 +7266,8 @@ function landNextTip(L) {
   if (landHas(L, 'garage') && !(L.car && L.car.built)) { const C = L.car || { parts: [] }, k = CAR_PARTS.find(x => !C.parts.includes(x)); if (k) return { t: `🔧 자동차 부품 모으기: ${CAR_PART_INFO[k].e} ${CAR_PART_INFO[k].name} — ${CAR_PART_INFO[k].how}`, act: 'garage' }; return { t: '🔧 부품을 다 모았어요! 차고에서 조립해요', act: 'garage' }; }
   if (landHas(L, 'hall') && !(L.nation && L.nation.residents.length)) return { t: '🏛️ 내 나라에 친구를 주민으로 초대해요', act: 'nation' };
   const nx = LAND_REWARDS.find(r => !L.claimed.includes(r.id));
-  if (nx) return { t: `📚 영어 Lv.${nx.lv}에 도달하면 ${nx.rooms.length && nx.id !== 'garden' ? '집 방이 늘어나요' : '새 땅이 열려요'} (지금 Lv.${engState().level})`, act: 'progress' };
+  const gr = LAND_GROW.find(g => g.lv > Math.max(L.grow || 1, engState().level)), what = nx && ({ garden: '꽃 마당이 생겨요', house: '집 방이 늘어나요', isle2: '두 번째 섬이 열려요', garage: '차고가 생겨요', hall: '마을회관이 생겨요', flag: '국기 광장이 생겨요', terrain: '눈 언덕이 열려요' })[nx.id];
+  if (nx) return { t: `📚 ${gr ? `Lv.${gr.lv}에 땅이 넓어지고, ` : ''}영어 Lv.${nx.lv}에는 ${what} (지금 Lv.${engState().level})`, act: 'progress' };
   return { t: '🌷 마음껏 꾸며 봐요!', act: 'build' };
 }
 // 진행 상황: 현재 등급, 다음 땅 보상, 필요한 영어 활동 수(경험치와 처음 하는 레슨 수 어림)
@@ -7217,7 +7279,12 @@ function landProgress(L, e = engState()) {
 function openLandProgress() {
   const L = WorldStore.get(), pg = landProgress(L);
   const rows = LAND_REWARDS.map(r => `<li class="${L.claimed.includes(r.id) ? 'got' : ''}">${L.claimed.includes(r.id) ? '✅' : '🔒'} <b>Lv.${r.lv}</b> ${r.name}</li>`).join('');
-  openSheet('📈 내 땅 진행', `<p class="msub">영어 ${pg.rank[1]} ${pg.rank[2]} · Lv.${pg.level}</p>${pg.next ? `<p class="land-next">다음 보상: <b>Lv.${pg.next.lv}</b> ${pg.next.name}<br>경험치 ${pg.xpNeed} 남음 · 처음 하는 레슨으로 약 ${pg.lessons}번 (복습도 조금씩 쌓여요)</p>` : '<p class="land-next">모든 땅 보상을 받았어요! 🎉</p>'}<ul class="land-steps">${rows}</ul><p class="msub">보상은 레슨을 끝냈을 때 한 번씩 받아요. 안 해도 잃는 것은 없어요.</p>`);
+  const all = new Set([...LAND_START, ...LAND_GROW.flatMap(g => g.chunks)]), nextG = LAND_GROW.find(g => g.lv > (L.grow || 1)), pos = World.landPos() || L.pos;
+  const cell = c => { const [x, z] = c.split(':')[1].split(',').map(Number), open = L.unlockedChunks.includes(c), nxt = nextG && nextG.chunks.includes(c); return `<rect x="${x * 16 + 49}" y="${z * 16 + 49}" width="15" height="15" rx="3" fill="${open ? '#8FDB86' : nxt ? '#FFE27A' : '#D5E8F5'}"/>`; };
+  const mark = (x, z, e) => `<text x="${x + 48}" y="${z + 52}" font-size="11" text-anchor="middle">${e}</text>`;
+  const map = `<svg class="land-map" viewBox="0 0 130 130" role="img" aria-label="내 땅 지도">${[...all].map(cell).join('')}${mark(4, 4, '🏠')}${mark(6.5, 38, landHas(L, 'garage') ? '🚗' : '🔒')}${mark(23.5, 36.5, landHas(L, 'hall') ? '🏛️' : '🔒')}${mark(40, 40, landHas(L, 'flag') ? '🚩' : '🔒')}${pos && pos[0] === 'home' ? mark(pos[1], pos[2], '🐾') : ''}</svg>`;
+  const size = `<p class="msub">🟩 내 땅 ${L.unlockedChunks.filter(c => all.has(c)).length}/${all.size}조각${nextG ? ` · 🟨 Lv.${nextG.lv}에 넓어질 곳` : ' · 모두 넓혔어요!'}</p>`;
+  openSheet('📈 내 땅 진행', `<p class="msub">영어 ${pg.rank[1]} ${pg.rank[2]} · Lv.${pg.level}</p>${map}${size}${pg.next ? `<p class="land-next">다음 보상: <b>Lv.${pg.next.lv}</b> ${pg.next.name}<br>경험치 ${pg.xpNeed} 남음 · 처음 하는 레슨으로 약 ${pg.lessons}번 (복습도 조금씩 쌓여요)</p>` : '<p class="land-next">모든 땅 보상을 받았어요! 🎉</p>'}<ul class="land-steps">${rows}</ul><p class="msub">보상은 레슨을 끝냈을 때 한 번씩 받아요. 안 해도 잃는 것은 없어요.</p>`);
 }
 function landTipShow() {
   const el = $('#landTip'); if (!el) return;
@@ -10139,6 +10206,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '6.8', date: '1월 2일', items: ['🌱 내 땅이 처음부터 네 배로 넓어졌어요! 놓아 둔 물건은 그대로 있어요', '📐 영어 레벨이 오를 때마다(Lv.17까지) 땅이 더 넓어져요', '🗺️ 📈 진행에서 내 땅 지도를 볼 수 있어요'] },
   { v: '6.7', date: '1월 1일', items: ['😌 강아지들이 눈을 깜빡일 때 눈꺼풀이 스르르 내려와요', '🤎 나비의 귀가 더 치와와다워졌고, 가슴 털이 다리까지 자연스럽게 이어져요'] },
   { v: '6.6', date: '1월 1일', items: ['🤎 나비의 털이 매끈하고 폭신해졌어요! 가슴 털은 둥글고 보송하게, 귀는 깨끗하게, 꼬리는 부드럽게 다듬었어요'] },
   { v: '6.5', date: '1월 1일', items: ['🐾 강아지들 움직임이 더 자연스러워졌어요! 귀와 꼬리가 살랑 따라오고, 치와와는 종종걸음, 골든은 성큼성큼 걸어요', '😊 눈 깜빡임과 표정이 부드럽게 바뀌어요. 나비도 이제 눈을 잘 깜빡여요'] },
@@ -11905,6 +11973,7 @@ function engLesson(stageIdx, unit, reviewList) {
     if (unit.exam && passed && !review) { const old = e.grad; e.grad = { date: old ? old.date : new Date().toLocaleDateString('ko-KR'), score: Math.max(score, old ? old.score : 0) }; badge('engGrad'); }
     const goals = engCheckGoals();
     const landGot = review ? [] : landRewards(e.level);   // 내 땅 보상: 레슨을 끝냈을 때만, 등급마다 한 번
+    const landMore = !review && S.land ? landGrow(e.level) : null; if (landMore) landGot.unshift(landMore);   // 레벨이 오를 때마다 땅이 넓어진다
     if (!review && carLessonPart()) landGot.push({ name: '🚙 자동차 차체를 받았어요! 차고에서 확인해요' });
     const newAreas = Object.keys(AREA_NEED).filter(k => areaOpen(k) && !openBefore.includes(k));
     const pet = P(), form = formOf(pet.level), nextForm = FORMS[form + 1];
