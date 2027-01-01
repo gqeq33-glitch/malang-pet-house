@@ -875,6 +875,26 @@ test('물어 와 놀이: 단계마다 정답이 하나뿐이고, 물건마다 �
   assert.ok(html.includes('id="hubBring"') && html.includes("dataset.game === 'bring'"), '메뉴에 있다');
 });
 
+test('강아지 표정과 움직임: 깜빡임은 늘 보이는 몸에 걸리고, 표정은 번지듯 바뀌며, 귀·꼬리가 늦게 따라오고, 품종마다 보폭이 다르다', () => {
+  assert.ok(html.includes('!fur && o.isSkinnedMesh && !faces[o.name]'), '숨은 표정 판에 걸리면 나비처럼 깜빡이지 않는다');
+  const G = html.slice(html.indexOf('function dogGait('), html.indexOf('function glbDogInto('));
+  for (const k of ["spring('earO'", "spring('earB'", "spring('earS'", "spring('tailS'", "spring('tailU'"]) assert.ok(G.includes(k), k);
+  assert.ok(!/k1 > \.5 \? 15 : 11/.test(G), '빨라질 때 꼬리가 튀지 않는다');
+  const pace = Function('return ' + html.match(/const DOG_PACE = (\{[^}]+\})/)[1])(), breeds = html.match(/const DOG_GLB = \{([^\n]*)\};/)[1];
+  for (const k in pace) { assert.ok(breeds.includes(k + ':'), k); assert.ok(pace[k].length === 4 && pace[k].every(v => v >= .5 && v <= 2), k); }
+  assert.ok(pace.chihuahua[0] < 1 && pace.golden[0] > 1 && pace.dachshund[2] > 1.5, '치와와 잰걸음·골든 성큼·닥스훈트 엉덩이');
+  // 깜빡임·표정 코드를 그대로 꺼내 30초를 돌려 본다
+  const code = html.slice(html.indexOf('const shown = {}; for (const k in faces)'), html.indexOf('    const eyeTick = () =>')), face = html.match(/const DOG_FACE = \{[^\n]*/)[0];
+  const run = Function('performance', 'T', `${face}
+    const faces = {}; for (const k of ['MB_eyeSleep', 'MB_eyeHappy', 'MB_eyeSad', 'MB_eyeWide', 'MB_mouthOpen', 'MB_mouthO', 'MB_mouthSad']) faces[k] = { visible: false, material: { opacity: 1 } };
+    let faceMood = 'normal'; const pt = { gait: { n: 99 }, mv: {}, eyesOpen: { scale: { y: 1 } } }; ${code}
+    return { faces, pt, show: showFace, mood: m => { faceMood = m; } };`);
+  let now = 1000; const q = run({ now: () => now }, { MathUtils: { clamp: (v, a, b) => Math.min(b, Math.max(a, v)) } }), at = []; let was = false, big = 0, last = 0;
+  for (let i = 0; i < 1800; i++) { now += 1000 / 60; q.show(); const e = q.faces.MB_eyeSleep, v = e.material.opacity; if (i) big = Math.max(big, Math.abs(v - last)); last = v; if (v > .5 && !was) at.push(now); was = v > .5; }
+  const gaps = at.slice(1).map((t, i) => t - at[i]); assert.ok(at.length >= 4 && at.length <= 20, '30초 깜빡임 ' + at.length); assert.ok(Math.max(...gaps) - Math.min(...gaps) > 400, '간격이 고르지 않다'); assert.ok(big < .5, '한 장면에 툭 바뀌지 않는다 ' + big);
+  q.mood('sad'); q.show(); assert.ok(q.faces.MB_mouthSad.material.opacity < .5); for (let i = 0; i < 20; i++) { now += 17; q.show(); } assert.equal(q.faces.MB_mouthSad.material.opacity, 1); assert.equal(q.faces.MB_mouthOpen.visible, false);
+  q.pt.gait.n = 0; q.mood('love'); q.show(); assert.ok(q.faces.MB_eyeHappy.material.opacity === 1 && !q.faces.MB_mouthSad.visible, '초상은 바로 바뀐다');
+});
 test('강아지 소리와 만지는 곳: 열여섯 마리 모두 목소리가 있고, 일곱 군데가 동작·소리·표정에 이어진다', () => {
   const dogs = Function('return ' + html.match(/const DOG_OF = (\{[^}]+\})/)[1])(), pitch = Function('return ' + html.match(/const DOG_PITCH = (\{[^}]+\})/)[1])();
   assert.deepEqual(Object.keys(pitch).sort(), Object.keys(dogs).sort()); assert.ok(pitch.turtle < pitch.puppy && pitch.puppy < pitch.kitten, '큰 강아지가 더 낮다');
