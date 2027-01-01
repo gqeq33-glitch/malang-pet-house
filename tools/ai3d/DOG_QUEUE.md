@@ -14,7 +14,7 @@
 | 2 | golden | 펫 거북 → 골든 리트리버(느긋이) | golden retriever puppy, soft golden fur, floppy ears, gentle smile |
 | 3 | maltese | 펫 토끼 → 말티즈 | white maltese puppy, long silky white fur, tiny pink bow |
 | 4 | shiba | 펫 햄스터 → 시바 / 마을 친구 | shiba inu puppy, orange and cream fur, curled tail |
-| 5 | chihuahua | 펫 고양이 → 장모 치와와(긴 털은 `long_fur.py`가 코드로 심음) | tiny fawn chihuahua puppy, big upright ears |
+| 5 | chihuahua | 펫 고양이 → 장모 치와와(긴 털은 `long_fur.py`가 코드로 만듦) | tiny fawn chihuahua puppy, big upright ears |
 | 6 | dachshund | 펫 수달 → 닥스훈트 | brown dachshund puppy, long body, short legs, long floppy ears |
 | 7 | samoyed | 펫 양 → 사모예드 | white fluffy samoyed puppy, smiling face |
 | 8 | yorkie | 펫 다람쥐 → 요크셔테리어 | yorkshire terrier puppy, tan and steel blue fur, small top knot |

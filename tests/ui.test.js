@@ -969,7 +969,7 @@ test('품종마다 자기 바탕 모델: 바탕 파일·치수·출처가 있고
     const g = readGlb('dogs/' + b + '.glb').json; for (const n of ['MB_eyeSleep', 'MB_eyeHappy', 'MB_eyeSad', 'MB_eyeWide', 'MB_mouthOpen', 'MB_mouthO', 'MB_mouthSad']) assert.ok(g.nodes.some(x => x.name === n), b + ' ' + n);
     assert.equal(g.animations.length, 11, b + ' 동작 11개'); seen.add(head(b));
   }
-  assert.equal(seen.size, 5); assert.match(html, /name: '나비', kind: '장모 치와와'/); assert.ok(own.includes("fur=LONG"), '나비는 긴 털 가닥을 심는다');
+  assert.equal(seen.size, 5); assert.match(html, /name: '나비', kind: '장모 치와와'/); assert.ok(own.includes('fur=TLINE'), '나비는 긴 털로 부풀린다');
   const ch = readGlb('dogs/chihuahua.glb').json, tri = ch.accessors[ch.meshes.find(x => x.name === 'cute_dog').primitives[0].indices].count / 3; assert.ok(tri > 16000 && tri < 21000, '긴 털을 넣어도 가볍게: ' + tri);
   assert.ok(readGlb('dogs/maltese.glb').json.nodes.some(n => n.name === 'MB_bow'), '말티즈 리본은 모자를 쓰면 숨긴다'); assert.match(html, /바탕 모델 9개/);
 });
