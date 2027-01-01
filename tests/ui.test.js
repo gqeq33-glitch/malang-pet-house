@@ -929,3 +929,23 @@ test('앱 음성은 차례대로 나오고, 새 말이 시작되면 밀린 말�
   engSay('four'); engStop(); await new Promise(r => setTimeout(r, 5));
   assert.equal(said.length, 3);
 });
+test('영어 학년: 탭·나이 바꾸기·오늘의 모험·미니게임이 같은 학년을 쓴다', () => {
+  const vm = require('node:vm'), line = s => { const l = html.split('\n').find(x => x.startsWith(s)); assert.ok(l, s); return l; };
+  const a = html.indexOf('const ENG = ['), ctx = {}; vm.createContext(ctx);
+  vm.runInContext(`${html.slice(a, html.indexOf('\n];', a) + 3)}
+    let E = { stage: 0, viewStage: 3, units: {} }; const engState = () => E, persist = () => {};
+    ${line('const ENG_ORDER =')}\n${line('const engOrdered =')}\n${line('const engDone =')}\n${line('const engWords =')}\n${line('const ENG_EXTRA =')}\n${line('const engAllWords =')}
+    ${line('function engNext(')}\n${line('function engSetStage(')}\n${line('const EG_LIST =')}\n${line('const egListFor =')}\n${line('const egMatchFits =')}
+    this.T = { ENG, engNext, engSetStage, egListFor, egMatchFits, words: [...engAllWords.values()], get E() { return E; } };`, ctx);
+  const T = ctx.T;
+  // 유아 단계로 저장돼 있어도 5~6학년 탭에서는 5~6학년 레슨이 나온다
+  assert.equal(T.engNext(3).si, 3); assert.ok(!T.ENG[3].units[T.engNext(3).ui].abc);
+  assert.equal(T.engNext().si, 0);
+  T.engSetStage(2); assert.equal(T.E.stage, 2); assert.equal(T.E.viewStage, 2);
+  assert.ok(html.includes('const nx = engNext(si), nxU') && html.includes('id="eStageSet"') && html.includes("closest('#eStageSet')"));
+  assert.equal(T.egListFor(0)[0][0], 'abc');
+  for (const s of [2, 3, 4, 6, 8]) { const l = T.egListFor(s); assert.equal(l.at(-1)[0], 'abc'); assert.equal(l.length, T.egListFor(0).length); }
+  // 어느 단계든 가장 어려운 카드 매칭(6쌍)을 채울 그림 낱말이 있다
+  T.ENG.forEach((g, s) => { const pool = new Set(T.words.filter(x => x.e && !x.noPic && T.egMatchFits(x.stage, s) && x.w.length <= 9).map(x => x.e)); assert.ok(pool.size >= 6, `${g.name} ${pool.size}`); });
+  assert.ok(T.words.filter(x => T.egMatchFits(x.stage, 3)).every(x => x.stage === 3));
+});

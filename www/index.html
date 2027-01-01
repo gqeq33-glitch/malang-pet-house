@@ -10054,6 +10054,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '6.0', date: '1월 1일', items: ['📚 영어 학년이 이제 딱 맞아요! 학년 탭을 누르면 그 학년의 다음 레슨이 나오고, 공부 단계도 바로 바꿀 수 있어요', '🃏 단어 카드 매칭에 3~4학년, 5~6학년 낱말이 나와요'] },
   { v: '5.9', date: '12월 31일', items: ['🏠 집이 더 진짜 같아졌어요! 반들반들한 마루와 타일, 보들보들한 깔개와 이불을 가까이서 봐요', '🏘️ 마을 돌길에 진짜 돌을 깔고, 지붕에는 기와를, 나무에는 울퉁불퉁한 껍질을 입혔어요'] },
   { v: '5.8', date: '12월 31일', items: ['🐶 강아지가 이제 소리를 내요! 멍멍 짖고, 킁킁 냄새 맡고, 쿨쿨 코를 골아요. 큰 강아지는 낮게, 작은 강아지는 높게 짖어요', '🐾 만지는 곳마다 반응이 달라요. 코, 귀, 배, 발, 등, 꼬리… 일곱 군데를 모두 찾아봐요'] },
   { v: '5.7', date: '12월 31일', items: ['🦴 새 영어 놀이 "물어 와 놀이"! Bring me the ball! 하고 들리면 맞는 물건을 눌러요. 강아지가 달려가서 물어 와요', '🎨 나이에 따라 색깔, 크기, 뜻으로 찾는 부탁도 나와요'] },
@@ -11404,7 +11405,7 @@ const ENG_EXTRA = [['key', '열쇠', '🔑']];
 const engAllWords = (() => { const m = new Map(); ENG.forEach((st, si) => st.units.forEach(u => engWords(u).forEach(x => { if (!m.has(x.w)) m.set(x.w, Object.assign({ stage: si, noPic: u.noPic }, x)); }))); ENG_EXTRA.forEach(([w, k, e]) => { if (!m.has(w)) m.set(w, { stage: 0, w, k, e, extra: true }); }); return m; })();
 const engLearned = () => Object.values(engState().w).filter(v => v.b >= 1).length;
 const engDue = () => { const now = Date.now(); return Object.entries(engState().w).filter(([k, v]) => engAllWords.has(k) && (v.due || 0) <= now); };
-function engNext() { const e = engState(), si = e.stage ?? 0, ord = engOrdered(), from = Math.max(0, ord.indexOf(si)); for (const k of ord.slice(from)) { const i = ENG[k].units.findIndex(u => !engDone(u)); if (i >= 0) return { si: k, ui: i }; } return null; }
+function engNext(from0) { const e = engState(), si = from0 ?? e.stage ?? 0, ord = engOrdered(), from = Math.max(0, ord.indexOf(si)); for (const k of ord.slice(from)) { const i = ENG[k].units.findIndex(u => !engDone(u)); if (i >= 0) return { si: k, ui: i }; } return null; }
 
 // 발음: 기기에 들어 있는 영어 목소리를 쓴다 (인터넷·녹음 없음)
 const voiceLang = v => String(v.lang || '').replace('_', '-').toLowerCase();
@@ -11982,13 +11983,15 @@ function egCatch(cat) {
 }
 // 게임 D: 단어 카드 매칭. 쉬움·보통은 다 보이고, 어려움은 뒤집어서 기억한다
 const EG_LEVELS = { easy: { t: '쉬움', pairs: 3 }, normal: { t: '보통', pairs: 4 }, hard: { t: '어려움', pairs: 6, hidden: true } };
+// 카드 매칭 낱말: 유아·1~2학년은 함께, 3~4·5~6학년은 그 학년 낱말. 그 위 단계는 그림 낱말이 없어 3~6학년 낱말을 쓴다
+const egMatchFits = (wordStage, stage) => { const s = stage ?? 0; return s <= 1 ? wordStage <= 1 : s <= 3 ? wordStage === s : wordStage === 2 || wordStage === 3; };
 function egMatch(level) {
   if (!level) return openSheet('🃏 단어 카드 매칭', `<p class="msub">그림 카드와 영어 단어 카드를 연결해요. 단어 카드를 누르면 읽어 줘요.</p><div class="eg-list">${Object.entries(EG_LEVELS).map(([id, l]) => `<button class="candy" data-lv="${id}">${l.t} (${l.pairs}쌍)${l.hidden ? ' · 뒤집기' : ''}</button>`).join('')}</div><button class="candy" id="eBack" style="width:100%;margin-top:10px">‹ 게임 목록</button>`,
     body => body.addEventListener('click', ev => { const b = ev.target.closest('[data-lv]'); if (b) return egMatch(b.dataset.lv); if (ev.target.closest('#eBack')) openEngGames(); }));
   const L = EG_LEVELS[level], e = engState(), sh = egShell('🃏 단어 카드 매칭 · ' + L.t);
   // 배운 단어를 먼저 쓰고 그림이 겹치지 않게 고른다
   const pool = [], seen = new Set();
-  for (const x of shuffle([...engAllWords.values()].filter(x => x.e && !x.noPic && x.stage <= 1 && x.w.length <= 9)).sort((a, b) => ((e.w[b.w] || {}).b >= 1) - ((e.w[a.w] || {}).b >= 1))) { if (!seen.has(x.e)) { seen.add(x.e); pool.push(x); } if (pool.length >= L.pairs) break; }
+  for (const x of shuffle([...engAllWords.values()].filter(x => x.e && !x.noPic && egMatchFits(x.stage, e.stage) && x.w.length <= 9)).sort((a, b) => ((e.w[b.w] || {}).b >= 1) - ((e.w[a.w] || {}).b >= 1))) { if (!seen.has(x.e)) { seen.add(x.e); pool.push(x); } if (pool.length >= L.pairs) break; }
   const cards = shuffle(pool.flatMap((x, id) => [{ id, x, pic: true }, { id, x, pic: false }]));
   let sel = null, done = 0, miss = 0, lock = false;
   sh.main.innerHTML = `<p class="e-prompt"><span class="e-pet" aria-hidden="true">${petPic('bunny', { mood: 'talk', stage: 'kid' })}</span><span>같은 뜻의 카드 두 장을 찾아요</span></p><div class="eg-cards c${L.pairs}" id="egCards">${cards.map((c, i) => `<button class="eg-card${L.hidden ? ' down' : ''}" data-i="${i}" aria-label="${L.hidden ? `${i + 1}번 카드` : escapeHTML(c.pic ? c.x.k : c.x.w)}"><span>${c.pic ? c.x.e : escapeHTML(c.x.w)}</span></button>`).join('')}</div><p class="e-why" id="egHint" role="status"></p>`;
@@ -12441,9 +12444,10 @@ function sagaEnd(i) {
 }
 const EG_LIST = [['abc', '✨', '알파벳 마법', '대문자와 소문자, 첫소리를 찾아요'], ['catch', '🎧', '영어 듣고 잡기', '듣고 맞는 그림을 잡아요'], ['match', '🃏', '단어 카드 매칭', '그림과 단어를 연결해요'], ['train', '🚂', '문장 기차', '단어를 순서대로 놓아 기차를 출발시켜요'], ['hunt', '🗺️', '단어 보물찾기', '영어로 부탁한 물건을 마을에서 찾아요'], ['cafe', '☕', '펫 카페', '손님의 영어 주문을 듣고 메뉴와 수량을 골라요'], ['jungle', '🌴', '영어 정글 탐험', '길 안내를 듣고 보물까지 가요'], ['story', '🎭', '이야기 극장', '고른 말에 따라 이야기가 달라져요'], ['speak', '🎤', '발음 별 수집', '듣고 따라 말하며 별을 모아요 (마이크 없음)']];
 const EG_GROUP = { listen: ['🎧 듣기 게임', ['catch', 'cafe', 'jungle', 'speak']], sentence: ['🧩 문장 만들기', ['train', 'story', 'cafe']] };
+const egListFor = stage => (stage ?? 0) >= 2 ? [...EG_LIST.filter(x => x[0] !== 'abc'), ...EG_LIST.filter(x => x[0] === 'abc')] : EG_LIST;   // 3학년부터는 알파벳 놀이를 맨 아래로
 function openEngGames(group) {
   sagaAfter = null;
-  const g = EG_GROUP[group], list = g ? EG_LIST.filter(x => g[1].includes(x[0])) : EG_LIST;
+  const g = EG_GROUP[group], list = g ? EG_LIST.filter(x => g[1].includes(x[0])) : egListFor(engState().stage);
   const row = (id, e, t, d) => `<button class="dex-card" data-eg="${id}"><span class="emo day">${e}</span><span class="txt"><span class="t1">${t}</span><br><span class="t2">${d}</span></span><span class="go">시작 ▶</span></button>`;
   openSheet(g ? g[0] : '🎮 영어 게임', `<p class="msub">놀면서 영어를 익혀요. 맞힌 단어는 복습에 기록되고, 펫도 함께 자라요. 틀려도 잃는 것은 없어요.</p><div class="dex">${list.map(x => row(...x)).join('')}</div><button class="candy" id="eBack" style="width:100%;margin-top:10px">‹ 영어 지도로</button>`,
     body => body.addEventListener('click', ev => {
@@ -12570,9 +12574,11 @@ function openDogChat(topicId) {
 }
 
 /* 영어 지도 */
+// 공부 단계와 보고 있는 탭을 함께 바꾼다 (따로 놀면 5~6학년 탭에서 알파벳이 나온다)
+function engSetStage(si) { const e = engState(); e.stage = si; e.viewStage = si; persist(); }
 function openEngAge() {
   openSheet('📚 누가 배우나요?', `<p class="msub">학년에 맞는 곳에서 시작해요. 유아 → 초등 → 중학교 → 고등학교 → 수능까지 이어지고, 마지막은 말랑이와 자유롭게 영어로 수다 떨기예요. 나중에 언제든 바꿀 수 있어요.</p><div class="dex">${engOrdered().map(i => [ENG[i], i]).map(([st, i]) => `<button class="dex-card" data-age="${i}"><span class="emo day">${st.icon}</span><span class="txt"><span class="t1">${st.name}</span> <small>${st.age}</small><br><span class="t2">${st.desc}</span></span><span class="go">시작 ▶</span></button>`).join('')}</div>`,
-    body => body.addEventListener('click', ev => { const b = ev.target.closest('[data-age]'); if (!b) return; const si = +b.dataset.age; engState().stage = si; persist(); if (S.tut && S.tut.step === 'lesson' && !engLessonsDone()) return engLesson(si, ENG[si].units[0]); openEnglish(); }));
+    body => body.addEventListener('click', ev => { const b = ev.target.closest('[data-age]'); if (!b) return; const si = +b.dataset.age; engSetStage(si); if (S.tut && S.tut.step === 'lesson' && !engLessonsDone()) return engLesson(si, ENG[si].units[0]); openEnglish(); }));
 }
 function openEnglish(tab) {
   const e = engState();
@@ -12580,13 +12586,14 @@ function openEnglish(tab) {
   const si = tab ?? e.viewStage ?? e.stage; e.viewStage = si;
   const st = ENG[si], need = engNeed(e.level), due = engDue().length, learned = engLearned(), rk = engRank(e.level), lessons = engLessonsDone(), lessonAll = engLessonTotal();
   const nextGift = Object.keys(ENG_GIFTS).map(Number).find(l => l > e.level);
-  const nx = engNext(), nxU = nx && ENG[nx.si].units[nx.ui];
+  const nx = engNext(si), nxU = nx && ENG[nx.si].units[nx.ui];   // 보고 있는 탭의 다음 레슨
   const rows = st.units.map((u, i) => {
     const open = engOpen(st, i), stars = (e.units[u.id] || {}).stars || 0;
     return `<button class="dex-card" data-unit="${i}"${open ? '' : ' disabled style="opacity:.55"'}><span class="emo day">${open ? u.e : '🔒'}</span><span class="txt"><span class="t1">${i + 1}. ${escapeHTML(u.t)}</span><br><span class="t2">${open ? (stars ? '⭐'.repeat(stars) + '☆'.repeat(3 - stars) : '🎯 ' + engMeta(u)[2]) : '앞 레슨을 끝내면 열려요'}</span></span><span class="go">${stars ? '다시' : open ? '시작 ▶' : '잠김'}</span></button>`;
   }).join('');
   openSheet('📚 말랑 영어', `<div class="mission" style="margin-bottom:10px"><span class="mi">${rk.cur[1]}</span><span class="mt"><b>영어 Lv.${e.level} ${rk.cur[2]} · 배운 단어 ${learned}개</b><span class="mbar"><i style="width:${e.xp / need * 100}%"></i></span><small>${e.xp} / ${need}${nextGift ? ` · Lv.${nextGift}에 특별 선물 🎁` : ''}${rk.nx ? ` · Lv.${rk.nx[0]} ${rk.nx[1]} ${rk.nx[2]}` : ''}<br>전체 여정 ${Math.round(lessons / lessonAll * 100)}% (레슨 ${lessons}/${lessonAll})</small></span></div>
     <div class="tabs" role="tablist">${engOrdered().map(i => { const g = ENG[i]; return `<button role="tab" aria-selected="${i === si}" data-st="${i}">${g.icon} ${g.name}</button>`; }).join('')}</div>
+    ${si === e.stage ? '' : `<div class="mission" style="margin-bottom:10px"><span class="mi">${st.icon}</span><span class="mt"><b>${escapeHTML(st.name)} 단계로 공부할까요?</b><small>지금 공부 단계는 ${escapeHTML(ENG[e.stage].name)}예요</small></span><button class="candy primary" id="eStageSet">바꾸기</button></div>`}
     <div class="e-hub">
       <button class="hub-card big" id="hubToday"><span class="hi" aria-hidden="true">🧭</span><span class="ht"><b>오늘의 영어 모험</b><small>${nxU ? `다음 레슨: ${escapeHTML(nxU.t)}` : '모든 레슨을 끝냈어요! 복습으로 실력을 지켜요'}</small></span><span class="go">출발 ▶</span></button>
       <button class="hub-card big" id="hubBring"><span class="hi" aria-hidden="true">🦴</span><span class="ht"><b>물어 와 놀이</b><small>영어를 듣고 고르면 강아지가 물어 와요</small></span><span class="go">놀기 ▶</span></button>
@@ -12604,6 +12611,7 @@ function openEnglish(tab) {
     ${studyHTML()}${dayEngHTML()}<p class="msub">${st.desc}</p><div class="dex">${rows}</div>`,
     body => body.addEventListener('click', ev => {
       const t = ev.target.closest('[data-st]'); if (t) { persist(); return openEnglish(+t.dataset.st); }
+      if (ev.target.closest('#eStageSet')) { engSetStage(si); toast(`${st.icon} 이제 ${st.name} 단계로 공부해요!`); return openEnglish(); }
       const u = ev.target.closest('[data-unit]'); if (u && !u.disabled) { if (engCanSpeak()) { try { engSay(' '); } catch (err) {} } return engLesson(si, st.units[+u.dataset.unit]); }
       if (ev.target.closest('#eReview')) { const q = engReviewQuiz(); if (!q) return toast('먼저 레슨을 하나 끝내면 복습할 수 있어요'); return engLesson(si, st.units[0], q); }
       if (ev.target.closest('#eAlbum')) return openEngAlbum();
