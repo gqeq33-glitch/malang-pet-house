@@ -33,8 +33,10 @@ SPECS = {
         drop=(.17, .17), eye=(.145, .984, .058, .066), mouth=(0, .846), cx=-.003, fz=.3)}
 SPECS['maltese'] = dict(SPECS['poodle'], src='poodle', h=1.2, bow=(.0, 1.27, .04), curl=(.08, .008, .2))     # 몽글이: 푸들 모양을 흰 털·레몬빛 귀로, 정수리 묶음에 분홍 리본
 SPECS['chihuahua'] = dict(SPECS['corgi'], src='corgi', h=1.12, curl=(.05, .006, .14))                          # 나비: 코기 모양에서 귀를 키우고 몸을 가늘게, 크림색 긴 털
-sys.path.insert(0, HERE); import cute_more as CM
-VAR = BREED in CM.MORE   # 나머지 17종: 바탕 모양을 빚고 털색을 새로 칠한다
+sys.path.insert(0, HERE); import cute_more as CM, cute_own as CO
+OWN = BREED in CO.OWN   # 자기 바탕 모델이 있는 품종: 모양과 색을 그대로 쓴다
+if OWN: SPECS[BREED] = CO.OWN[BREED]
+VAR = BREED in CM.MORE and not OWN   # 나머지 17종: 바탕 모양을 빚고 털색을 새로 칠한다
 if VAR: v_ = CM.MORE[BREED]; SPECS[BREED] = dict({k: q for k, q in SPECS[v_['src']].items() if k != 'glasses'}, **v_)
 SPEC = SPECS[BREED]; BASE = SPEC.get('src', BREED)
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, dtype=float) - a) / (b - a), 0, 1))
@@ -48,7 +50,8 @@ pr = js['meshes'][0]['primitives'][0]; P = acc(pr['attributes']['POSITION']).ast
 im = js['images'][js['textures'][js['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]; v = js['bufferViews'][im['bufferView']]
 TEX = np.asarray(Image.open(io.BytesIO(BIN[v['byteOffset']:v['byteOffset'] + v['byteLength']])).convert('RGB')).astype(float) / 255; TH, TW = TEX.shape[:2]
 def sample(uv): return TEX[np.clip((uv[..., 1] * TH).astype(int), 0, TH - 1), np.clip((uv[..., 0] * TW).astype(int), 0, TW - 1)]
-if BREED == 'chihuahua':   # 귀 1.28배, 몸통 가늘게, 꼬리는 깃털처럼 풍성하게
+if OWN: P = CO.pre(P, SPEC.get('pre', {}))
+if BREED == 'chihuahua' and not OWN:   # 귀 1.28배, 몸통 가늘게, 꼬리는 깃털처럼 풍성하게
     ax, up = np.abs(P[:, 0]), ss(1.06, 1.16, P[:, 1]) * ss(.1, .18, np.abs(P[:, 0])); sg = np.sign(P[:, 0]); P[:, 0] += sg * (ax - .2) * .3 * up; P[:, 1] += (P[:, 1] - 1.08) * .3 * up
     bd = 1 - ss(.55, .72, P[:, 1]); P[:, 0] *= 1 - .13 * bd; t_ = ss(-.66, -.76, P[:, 2]) * ss(.56, .64, P[:, 1]); P[:, 0] *= 1 + .75 * t_; P[:, 2] -= .05 * t_
 def uvmap():   # 그림의 점마다 몸의 어느 자리인지
@@ -63,6 +66,12 @@ def uvmap():   # 그림의 점마다 몸의 어느 자리인지
 P0 = P.copy(); TEX0 = TEX
 if VAR: pos0 = uvmap(); P = CM.warp(P, SPEC)
 pos = uvmap(); on = ~np.isnan(pos[..., 0]); pp = pos[on]; CX = SPEC.get('cx', 0)
+if SPEC.get('glint'):   # 빠진 눈 반짝임을 찍는다
+    TEX = TEX.copy(); ex_, ey_, rx_, ry_ = SPEC['eye']
+    for s_ in (-1, 1):
+        for dx_, dy_, r_ in ((.3, .36, .3), (-.32, -.38, .15)): k_ = (ss(1.12, .88, np.hypot((pp[:, 0] - CX - s_ * ex_ - dx_ * rx_) / (r_ * rx_), (pp[:, 1] - ey_ - dy_ * ry_) / (r_ * ry_))) * (pp[:, 2] > SPEC['fz']))[:, None]; TEX[on] = TEX[on] * (1 - k_) + k_
+if SPEC.get('despot'):   # 짙은 이마에 튄 밝은 점을 지운다
+    c = TEX[on]; m = (pp[:, 1] > SPEC['despot']) & (c.max(1) > np.median(c[pp[:, 1] > SPEC['despot']].max(1)) + .12); c[m] = np.median(c[pp[:, 1] > SPEC['despot']], 0); TEX = TEX.copy(); TEX[on] = c; print('튄 점', m.sum())
 if VAR:   # 자리마다 새 털색 × 바탕 그림의 잔결(가까운 둘레와의 밝기 차이). 눈·코·볼은 그대로
     c = TEX[on]; q0 = pos0[on]; ax_, zf = np.abs(q0[:, 0] - CX), q0[:, 2] > SPEC['fz'] - .12; L2 = (TEX @ (.35, .5, .15)); wm = on.astype(float); a_, b_ = L2 * wm, wm.copy()
     for r_ in (4, 8, 12):
@@ -99,7 +108,7 @@ def spread(f):   # 이웃 평균
 bary = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4]], float); bary /= bary.sum(1, keepdims=True)
 sample0 = (lambda uv: TEX0[np.clip((uv[..., 1] * TH).astype(int), 0, TH - 1), np.clip((uv[..., 0] * TW).astype(int), 0, TW - 1)]) if VAR else sample
 tc_ = P[I].mean(1); neye = np.hypot((np.abs(tc_[:, 0] - CX) - SPEC['eye'][0]) / SPEC['eye'][2], (tc_[:, 1] - SPEC['eye'][1]) / SPEC['eye'][3]) > 2; neye &= np.hypot(tc_[:, 0] - SPEC['mouth'][0], tc_[:, 1] - SPEC['mouth'][1] - .06) > .13   # 까만 눈·코는 원래 까맣다
-bad = np.where(((neye & (tc_[:, 2] < .4)) | (tc_[:, 2] < 0)) & (sample0(np.einsum('kb,tbc->tkc', bary, UV[I])).max(2).min(1) < (.45 if BASE == 'bichon' else np.where(tc_[:, 1] < .06, .45, .2))))[0]; good = np.ones(len(P), bool); good[I[bad]] = False; gi = np.where(good & (sample0(UV).min(1) > (.6 if BASE == 'bichon' else .2)))[0]
+bad = np.where(((neye & (tc_[:, 2] < .4)) | (tc_[:, 2] < 0)) & (sample0(np.einsum('kb,tbc->tkc', bary, UV[I])).max(2).min(1) < (.45 if BASE == 'bichon' else np.where(tc_[:, 1] < .06, .45, .2))))[0]; bad = bad[:0] if OWN else bad; good = np.ones(len(P), bool); good[I[bad]] = False; gi = np.where(good & (sample0(UV).min(1) > (.6 if BASE == 'bichon' else .2)))[0]
 def near_col(q, dd):   # 그 자리에 칠할 색과 가장 비슷한 가까운 점 (무늬 경계에서 엉뚱한 색이 튀지 않게)
     nb = gi[np.argpartition(dd, 400)[:400]]; want = CM.paint(BREED, q[None], *CM.warp(q[None], SPEC0).T, SPEC, np.zeros((1, 3)))[0]; return nb[np.argmin(((sample(UV[nb]) - want) ** 2).sum(1) + .02 * dd[np.searchsorted(gi, nb)])]
 for t in bad:   # 원본에서 색이 안 칠해져 까만 삼각형(목 뒤): 가장 가까운 털색 자리를 가리키는 새 점으로 바꾼다
@@ -159,13 +168,13 @@ def heal(img, mask):   # 가린 곳을 둘레 색으로 부드럽게 메운다
             q = (np.roll(o, r, 0) + np.roll(o, -r, 0) + np.roll(o, r, 1) + np.roll(o, -r, 1)) / 4; o[mask] = q[mask]
     return o
 EX, EY, ERX, ERY = SPEC['eye']; MX, MY = SPEC['mouth']; FZ = SPEC['fz']
-EB = (CX - EX - .17, CX + EX + .17, EY - .15, EY + .15); MB = (MX - .17, MX + .17, MY - .12, MY + .07)
+EB = (CX - EX - .17, CX + EX + .17, EY - .15, EY + .15); MS = SPEC.get('ms', 1); MB = (MX - .17 * MS, MX + .17 * MS, MY - .12 * MS, MY + .07 * MS)
 fe, fm = front(*EB), front(*MB); xe, ye = grid(EB); xm, ym = grid(MB)
 eye_r = lambda k=1, dx=0, dy=0: np.minimum(np.hypot((xe - CX - EX) / (ERX * k), (ye - EY - dy) / (ERY * k)), np.hypot((xe - CX + EX) / (ERX * k), (ye - EY - dy) / (ERY * k)))
-base_e = heal(fe, eye_r() < 1.42); base_m = heal(fm, (np.hypot((xm - MX) / .085, (ym - MY) / .034) < 1) & (ym < MY + .022))
+base_e = heal(fe, eye_r() < 1.42); base_m = heal(fm, (np.hypot((xm - MX) / SPEC.get('mr', (.085, .034))[0], (ym - MY) / SPEC.get('mr', (.085, .034))[1]) < 1) & (ym < MY + .022 * MS))
 INK = (74, 46, 40); SS = 3
-def draw(base, box, fn):
-    H, W = base.shape[:2]; im = Image.fromarray((base.clip(0, 1) * 255).astype('u1')).resize((W * SS, H * SS), Image.BICUBIC); d = ImageDraw.Draw(im); q = lambda x, y: ((x - box[0]) * PX * SS, (box[3] - y) * PX * SS)
+def draw(base, box, fn, k=1):   # k: 입 그림을 (MX, MY)를 가운데로 키우는 배율
+    H, W = base.shape[:2]; im = Image.fromarray((base.clip(0, 1) * 255).astype('u1')).resize((W * SS, H * SS), Image.BICUBIC); d = ImageDraw.Draw(im); q = lambda x, y: ((MX + (x - MX) * k - box[0]) * PX * SS, (box[3] - MY - (y - MY) * k) * PX * SS)
     fn(im, d, q); return np.asarray(im.resize((W, H), Image.LANCZOS)).astype(float) / 255
 def curve(d, q, pts, w, col=INK):   # 끝이 둥근 붓 선
     for (x, y), k in zip(pts, np.linspace(-1, 1, len(pts))):
@@ -199,9 +208,9 @@ def mouth_open(w, h, tongue, top):
 def mouth_o(im, d, q):
     a, b = q(MX - .021, MY + .004), q(MX + .021, MY - .05); d.ellipse((*a, *b), fill=(126, 44, 52), outline=INK, width=int(.008 * PX * SS)); curve(d, q, [(MX, MY + k) for k in np.linspace(.004, .024, 12)], .008)
 def mouth_sad(im, d, q): curve(d, q, [(MX + .042 * a, MY - .012 - .02 * a * a) for a in np.linspace(-1, 1, 50)], .011); curve(d, q, [(MX, MY + k) for k in np.linspace(-.012, .024, 12)], .008)
-feather_e = 1 - ss(1.3, 1.5, eye_r()); feather_m = 1 - ss(.82, 1, np.hypot((xm - MX) / .125, (ym - MY + .012) / .068))
+feather_e = 1 - ss(1.3, 1.5, eye_r()); feather_m = 1 - ss(.82, 1, np.hypot((xm - MX) / .125, (ym - MY + .012 * MS) / .068) / MS)
 FACES = [('MB_eyeSleep', EB, draw(base_e, EB, eyes_line(-1)), feather_e), ('MB_eyeHappy', EB, draw(base_e, EB, eyes_line(1)), feather_e), ('MB_eyeSad', EB, draw(fe, EB, lids), feather_e), ('MB_eyeWide', EB, draw(base_e, EB, wide), feather_e),
-         ('MB_mouthOpen', MB, draw(base_m, MB, mouth_open(.05, .058, True, 1)), feather_m), ('MB_mouthO', MB, draw(base_m, MB, mouth_o), feather_m), ('MB_mouthSad', MB, draw(base_m, MB, mouth_sad), feather_m)]
+         ('MB_mouthOpen', MB, draw(base_m, MB, mouth_open(.05, .058, True, 1), MS), feather_m), ('MB_mouthO', MB, draw(base_m, MB, mouth_o, MS), feather_m), ('MB_mouthSad', MB, draw(base_m, MB, mouth_sad, MS), feather_m)]
 ATLAS = np.zeros((1024, 1024, 4)); ATLAS[..., :3] = base_e[4, 4]; place = {}; cx_ = cy_ = rowh = 0
 for n, box, img, al in FACES:
     h, w = al.shape
@@ -217,14 +226,14 @@ def puff(p):   # 가까운 털 뭉치 가운데까지의 거리 → 가운데 1,
             for dz in (-1, 0, 1): c = f + (dx, dy, dz); q = c + JIT[c[:, 0] % 32, c[:, 1] % 32, c[:, 2] % 32]; best = np.minimum(best, ((g - q) ** 2).sum(1))
     return 1 - np.sqrt(best).clip(0, 1)
 def calm(p):   # 눈·입·안경 둘레와 발바닥은 매끈하게
-    e = np.minimum(np.hypot((p[:, 0] - CX - EX) / .2, (p[:, 1] - EY) / .19), np.hypot((p[:, 0] - CX + EX) / .2, (p[:, 1] - EY) / .19)); m = np.hypot(p[:, 0] / .2, (p[:, 1] - MY - .04) / .15); return 1 - (1 - ss(.9, 1.25, np.minimum(e, m))) * (p[:, 2] > FZ - .05)
+    e = np.minimum(np.hypot((p[:, 0] - CX - EX) / .2, (p[:, 1] - EY) / .19), np.hypot((p[:, 0] - CX + EX) / .2, (p[:, 1] - EY) / .19)); m = np.hypot(p[:, 0] / .2, (p[:, 1] - MY - .04 * MS) / .15) / MS; return 1 - (1 - ss(.9, 1.25, np.minimum(e, m))) * (p[:, 2] > FZ - .05)
 WN = np.zeros((NW, 3)); np.add.at(WN, weld, N); WN /= np.linalg.norm(WN, axis=1, keepdims=True).clip(1e-6)
 rep = np.zeros(NW, int); rep[weld] = np.arange(len(P)); isglass = np.zeros(NW, bool); isglass[weld[I[blue]]] = True
 bump = (puff(WP) - .42) * 2 * AMP * calm(WP) * ss(.02, .1, WP[:, 1]) * ~isglass
 col = TEX[on]; furry = ss(.55, .7, col.min(1)) * (1 - ss(.1, .2, col.max(1) - col.min(1))) if BREED == 'bichon' else ss(.35, .5, col.max(1))
 strand = np.sin(150 * pp[:, 0] + 40 * pp[:, 1] + 6 * np.sin(31 * pp[:, 2])) * np.sin(140 * pp[:, 2] - 60 * pp[:, 1] + 6 * np.sin(27 * pp[:, 0]))
 k_ = furry * calm(pp); lum = 1 + k_ * (TONE * (puff(pp) - .5) + .02 * strand); TEX2 = TEX.copy(); TEX2[on] = (col * lum[:, None] * (1 - k_[:, None] * np.array([0, .012, .035]) * (1 - puff(pp))[:, None])).clip(0, 1)
-hole = np.zeros_like(on); hole[on] = False if VAR else (col.max(1) < (.5 if BASE == 'bichon' else np.where(pp[:, 1] < .06, .5, .2))) & (calm(pp) > .6); print('색이 안 칠해진 점', hole.sum()); on2 = on & ~hole   # 목 뒤 접힌 곳처럼 까맣게 남은 자리는 둘레 털색으로 메운다
+hole = np.zeros_like(on); hole[on] = False if VAR or OWN else (col.max(1) < (.5 if BASE == 'bichon' else np.where(pp[:, 1] < .06, .5, .2))) & (calm(pp) > .6); print('색이 안 칠해진 점', hole.sum()); on2 = on & ~hole   # 목 뒤 접힌 곳처럼 까맣게 남은 자리는 둘레 털색으로 메운다
 full = on2.copy()   # 그림 조각 둘레로 색을 번지게 해서 이음선이 어둡게 비치지 않게
 for _ in range(40):
     s_, c_n = np.zeros_like(TEX2), np.zeros(full.shape)
@@ -247,7 +256,7 @@ TAIL.update(root=B[0] + (0, .15, 0), spine=B[1], chest=B[2], neck=j3(SPEC['head'
 for s, sd in ((-1, 'L'), (1, 'R')):
     (a, b, c), (d, e, f) = SPEC['ear']; HEAD['ear' + sd], TAIL['ear' + sd] = place3([s * a, b, c]), place3([s * d, e, f])
     for q in 'FB':
-        L = LEG[q + sd] = [j3(p, s * SPEC['lx'] * (.8 if i == 0 else 1)) for i, p in enumerate(SPEC[q])]
+        L = LEG[q + sd] = [j3(p, s * SPEC.get('lxb' if q == 'B' else 'lx', SPEC['lx']) * (.8 if i == 0 else 1)) for i, p in enumerate(SPEC[q])]
         for i, n in enumerate(('up', 'low', 'foot')): HEAD[n + q + sd], TAIL[n + q + sd] = L[i], L[i + 1]; JN[n + q + sd] = ('chest' if q == 'F' else 'spine') if i == 0 else ('up', 'low')[i - 1] + q + sd
 NAMES = list(JN); IX = {n: i for i, n in enumerate(NAMES)}
 def rest(n): y = TAIL[n] - HEAD[n]; y /= np.linalg.norm(y); x = np.array([1., 0, 0]); x -= y * (x @ y); x /= np.linalg.norm(x); return np.stack([x, y, np.cross(x, y)], 1)
@@ -261,13 +270,13 @@ def fill(seeds, it=500):   # seeds: {이름: 확실한 점}
     s0 = w.copy(); w[~fixed] = 1 / len(k)
     for _ in range(it): w = np.where(fixed[:, None], s0, spread(w))
     return dict(zip(k, (w / w.sum(1, keepdims=True).clip(1e-9)).T))
-SF = SPEC['soft']; side = np.abs(x) > SPEC['side']; hd = (y > line + SF) | side; TZ, TY = SPEC['tz']; tl = (z < TZ) & (y > TY)
+SF = SPEC['soft']; side = np.abs(x) > SPEC['side']; eb = SPEC.get('eb'); side = side if not eb else (np.abs(x) > eb[0]) & (y > eb[1]) & (z > eb[2]) & (z < eb[3]); hd = (y > line + SF) | side; TZ, TY = SPEC['tz']; tl = (z < TZ) & (y > TY)
 q1 = fill(dict(tail=tl, head=hd & ~tl & (z > TZ + .16), body=((y < line - SF) | (z < TZ + .16)) & ~side & (z > TZ + .1)))
 zc = (SPEC['F'][3][0] + SPEC['B'][3][0]) / 2; low = y < SPEC['low']; legs = {q + s: low & ((z > zc) if q == 'F' else (z <= zc)) & ((x < 0) if s == 'L' else (x >= 0)) for q in 'FB' for s in 'LR'}
 q2 = fill(dict(legs, trunk=(y > SPEC.get('trunk', .47)) | (hd & (y > .3)) | tl)); W = np.zeros((NW, len(NAMES)))
-e0_, e1_, e2_, e3_ = SPEC['earw'][1:]; ear = ss(e0_, e1_, np.abs(x)) * (1 - ss(e2_, e3_, y) if SPEC['earw'][0] == 'hang' else ss(e2_, e3_, y)) * q1['head']; nk = 4 * q1['head'] * (1 - q1['head']) * .5
+e0_, e1_, e2_, e3_ = SPEC['earw'][1:]; ear = ss(e0_, e1_, np.abs(x)) * (1 - ss(e2_, e3_, y) if SPEC['earw'][0] == 'hang' else ss(e2_, e3_, y)) * q1['head']; ear = np.maximum(ear, ss(*SPEC['eartop'], y) * (np.abs(x) > .1) * q1['head']) if 'eartop' in SPEC else ear; nk = 4 * q1['head'] * (1 - q1['head']) * .5
 W[:, IX['earL']], W[:, IX['earR']] = ear * (x < 0), ear * (x > 0); W[:, IX['neck']] = nk * (1 - ear); W[:, IX['head']] = (q1['head'] - ear) * (1 - nk).clip(0)
-t2 = ss(SPEC['tail'][1][1] - .08, SPEC['tail'][1][1] + .1, y); W[:, IX['tail']], W[:, IX['tail2']] = q1['tail'] * (1 - t2), q1['tail'] * t2
+t2 = ss(SPEC['tail'][1][1] - .08, SPEC['tail'][1][1] + .1, y) if 'tzz' not in SPEC else ss(*SPEC['tzz'], -z); W[:, IX['tail']], W[:, IX['tail2']] = q1['tail'] * (1 - t2), q1['tail'] * t2
 bd = q1['body'] * q2['trunk']; c_ = ss(SPEC['body'][1][0] - .14, SPEC['body'][1][0] + .14, z); W[:, IX['chest']] = bd * c_; W[:, IX['spine']] = bd * (1 - c_)
 for q in 'FB':
     k1 = 1 - ss(SPEC[q][1][1] - .07, SPEC[q][1][1] + .07, y); k2 = 1 - ss(SPEC[q][2][1] - .04, SPEC[q][2][1] + .04, y)
@@ -376,6 +385,8 @@ if SPEC.get('suit'):   # 옷 부분은 따로 나눈다: 염색하면 강아지 
     t_ = UV[I[~blue]].mean(1); t_ = TEX2[np.clip((t_[:, 1] * TEX2.shape[0]).astype(int), 0, TEX2.shape[0] - 1), np.clip((t_[:, 0] * TEX2.shape[1]).astype(int), 0, TEX2.shape[1] - 1)]; cl = np.array(SPEC['cloth'][0]) / 255.
     ch = lambda q: q / q.sum(-1, keepdims=True).clip(.02); su = np.abs(ch(t_) - ch(cl)).sum(1) < SPEC.get('ck', .11); m9 = G['materials'].append(dict(G['materials'][m0], name='ai_suit', extras=dict(base=cl.round(4).tolist()))) or len(G['materials']) - 1; print('옷 삼각형', su.mean().round(3))
     node('cute_dog', [prim(I[~blue][~su], UV, m0), prim(I[~blue][su], UV, m9)])
+elif SPEC.get('knot'):   # 정수리 리본과 묶은 머리는 따로 나눈다: 모자를 쓰면 숨긴다
+    kn = P[I].mean(1)[:, 1] > SPEC['knot']; node('cute_dog', [prim(I[~kn], UV, m0)]); node('MB_bow', [prim(I[kn], UV, m0)])
 else: node('cute_dog', [prim(I[~blue], UV, m0)])
 if SPEC.get('glasses') and blue.any(): node('MB_glasses', [prim(I[blue], None, mat('glasses', pbr=dict(baseColorFactor=lin((122, 190, 214)))))])
 if SPEC.get('bow'):   # 정수리 리본: 납작한 고리 둘과 매듭
@@ -407,8 +418,8 @@ flat = (flat / np.linalg.norm(flat, axis=1, keepdims=True).clip(1e-9))[weld]   #
 for n, box, img, al in FACES:
     a, b = place[n]; h, w = al.shape; pu = np.stack([(a + ((P[:, 0] - box[0]) * PX).clip(1, w - 1)) / 1024, (b + ((box[3] - P[:, 1]) * PX).clip(1, h - 1)) / 1024], 1)
     if 'eye' in n: near = np.hypot((np.abs(ctr[:, 0] - CX) - EX) / (ERX * 1.75), (ctr[:, 1] - EY) / (ERY * 1.75)) < 1; near &= ctr[:, 2] < ez + .05   # 앞으로 나온 주둥이는 뺀다
-    else: near = np.hypot((ctr[:, 0] - MX) / .145, (ctr[:, 1] - MY + .012) / .085) < 1
-    node(n, [prim(I[near & ~blue & (tn[:, 2] > .08) & (ctr[:, 2] > FZ)], pu, m1, .003 if 'eye' in n else .004, flat if n in ('MB_eyeSleep', 'MB_eyeHappy') else None)])
+    else: near = np.hypot((ctr[:, 0] - MX) / .145, (ctr[:, 1] - MY + .012 * MS) / .085) < MS
+    node(n, [prim(I[near & ~blue & (tn[:, 2] > (-.25 if OWN and 'eye' in n and 'Wide' not in n else .08)) & (ctr[:, 2] > FZ)], pu, m1, .003 if 'eye' in n else .004, flat if n in ('MB_eyeSleep', 'MB_eyeHappy') else None)])
 G['nodes'].append(dict(name='MB_rig', children=kids)); G['scenes'][0]['nodes'] = [len(G['nodes']) - 1]
 for n, (ts, qs, loc) in ACTS.items():
     t = put(ts, 'SCALAR', 5126, True); S, C = [], []

@@ -1,9 +1,11 @@
 # AI 강아지 만들기 순서 (Meshy 무료 크레딧, 매일 예약 작업)
 
-> **2026-12-23 멈춤:** 사용자가 "캐릭터 실제처럼 바꿔라"라고 해서 실제 개 비율 모델로 바꾸는 중이다. 새 인형풍(chibi) 강아지는 만들지 말고 **매일 체크인만 하고 크레딧을 모아 둔다.** 사용자가 방향을 정하면 이 줄을 지운다.
-> 실사로 끝난 품종: 19종 전부(펫 12종 + 마을 친구 8마리). 공룡 옷 4종도 2026-12-24에 실제 개 모델로 바꿨다. (`tools/ai3d/fit_real.py`, `real_coat.py`)
+> **2027-01-01 다시 시작:** 방향은 "귀엽게 통일"로 정해졌다(예전 12-23 "멈춤"은 끝났다). 사용자가 나머지 강아지도 무료 크레딧으로 만들어 달라고 했다.
+> **끝난 품종(자기 바탕 모델 있음) 9종:** bichon, poodle, pomeranian, corgi, golden, maltese, shiba, chihuahua, dachshund.
+> **남은 품종:** samoyed, yorkie, collie, pug → 그다음 마을 친구. 01-01에 무료 그림 만들기 횟수가 끝나 기준 그림을 못 만들었다. 횟수가 돌아오면 이어서 한다. 결제 창이 뜨면 닫고 멈춘다.
+> 01-01 기준 남은 것: 크레딧 96, 이번 달 무료 다운로드 5회. 무료 계정은 3D를 한 번에 하나씩만 만들 수 있다.
 
-예약 작업 `malang-meshy-daily-character`가 위에서부터 하나씩 만든다. `www/models/dogs/<품종>.glb`의 재질 이름이 `ai_`로 시작하면 끝난 것이다.
+예약 작업 `malang-meshy-daily-character`가 위에서부터 하나씩 만든다. `tools/ai3d/cute_own.py`의 `OWN`(또는 `cute_dog.py`의 첫 네 품종)에 있으면 끝난 것이다.
 한 마리에 약 23크레딧(그림 3 + 3D 10 + 색칠 10), Meshy 6 Lite만 무료 다운로드(월 10회).
 
 | 순서 | 품종(파일 이름) | 게임 안 | 그림 설명(영어 문구에 넣을 것) |
@@ -27,7 +29,15 @@
 
 공룡 옷 4종(pugRex·frenchTri·beagleStego·schnauzerAnky)은 옷이 코드로 붙어 있어 만들지 않는다.
 
-## 새 품종을 게임에 연결하는 법 (1~2번은 이미 연결됨)
+## 바탕 모델을 바꾸는 법 (2027-01-01부터)
+1. Meshy 그림 생성으로 기준 그림을 만든다(Nano Banana, 1장 3크레딧). 두 마리를 한 장에 나란히 그려 잘라 쓰면 아낄 수 있다. 다른 강아지 사진을 참고로 넣으면 얼굴이 똑같아지니 글로만 설명한다. → `tools/ai3d/refs_full/dog_<품종>.png`
+2. 모델 작업공간에서 **Meshy 6 Lite**를 골라 3D(10) + 텍스처(10). 새로 열 때마다 비싼 모델로 돌아가 있으니 꼭 확인한다.
+3. GLB를 `tools/ai3d/inbox/dog_<품종>.glb`에 두고 `python tools/ai3d/slim_dog.py <품종>`.
+4. 앞·옆 모습에서 잰 치수를 `tools/ai3d/cute_own.py`의 `OWN`에 적고 `python tools/ai3d/cute_dog.py <품종> --out 시험폴더`. 지금 모델보다 나을 때만 `www/models/dogs/`에 넣는다.
+5. `www/index.html`의 `DOG_REAL`·`DOG_CUTE`·`DOG_GLASS`(모자·안경·목줄 자리), `aiCredit`, `docs/ASSETS.md`, `www/sw.js`의 VERSION을 고친다. 시작 화면에 나오는 강아지는 `shoot_cute.js`로 사진을 다시 찍는다.
+6. `npm test`가 통과해야 커밋한다.
+
+## 게임에 없던 품종을 연결하는 법
 1. `node tools/ai3d/import_all.js` → `www/models/dogs/<품종>.glb`
 2. `www/index.html`의 `const DOG_GLB = {`에 `<품종>: 'models/dogs/<품종>.glb'`를 더한다 (시작 5마리 말고는 처음 보일 때 받음).
 3. `www/sw.js`의 캐시 목록에 `'models/dogs/<품종>.glb',`를 더하고 VERSION 숫자를 1 올린다.

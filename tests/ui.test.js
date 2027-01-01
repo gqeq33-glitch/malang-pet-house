@@ -960,3 +960,14 @@ test('댄스곡: 파일이 있고 오프라인에도 담기며, 영어 공부 �
   assert.deepEqual([...c.K.on], ['game', 'obby']);
   assert.ok(html.includes('id="setKpop"') && html.includes('if (Song.want(key)) { next = 0; return; }'));
 });
+
+test('품종마다 자기 바탕 모델: 바탕 파일·치수·출처가 있고, 서로 다른 모양이다', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'www', 'index.html'), 'utf8'), own = fs.readFileSync(path.join(__dirname, '..', 'tools', 'ai3d', 'cute_own.py'), 'utf8');
+  const head = b => { const g = readGlb('dogs/' + b + '.glb').json, m = g.meshes.find(x => x.name === 'cute_dog'); return g.accessors[m.primitives[0].attributes.POSITION].max.map(v => v.toFixed(3)).join(); }, seen = new Set();
+  for (const b of ['golden', 'maltese', 'shiba', 'chihuahua', 'dachshund']) {
+    assert.ok(own.includes(`'${b}': dict(`) && fs.existsSync(path.join(__dirname, '..', 'tools', 'ai3d', 'cute', b + '_src.glb')), b + ' 바탕');
+    const g = readGlb('dogs/' + b + '.glb').json; for (const n of ['MB_eyeSleep', 'MB_eyeHappy', 'MB_eyeSad', 'MB_eyeWide', 'MB_mouthOpen', 'MB_mouthO', 'MB_mouthSad']) assert.ok(g.nodes.some(x => x.name === n), b + ' ' + n);
+    assert.equal(g.animations.length, 11, b + ' 동작 11개'); seen.add(head(b));
+  }
+  assert.equal(seen.size, 5); assert.ok(readGlb('dogs/maltese.glb').json.nodes.some(n => n.name === 'MB_bow'), '말티즈 리본은 모자를 쓰면 숨긴다'); assert.match(html, /바탕 모델 9개/);
+});
