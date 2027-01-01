@@ -230,3 +230,38 @@ test('학교 단계(중학교·고등학교·수능): 기존 단계 뒤에 붙�
   }
   assert.ok(ENG.find(g => g.id === 's8').desc.includes('기출 문제 아님'), '수능 지문은 새로 쓴 연습 지문임을 밝힌다');
 });
+
+/* ---------- 수능까지 가는 길·실전 대화·함께 배우기 ---------- */
+const roadBox = () => {
+  const c = {}; vm.createContext(c);
+  const cut = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
+  vm.runInContext(cut('const CSAT_BANK = [', 'const CSAT_GOAL') + cut('const TALK_JOBS = [', 'function openTalkJobs(') + cut('const FAM_WHO = ', 'const famState') + ';this.X = { CSAT_BANK, TALK_JOBS, talkCheck, FAM_STAGE };', c);
+  return c.X;
+};
+test('학교 단계는 중학교 10·고등학교 8·수능 14 레슨 이상이고, 새 수능 레슨은 보기가 4개다', () => {
+  const n = id => ENG.find(g => g.id === id).units.length;
+  assert.ok(n('s6') >= 10 && n('s7') >= 8 && n('s8') >= 14);
+  for (const u of ENG.find(g => g.id === 's8').units.slice(4)) assert.equal(u.r[0].o.length, 3, u.id);
+});
+test('수능형 실력 점검: 20문항, 보기 5개, 정답이 하나뿐이고 해설과 이어 줄 레슨이 있다', () => {
+  const { CSAT_BANK } = roadBox(), ids = new Set(units.map(u => u.id));
+  assert.equal(CSAT_BANK.length, 20); assert.equal(CSAT_BANK.filter(q => q.s).length, 5);
+  for (const q of CSAT_BANK) {
+    assert.equal(new Set([q.a, ...q.o]).size, 5, q.t); assert.ok(ids.has(q.u), q.u);
+    assert.ok(KO.test(q.w) && (q.s ? q.s.length >= 1 : q.p && KO.test(q.k)), q.t);
+  }
+  // 늘 가장 긴 보기가 정답이면 읽지 않고도 맞힌다
+  const longest = CSAT_BANK.filter(q => q.o.every(o => o.length < q.a.length)).length;
+  assert.ok(longest <= 9, '정답이 가장 긴 문항 ' + longest);
+  assert.ok(html.includes('실제 수능 점수나 등급을 약속하지 않아요'));
+});
+test('실전 대화 미션: 본보기 대답은 모두 통과하고, 한국어나 딴말은 통과하지 않는다', () => {
+  const { TALK_JOBS, talkCheck } = roadBox();
+  assert.ok(TALK_JOBS.length >= 6);
+  for (const j of TALK_JOBS) { assert.equal(j.turns.length, 4, j.id); for (const t of j.turns) { assert.equal(talkCheck(t, t.m), 'ok', t.m); assert.equal(talkCheck(t, '몰라요'), 'ko'); assert.equal(talkCheck(t, 'banana purple'), 'miss', t.d); assert.ok(KO.test(t.tip) && KO.test(t.k)); } }
+});
+test('함께 배우기: 어른이 고르는 단계가 모두 있고 기록이 아이 기록과 따로 저장된다', () => {
+  const { FAM_STAGE } = roadBox();
+  for (const [s] of FAM_STAGE) assert.ok(ENG[s].units.some(u => (u.w || []).length), s);
+  assert.ok(html.includes("'csat', 'fam', 'jobs']") && html.includes('if (first && !t.who && q.key) engMark(q.key, false)'));
+});
