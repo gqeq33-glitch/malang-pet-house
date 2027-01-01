@@ -1,6 +1,6 @@
 // 말랑 펫하우스 오프라인 캐시.
 // 게임 파일을 바꿔 다시 올릴 때는 VERSION 숫자를 올려야 기존 설치본도 새 파일을 받는다.
-const VERSION = 'malang-v111';
+const VERSION = 'malang-v112';
 // 꼭 있어야 하는 파일: 하나라도 없으면 새 버전 설치를 멈추고 예전 버전을 계속 쓴다
 const CORE = [
   './',
@@ -66,10 +66,17 @@ const OPTIONAL = [
   'models/people/hero-male-e.png'
 ];
 
+// 설치할 때 쓴 게임 화면을 따로 남겨 둔다: 지금 열린 화면이 이 저장본과 같은 판인지 견주는 데 쓴다
+const PAGE = 'installed-page', NEWER = 'page-is-newer';
+// 브라우저가 잠깐 기억해 둔 옛 파일이 새 저장본에 섞이지 않게, 받을 때마다 서버에 바뀌었는지 물어본다
+const direct = c => { const ask = f => new Request(f, { cache: 'no-cache' }); return { addAll: list => c.addAll(list.map(ask)), add: f => c.add(ask(f)) }; };
+
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION)
-    .then(c => c.addAll(CORE).then(() => Promise.all(OPTIONAL.map(f => c.add(f).catch(() => {})))))
-    .then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(store => {
+    const c = direct(store);
+    return c.addAll(CORE).then(() => Promise.all(OPTIONAL.map(f => c.add(f).catch(() => {}))))
+      .then(() => store.match('index.html')).then(r => r && store.put(PAGE, r));
+  }).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -89,20 +96,39 @@ self.addEventListener('activate', e => {
 
 // 게임 화면은 네트워크 우선: 새 버전이 있으면 바로 받고, 인터넷이 없으면 저장본으로 켠다.
 // 나머지 파일은 캐시 우선: 빠르게 켜진다. 캐시에 없으면 받아 와서 저장한다.
+// 단, 받은 화면이 저장본보다 새 판이면 그림·모델도 새로 받는다 (새 게임에 예전 그림이 섞이지 않게).
+const saved = (k, o) => caches.match(k, Object.assign({ cacheName: VERSION }, o));
+let newer = null;   // 지금 열린 화면이 저장본보다 새 판인가 (Promise). 쉬다가 다시 켜지면 남겨 둔 표시를 읽는다
+const isNewer = () => newer || (newer = saved(NEWER).then(r => !!r).catch(() => false));
+async function checkPage(copy) {
+  try {
+    const mine = await saved(PAGE); if (!mine) return false;
+    const diff = await copy.text() !== await mine.text(), c = await caches.open(VERSION);
+    await (diff ? c.put(NEWER, new Response('1')) : c.delete(NEWER));
+    return diff;
+  } catch (e) { return false; }
+}
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   if (req.mode === 'navigate') {
+    const game = /\/(index\.html)?$/.test(new URL(req.url).pathname);   // 개인정보처리방침 같은 다른 문서는 게임 화면 자리에 저장하지 않는다
     e.respondWith(fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put('index.html', copy)); }
+      if (res.ok && game) { newer = checkPage(res.clone()); const copy = res.clone(); caches.open(VERSION).then(c => c.put('index.html', copy)); }
       return res;
-    }).catch(() => caches.match('index.html')));
+    }).catch(async () => {
+      if (!game) return await saved(req, { ignoreSearch: true }) || Response.error();
+      newer = Promise.resolve(false);   // 인터넷이 없으면 저장된 그림과 짝이 맞는 화면을 준다
+      return await saved(PAGE) || saved('index.html');
+    }));
     return;
   }
-  e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
+  const fromSaved = () => saved(req, { ignoreSearch: true });
+  e.respondWith(isNewer().then(fresh => {
+    if (fresh) return fetch(req, { cache: 'no-cache' }).then(res => res.ok ? res : fromSaved().then(hit => hit || res)).catch(() => fromSaved().then(hit => hit || Response.error()));
+    return fromSaved().then(hit => hit || fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
       return res;
-    }).catch(() => req.mode === 'navigate' ? caches.match('index.html') : Response.error()))
-  );
+    }).catch(() => Response.error()));
+  }));
 });

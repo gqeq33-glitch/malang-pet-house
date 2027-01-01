@@ -236,6 +236,25 @@ test('서비스 워커(모의 실행): 새 버전 전환은 가려진 화면이 
   assert.notEqual(await Promise.race([work.then(() => '끝'), late]), '멈춤'); clearTimeout(timer);
   assert.deepEqual(opened, ['https://a/']); assert.deepEqual(told, ['malang-updated']);
 });
+test('서비스 워커(모의 실행): 새 화면에는 새 그림을, 같은 판이면 저장된 그림을, 오프라인이면 짝이 맞는 저장본을 준다', async () => {
+  const handlers = {}, R = t => ({ ok: true, t, clone: () => R(t), text: async () => t }), key = k => typeof k === 'string' ? k : k.url, used = [];
+  const store = new Map([['installed-page', R('PAGE1')], ['index.html', R('PAGE1')], ['https://a/g/roof.jpg', R('ROOF1')], ['https://a/g/privacy.html', R('PRIV1')]]);
+  const cache = { match: async k => store.get(key(k)), put: async (k, v) => { store.set(key(k), v); }, delete: async k => store.delete(key(k)) };
+  let online = true, server = { page: 'PAGE1', roof: 'ROOF1' };
+  const box = () => ({ self: { addEventListener: (n, f) => { handlers[n] = f; } }, location: { origin: 'https://a' }, URL, Response: Object.assign(function (t) { return R(t); }, { error: () => R('ERR') }),
+    caches: { match: async (k, o) => { used.push(o && o.cacheName); return store.get(key(k)); }, open: async () => cache },
+    fetch: async r => { if (!online) throw new Error('offline'); return R(r.url.endsWith('roof.jpg') ? server.roof : r.url.endsWith('privacy.html') ? 'PRIV2' : server.page); } });
+  const boot = () => vm.runInNewContext(fs.readFileSync(path.join(root, 'www', 'sw.js'), 'utf8'), box());
+  const go = (url, mode) => new Promise((res, rej) => handlers.fetch({ request: { method: 'GET', url: 'https://a/g/' + url, mode }, respondWith: p => p.then(r => res(r.t), rej) })), rest = () => new Promise(r => setTimeout(r, 5));
+  boot();
+  assert.equal(await go('', 'navigate'), 'PAGE1'); server.roof = 'ROOF2'; assert.equal(await go('roof.jpg'), 'ROOF1', '같은 판이면 저장된 그림으로 빠르게');
+  server.page = 'PAGE2'; assert.equal(await go('', 'navigate'), 'PAGE2'); assert.equal(await go('roof.jpg'), 'ROOF2', '새 화면에는 새 그림'); await rest();
+  boot(); assert.equal(await go('roof.jpg'), 'ROOF2', '서비스 워커가 쉬다 켜져도 기억한다');
+  assert.equal(await go('', 'navigate'), 'PAGE2'); assert.equal(await go('roof.jpg'), 'ROOF2', '다시 열어도 섞이지 않는다');
+  await go('privacy.html', 'navigate'); await rest(); assert.equal(store.get('index.html').t, 'PAGE2', '다른 문서가 게임 화면 자리에 저장되지 않는다');
+  online = false; assert.equal(await go('', 'navigate'), 'PAGE1'); assert.equal(await go('roof.jpg'), 'ROOF1', '오프라인에서는 짝이 맞는 옛 판'); assert.equal(await go('privacy.html', 'navigate'), 'PRIV1');
+  assert.ok(used.every(n => /^malang-v\d+$/.test(n)), '설치 중인 다른 판의 저장본을 섞어 읽지 않는다');
+});
 test('새 학습 기록: 정상 값은 통과하고 위조 값은 거부한다', () => {
   const good = save({ eng: { level: 3, days: 4, lastDay: 'Fri Nov 06 2026', week: { id: 2965, days: 2, got: false }, weeks: 1, stars: 30, reviews: 2, w: { apple: { b: 6, due: 1, m: 2 } } } });
   const r = strict(good); assert.equal(r.err, undefined);
