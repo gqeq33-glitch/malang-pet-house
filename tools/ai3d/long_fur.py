@@ -31,7 +31,7 @@ def finer(P, N, UV, I, size=.031):   # 털이 나는 곳의 큰 면을 잘게 �
     return P, N, UV, I
 def puff(p, n):   # 점마다 움직일 거리
     x, y, z = p.T; m, (u, v) = body(p), frame(p); h = tufts(u, v, .095, .24); hz = np.hypot(n[:, 0], n[:, 2]); front = ss(.16, .34, z); o = n * [1, .25, 1]
-    d = o * (m * (.012 + .032 * hz + .05 * front * hz + (.046 - .012 * front) * (h - .35) * (.12 + hz)))[:, None]; hem = m * ss(.36, .22, y) * ss(.5, .1, n[:, 1]); d[:, 1] -= hem * (.01 + .1 * h ** 1.5 * (1 + .4 * front))
+    d = o * (m * (.014 + .046 * hz + .066 * front * hz + (.046 - .012 * front) * (h - .35) * (.12 + hz)))[:, None]; hem = m * ss(.36, .22, y) * ss(.5, .1, n[:, 1]); d[:, 1] -= hem * (.014 + .125 * h ** 1.5 * (1 + .5 * front))
     leg = ss(.07, .14, y) * ss(.34, .24, y) * ss(-.2, -.7, n[:, 2]); d[:, 2] -= leg * (.018 + .03 * h); d[:, 1] -= leg * .015 * h
     c = cheek(p); d += n * (c * (.012 + .03 * tufts(u, v, .09, .15)))[:, None]
     e = ss(.33, .4, np.abs(x)) * ss(.82, .88, y) * ss(1.2, 1.02, y) * ss(.3, .9, n[:, 0] * np.sign(x) - .3 * n[:, 1]) * (z < .25); q = .5 + .5 * np.sin(y * 150); d[:, 0] += np.sign(x) * e * (.02 + .045 * q); d[:, 1] -= e * (.03 + .06 * q)   # 귀 바깥 아래 가장자리의 장식털을 늘인다
@@ -45,7 +45,7 @@ def tail(TL, nu=30, nv=34):   # 깃털 꼬리 (TL: 가운데 줄 (z, y)) → 점
     TL = np.asarray(TL, float); s = np.r_[0, np.cumsum(np.hypot(*np.diff(TL, axis=0).T))]; s /= s[-1]; t = np.linspace(0, 1, nv); f = np.linspace(0, 1, 200); c = np.stack([np.interp(f, s, TL[:, i]) for i in (0, 1)], 1)
     for _ in range(60): c[1:-1] = (c[:-2] + c[2:] + 2 * c[1:-1]) / 4
     c = np.stack([np.interp(t, f, c[:, i]) for i in (0, 1)], 1); d = np.gradient(c, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); out = np.stack([-d[:, 1], d[:, 0]], 1)   # 휘어진 바깥쪽
-    r = .043 + .112 * ss(.14, .5, t); r = r * np.where(t > .5, (1 - ((t.clip(.5) - .5) / .5) ** 1.7), 1).clip(.03); V, U = [], []
+    r = .045 + .132 * ss(.13, .5, t); r = r * np.where(t > .5, (1 - ((t.clip(.5) - .5) / .5) ** 1.7), 1).clip(.03); V, U = [], []
     for i in range(nv):
         a = np.arange(nu + 1) / nu * 2 * np.pi; h = tufts(np.abs(a - np.pi) * .5 / (2 * np.pi), np.full(nu + 1, t[i] * .85), .083, .3); k = r[i] * (1 + .55 * (h - .4) * ss(.05, .25, t[i])); o = k * np.cos(a) * 1.15 + r[i] * .28 * ss(.05, .3, t[i])
         V.append(np.stack([k * np.sin(a) * .74, c[i, 1] + out[i, 1] * o, c[i, 0] + out[i, 0] * o], 1)); U.append(np.stack([np.abs(a / np.pi - 1), np.full(nu + 1, t[i])], 1))
