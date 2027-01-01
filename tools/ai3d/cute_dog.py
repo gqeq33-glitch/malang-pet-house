@@ -54,7 +54,7 @@ if OWN: P = CO.pre(P, SPEC.get('pre', {}))
 if BREED == 'chihuahua' and not OWN:   # 귀 1.28배, 몸통 가늘게, 꼬리는 깃털처럼 풍성하게
     ax, up = np.abs(P[:, 0]), ss(1.06, 1.16, P[:, 1]) * ss(.1, .18, np.abs(P[:, 0])); sg = np.sign(P[:, 0]); P[:, 0] += sg * (ax - .2) * .3 * up; P[:, 1] += (P[:, 1] - 1.08) * .3 * up
     bd = 1 - ss(.55, .72, P[:, 1]); P[:, 0] *= 1 - .13 * bd; t_ = ss(-.66, -.76, P[:, 2]) * ss(.56, .64, P[:, 1]); P[:, 0] *= 1 + .75 * t_; P[:, 2] -= .05 * t_
-if SPEC.get('fur') is not None: import long_fur as LF_; q_ = P[I].mean(1); I = I[~((q_[:, 2] < -.44) & (q_[:, 1] > .4))]; P, N, UV, I = LF_.finer(P, N, UV, I); print('면', len(I))   # 예전 꼬리는 빼고 몸의 면을 잘게
+if SPEC.get('fur') is not None: import long_fur as LF_; P, N, UV, I = LF_.trim(P, N, UV, I, (-9, -9)); q_ = P[I].mean(1); I = I[~((q_[:, 2] < -.44) & (q_[:, 1] > .4))]; P, N, UV, I = LF_.finer(P, N, UV, I); print('면', len(I))   # 예전 귀는 눕히고 꼬리는 빼고 몸의 면을 잘게
 def uvmap():   # 그림의 점마다 몸의 어느 자리인지
     pos = np.full((TH, TW, 3), np.nan)
     for t in range(len(I)):
@@ -243,16 +243,16 @@ for _ in range(40):
     g = ~full & (c_n > 0); TEX2[g] = s_[g] / c_n[g][:, None]; full |= g
 
 # ---------- 크기·다리 길이 ----------
-KL, TOP = SPEC['legs']; hmax = P[:, 1].max(); Hn = hmax + TOP * (KL - 1); K = SPEC['h'] / Hn
+KL, TOP = SPEC['legs']; hmax = P[:, 1].max() if SPEC.get('fur') is None else 1.449; Hn = hmax + TOP * (KL - 1); K = SPEC['h'] / Hn
 def place3(p):   # 다리만 길게 → 전체 높이 h → 발 가운데가 제자리(z=-.1)
     p = np.array(p, dtype=float); y = p[..., 1]; p[..., 1] = np.where(y < TOP, y * KL, y + TOP * (KL - 1)); p *= K; p[..., 2] -= CZ; return p
 CZ = 0; CZ = (SPEC['F'][3][0] + SPEC['B'][3][0]) / 2 * K + .1
 def soft_(f, k):
     for _ in range(k): f = .5 * f + .5 * spread(f)
     return f
-newW = place3(WP + WN * bump[:, None] + (soft_(LF_.puff(WP, WN), 1) if SPEC.get('fur') is not None else 0)); newP = newW[weld]
+newW = place3(WP + WN * bump[:, None] + (soft_(LF_.puff(WP, WN), 4) if SPEC.get('fur') is not None else 0)); newP = newW[weld]
 fn = np.cross(newP[I[:, 1]] - newP[I[:, 0]], newP[I[:, 2]] - newP[I[:, 0]]); nn = np.zeros((NW, 3)); [np.add.at(nn, weld[I[:, a]], fn) for a in range(3)]; l_ = np.linalg.norm(nn, axis=1, keepdims=True); nn = np.where(l_ > 1e-7, nn / l_.clip(1e-9), np.where(np.linalg.norm(WN, axis=1, keepdims=True) > .5, WN, (0, 1, 0)))
-if SPEC.get('fur') is not None: k_ = (LF_.body(WP) * .8)[:, None]; nn = nn * (1 - k_) + soft_(nn, 4) * k_; nn /= np.linalg.norm(nn, axis=1, keepdims=True).clip(1e-9)   # 긴 털은 빛을 부드럽게 받는다
+if SPEC.get('fur') is not None: k_ = (LF_.body(WP) * .8)[:, None]; nn = nn * (1 - k_) + soft_(nn, 4) * k_; k_ = (ss(.1, .16, np.abs(WP[:, 0])) * ss(.78, .86, WP[:, 1]) * ss(.34, .24, WP[:, 2]))[:, None]; nn = nn * (1 - k_) + soft_(nn, 14) * k_; nn /= np.linalg.norm(nn, axis=1, keepdims=True).clip(1e-9)   # 긴 털은 빛을 부드럽게 받는다
 newN = nn[weld]   # 방향 없는 점은 까맣게 나오니 원래 방향으로
 
 # ---------- 뼈대 (fit_real.py와 같은 이름 21개) ----------
@@ -365,6 +365,12 @@ if FUR:   # 깃털 꼬리: 새 덩어리를 만들고 그림의 빈 자리에 �
     fV = place3(tV); fN = np.zeros_like(fV); fn = np.cross(fV[tT[:, 1]] - fV[tT[:, 0]], fV[tT[:, 2]] - fV[tT[:, 0]]); q_ = np.unique(np.round(fV, 5), axis=0, return_inverse=True)[1].ravel(); g_ = np.zeros((q_.max() + 1, 3)); [np.add.at(g_, q_[tT[:, a]], fn) for a in range(3)]; fN = g_[q_]; fN /= np.linalg.norm(fN, axis=1, keepdims=True).clip(1e-9)
     if (fN * (fV - fV.mean(0))).sum() < 0: fN, tT = -fN, tT[:, ::-1]
     t_ = ss(*SPEC['tzz'], -tV[:, 2]); t_ = np.where(tV[:, 1] > .6, 1, t_); fJ = np.tile(np.array([[IX['tail'], IX['tail2'], 0, 0]], 'u1'), (len(fV), 1)); fW = np.stack([1 - t_, t_, 0 * t_, 0 * t_], 1)
+    # 귀: 새 곡면을 머리에 꽂는다 (예전 귀가 쓰던 그림 자리를 다시 쓴다)
+    eV, eU, eT, eS = LF_.ears(); use = on.copy(); use[y0:y0 + h_ + 12, x0:x0 + w_ + 12] = True; (w_, h_), (x0, y0) = next(((q, r) for q in ((160, 112), (128, 96), (112, 80), (96, 64), (64, 48)) if (r := LF_.room(use, q[0] + 12, q[1] + 12))), (0, 0)); print('귀 그림 칸', w_, h_); tan_ = np.median(TEX2[on][(np.abs(pp[:, 0]) > .14) & (pp[:, 1] > .84) & (pp[:, 2] < .22)], 0)
+    TEX2[y0:y0 + h_ + 12, x0:x0 + w_ + 12] = np.pad(LF_.ear_paint(w_, h_, tan_), ((6, 6), (6, 6), (0, 0)), 'edge'); UV[UV[:, 0] < -5] = (x0 + 6 + w_ * .75) / TW, (y0 + 6 + h_ / 2) / TH; eU = (eU * (w_ - 1, h_ - 1) + (x0 + 6.5, y0 + 6.5)) / (TW, TH); q_ = place3(eV); fn = np.cross(q_[eT[:, 1]] - q_[eT[:, 0]], q_[eT[:, 2]] - q_[eT[:, 0]]); c_ = np.unique(np.round(q_, 5), axis=0, return_inverse=True)[1].ravel(); g_ = np.zeros((c_.max() + 1, 3)); [np.add.at(g_, c_[eT[:, a]], fn) for a in range(3)]; eN = g_[c_]; eN /= np.linalg.norm(eN, axis=1, keepdims=True).clip(1e-9)
+    if eN[len(eN) // 4 // 25 * 25 + 6, 2] < 0: eN, eT = -eN, eT[:, ::-1]   # 안쪽(분홍)이 앞을 본다
+    k_ = np.maximum(ss(e0_, e1_, np.abs(eV[:, 0])) * ss(e2_, e3_, eV[:, 1]), ss(*SPEC['eartop'], eV[:, 1])); eJ = np.stack([np.where(eS < 0, IX['earL'], IX['earR']), np.full(len(eS), IX['head']), 0 * eS, 0 * eS], 1).astype('u1'); eW = np.stack([k_, 1 - k_, 0 * k_, 0 * k_], 1)
+    tT = np.concatenate([tT, eT + len(fV)]); fV, fN, tU, fJ, fW = [np.concatenate(q) for q in ((fV, q_), (fN, eN), (tU, eU), (fJ, eJ), (fW, eW))]
 
 # ---------- 쓰기 ----------
 G = dict(asset=dict(version='2.0', generator='malang cute_dog.py'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[], accessors=[], bufferViews=[], skins=[], animations=[], textures=[], images=[], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)]); buf = bytearray()

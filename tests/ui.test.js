@@ -991,5 +991,6 @@ test('품종마다 자기 바탕 모델: 바탕 파일·치수·출처가 있고
   }
   assert.equal(seen.size, 5); assert.match(html, /name: '나비', kind: '장모 치와와'/); assert.ok(own.includes('fur=TLINE'), '나비는 긴 털로 부풀린다');
   const ch = readGlb('dogs/chihuahua.glb').json, tri = ch.accessors[ch.meshes.find(x => x.name === 'cute_dog').primitives[0].indices].count / 3; assert.ok(tri > 16000 && tri < 21000, '긴 털을 넣어도 가볍게: ' + tri);
+  const lf = fs.readFileSync(path.join(__dirname, '..', 'tools', 'ai3d', 'long_fur.py'), 'utf8'), pf = lf.slice(lf.indexOf('def puff('), lf.indexOf('def soft(')); assert.ok(pf.length > 100 && !/tufts|sin\(/.test(pf), '나비 털 모양에 톱니를 새기지 않는다(너덜너덜해 보인다)'); assert.ok(lf.includes('def ears('), '귀는 깨끗한 곡면');
   assert.ok(readGlb('dogs/maltese.glb').json.nodes.some(n => n.name === 'MB_bow'), '말티즈 리본은 모자를 쓰면 숨긴다'); assert.match(html, /바탕 모델 9개/);
 });
