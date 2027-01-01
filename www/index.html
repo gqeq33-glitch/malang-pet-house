@@ -717,7 +717,7 @@ body{-webkit-touch-callout:none}
         <button data-go="living">🛋️ 거실</button><button data-go="kitchen">🍳 부엌</button><button data-go="bedroom">🛏️ 침실</button><button data-go="bath">🛁 욕실</button><button data-go="door">🚪 밖으로</button><button data-go="land">🌱 내 땅</button>
       </div>
       <div class="room-tabs" id="landTabs" hidden>
-        <button data-land="out" hidden>🚪 밖으로</button><button data-land="homeedit" hidden>🎨 집 바꾸기</button><button data-land="home">🏠 집으로</button><button data-land="village">🏘️ 마을로</button><button data-land="build">🔨 짓기</button><button data-land="remove">🧹 치우기</button><button data-land="undo">↶ 되돌리기</button><button data-land="isle" hidden>⛵ 섬 이동</button><button data-land="garage" hidden>🚗 차고</button><button data-land="nation" hidden>🏛️ 내 나라</button><button data-land="progress">📈 진행</button>
+        <button data-land="out" hidden>🚪 밖으로</button><button data-land="furn" hidden>🛋️ 가구 놓기</button><button data-land="fmove" hidden>↔ 옮기기</button><button data-land="homeedit" hidden>🎨 집 바꾸기</button><button data-land="home">🏠 집으로</button><button data-land="village">🏘️ 마을로</button><button data-land="build">🔨 짓기</button><button data-land="remove">🧹 치우기</button><button data-land="undo">↶ 되돌리기</button><button data-land="isle" hidden>⛵ 섬 이동</button><button data-land="garage" hidden>🚗 차고</button><button data-land="nation" hidden>🏛️ 내 나라</button><button data-land="progress">📈 진행</button>
       </div>
       <button class="land-tip" id="landTip" hidden></button>
       <div class="build-bar" id="buildBar" hidden><span id="buildMsg">놓을 자리를 눌러요</span><button class="mini-btn" id="bRot" aria-label="90도 돌리기">↻ 돌리기</button><button class="mini-btn" id="bOk">✅ 놓기</button><button class="mini-btn" id="bEnd">✕ 그만</button></div>
@@ -1269,6 +1269,24 @@ const LAND_SITES = [
 const HOME_SIZES = [{ name: '아담한 집', w: 6, d: 6, iw: 8, id: 7, price: 50, lv: 1 }, { name: '넓은 집', w: 8, d: 7, iw: 12, id: 9, price: 150, lv: 5 }, { name: '이층집', w: 10, d: 8, iw: 15, id: 11, price: 350, lv: 12 }];
 const HOME_WALLS = ['#FFF1DC', '#FFD9E2', '#D6ECFA', '#DDF4DC', '#E6DDFA', '#FFE9A8'], HOME_ROOFS = ['#F0A56E', '#FF8FA3', '#7FB8E8', '#8BC98A', '#A996E0', '#8C6A5A'];
 const HOME_PAPERS = ['#FFF3DC', '#FFD3DE', '#C8E6FA', '#CFF0D2', '#DFD2FA', '#FFE9A0'], HOME_FLOORS = ['wood', 'dark', 'rug', 'tile', 'mint'], HOME_MAX = 3, HOME_SLOT_LV = [1, 8, 15];
+// 집 안 가구와 가전: w×d = 차지하는 칸(앞을 볼 때), flat = 밟고 지나가고 위에 가구를 놓을 수 있음, seat = 올라가 앉는 높이, en = 누르면 들려줄 영어
+const HOME_ITEMS = {
+  bed: { cat: 'room', name: '침대', e: '🛏️', w: 2, d: 3, price: 60, seat: .72, en: 'bed', say: '폭신폭신한 침대! Good night!' }, sofa: { cat: 'room', name: '소파', e: '🛋️', w: 3, d: 1, price: 50, seat: .56, en: 'sofa', say: '소파에 앉으니 편해~' },
+  chair: { cat: 'room', name: '의자', e: '🪑', w: 1, d: 1, price: 10, seat: .58, en: 'chair', say: '의자에 앉았어!' }, table: { cat: 'room', name: '탁자', e: '🍽️', w: 2, d: 1, price: 25, en: 'table', say: '탁자에 간식을 놓을까?' },
+  closet: { cat: 'room', name: '옷장', e: '👗', w: 2, d: 1, price: 40, en: 'closet', say: '옷장에 옷이 가득!', on: 1 }, shelf: { cat: 'room', name: '책장', e: '📚', w: 2, d: 1, price: 35, en: 'bookshelf', say: '책 읽자! Let’s read!' },
+  rug: { cat: 'deco', name: '양탄자', e: '🧶', w: 3, d: 2, price: 20, flat: true, en: 'rug', say: '보들보들한 양탄자!' }, plant: { cat: 'deco', name: '화분', e: '🪴', w: 1, d: 1, price: 12, en: 'plant', say: '초록 잎이 예뻐!' }, lamp: { cat: 'deco', name: '스탠드 조명', e: '💡', w: 1, d: 1, price: 18, en: 'lamp', say: '불이 켜졌다!', off: '불을 껐어요', on: 1 },
+  sink: { cat: 'appl', name: '싱크대', e: '🚰', w: 2, d: 1, price: 40, en: 'sink', say: '물이 쏴아~', off: '물을 잠갔어요', on: 1 }, fridge: { cat: 'appl', name: '냉장고', e: '🧊', w: 1, d: 1, price: 60, en: 'fridge', say: '문을 열었다! 시원해~', off: '문을 닫았어요', on: 1 }, oven: { cat: 'appl', name: '오븐', e: '🍪', w: 1, d: 1, price: 55, en: 'oven', say: '쿠키가 노릇노릇 구워져요!', off: '오븐을 껐어요', on: 1 },
+  washer: { cat: 'appl', name: '세탁기', e: '🫧', w: 1, d: 1, price: 60, en: 'washing machine', say: '빙글빙글 빨래를 해요!', off: '빨래 끝!', on: 1 }, tv: { cat: 'appl', name: 'TV', e: '📺', w: 2, d: 1, price: 70, en: 'TV', say: '무엇을 볼까?', off: 'TV를 껐어요', on: 1 }, aircon: { cat: 'appl', name: '에어컨', e: '❄️', w: 1, d: 1, price: 65, en: 'air conditioner', say: '시원한 바람이 나와요!', off: '에어컨을 껐어요', on: 1 }, computer: { cat: 'appl', name: '컴퓨터', e: '💻', w: 2, d: 1, price: 80, en: 'computer', say: '화면에 A, B, C가 나왔어!', off: '컴퓨터를 껐어요', on: 1 }
+};
+const homeSpan = (kind, r) => { const it = HOME_ITEMS[kind]; return r & 1 ? [it.d, it.w] : [it.w, it.d]; };
+// 방 안에 들어가는지: 벽 안쪽, 문 앞은 비워 둔다 ('' = 들어감)
+function homeFit(rm, kind, x, z, r) {
+  const [w, d] = homeSpan(kind, r); if (x < 0 || z < 0 || x + w > rm.iw || z + d > rm.id) return '벽에 걸려요';
+  if (!HOME_ITEMS[kind].flat) for (let a = x; a < x + w; a++) if (z + d > rm.id - 2 && Math.abs(a + .5 - rm.iw / 2) < 1.1) return '문 앞은 비워 둬요';
+  return '';
+}
+// 겹치는 가구 (양탄자는 양탄자끼리만 겹침을 본다)
+const homeHit = (list, kind, i, x, z, r) => { const [w, d] = homeSpan(kind, r); return list.find(t => { if (t[1] !== i || !!HOME_ITEMS[t[0]].flat !== !!HOME_ITEMS[kind].flat) return false; const [a, b] = homeSpan(t[0], t[4]); return x < t[2] + a && t[2] < x + w && z < t[3] + b && t[3] < z + d; }) || null; };
 const landHome = (L, i, x, z) => (Array.isArray(L.homes) ? L.homes : []).find(h => h.i === i && x >= h.x && x < h.x + HOME_SIZES[h.s].w && z >= h.z && z < h.z + HOME_SIZES[h.s].d) || null;
 const landSite = (L, i, x, z) => {
   const t = LAND_SITES.find(t => t.i === i && x >= t.x0 && x <= t.x1 && z >= t.z0 && z <= t.z1 && (!t.need || landHas(L, t.need))); if (t) return t;
@@ -1410,7 +1428,12 @@ function saveGuard(raw, cat, opt = {}) {
         }
         if (L.placed !== undefined && !Array.isArray(L.placed)) { fail('land.placed'); L.placed = []; }
         if ((L.placed || []).length > LAND_MAX_ITEMS) fail('land.placed');
+        const inside = [];
         L.placed = (L.placed || []).slice(0, LAND_MAX_ITEMS).filter(it => {
+          if (Array.isArray(it) && typeof it[1] === 'string' && it[1].startsWith('in')) {   // 집 안 가구: 있는 집, 아는 가구, 방 안, 겹치지 않게
+            const h = (L.homes || []).find(h => it[1] === 'in' + h.n), ok = !!h && it.length === 5 && own(HOME_ITEMS, it[0]) && [it[2], it[3], it[4]].every(Number.isInteger) && it[4] >= 0 && it[4] <= 3 && !homeFit(HOME_SIZES[h.s], it[0], it[2], it[3], it[4]) && !homeHit(inside, it[0], it[1], it[2], it[3], it[4]);
+            if (ok) inside.push(it); else fail('land.placed'); return ok;
+          }
           const ok = Array.isArray(it) && it.length === 5 && LAND_ITEM_IDS.includes(it[0]) && LAND_ISLANDS.includes(it[1]) && [it[2], it[3], it[4]].every(Number.isInteger)
             && it[4] >= 0 && it[4] <= 3 && open.has(landChunkKey(it[1], it[2], it[3])) && !seen.has(`${it[1]}:${it[2]},${it[3]}`), site = ok && landSite(L, it[1], it[2], it[3]);
           if (site && site.need) { d.coins = Math.min(100000000, d.coins + LAND_PRICE[it[0]]); return false; }   // 나중에 건물이 들어선 자리의 물건: 코인으로 돌려준다
@@ -1853,7 +1876,7 @@ function renderHUD() {
   const outside = World.area() === 'village', inLand = World.area() === 'land';
   const inObby = World.area() === 'obby';
   $('#roomTabs').hidden = outside || inObby || inLand; $('#villageTabs').hidden = !outside; $('#landTabs').hidden = !inLand;
-  if (inLand) landTabsSync(); else if (landMode) landEnd();
+  if (inLand) landTabsSync(); else if (landMode) landEnd(); else landTipShow();
   const engE = engState(), engN = engE.stage === null || engE.stage === undefined ? null : engNext();
   syncAreaTabs();
   $('#engBar').hidden = egg || inObby || bathing || !!placing || !!round;
@@ -3208,6 +3231,7 @@ const World = (() => {
   function petClip(walking, inAir, riding) {
     if (inAir) return 'jump';
     if (st.trick && CLIP_OF_TRICK[st.trick]) return CLIP_OF_TRICK[st.trick];
+    if (landSeat && pet && pet.gait && !st.trick) return landSeat[2];   // 내 집 가구: 침대에는 엎드리고 소파·의자에는 앉는다
     if ((st.trick === 'beg' || st.trick === 'lie') && pet && pet.gait && !walking) return st.trick;   // 강아지만: 조르기·엎드리기(걸을 때는 풀어서 앉은 채 미끄러지지 않게)
     if (walking && !riding) return st.run || st.area === 'obby' ? 'run' : 'walk';
     const pp = typeof P === 'function' ? P() : null;
@@ -4111,6 +4135,7 @@ const World = (() => {
   const turn = (a, b, k) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * Math.min(1, k); };
 
   function goTo(x, z, run, arrive) {
+    landUnseat();
     if (st.area === 'village') { const [lx, lz] = clampVillage(x - VX, z); st.path = villagePath(st.x - VX, st.z, lx, lz).map(([a, b]) => [a + VX, b]); }
     else if (st.area === 'land') st.path = [[clamp(x, LX + landBounds.x0 + .3, LX + landBounds.x1 - .3), clamp(z, landBounds.z0 + .3, landBounds.z1 - .3)]];   // 내 땅: 곧장 걷다가 막히면 멈춘다
     else { [x, z] = clampToRoom(x, z); st.path = pathTo(x, z); }
@@ -5308,6 +5333,53 @@ const World = (() => {
     const F = { wood: ['floor', '#EFC590'], dark: ['floor', '#B98256'], rug: ['rug', '#F7CBD6'], tile: ['tile', '#FFFFFF'], mint: ['tile', '#CDEFE0'] }[HOME_FLOORS[h.g]];
     const f = mesh(BOX, '', W / 2, -.1, D / 2, W, .2, D, landBase, { receive: true, cast: false, mat: texToon(F[0], F[1], W / 3, D / 3) }); f.userData.floor = true; pickL.push(f);
   }
+  // 가구와 가전 모양 (앞 = +z). 움직이는 부분은 합치지 않고 fx에 담는다
+  const HMAT = {}, hm = c => HMAT[c] || (HMAT[c] = new T.MeshBasicMaterial({ color: c }));
+  let homeFx = [], homeOn = {}, landSeat = null;
+  function homeItemMesh(kind, parent, still0) {
+    const g = new T.Group(), mv = []; (parent || landG).add(g); bakeOn = !still0;
+    const wood = (c, a = 1, b = .5) => ({ mat: texToon('planks', c, a, b), outline: 1.012 }), live = f => { const b = bakeOn; bakeOn = false; const o = f(); bakeOn = b; return o; }, legs = (w, d, h, c = '#9A6A43') => { for (const x of [-w, w]) for (const z of [-d, d]) mesh(CYL, c, x, h / 2, z, .05, h, .05, g); };
+    let fx = null;
+    if (kind === 'bed') { rb('', 0, .26, 0, 1.84, .3, 2.84, .08, g, wood('#D9A06E', 1, 1.4)); rb('', 0, .75, -1.36, 1.84, 1.1, .16, .08, g, wood('#C98A5A')); rb('#FFFFFF', 0, .5, .04, 1.7, .26, 2.6, .1, g); rb('', 0, .56, .52, 1.76, .24, 1.7, .1, g, { mat: cloth('#FF9EB0', 2, 2), outline: 1.01 }); rb('', 0, .66, -.3, 1.78, .1, .34, .05, g, { mat: cloth('#FFF3E6', 2, .5) }); rb('', 0, .74, -.92, 1.2, .2, .5, .1, g, { mat: cloth('#FFFFFF', 1, .5) }); legs(.8, 1.3, .2); }
+    else if (kind === 'sofa') { const c = cloth('#8FC9F2', 2), c2 = cloth('#B5DDF8', 1.2); rb('', 0, .32, .02, 2.8, .36, .86, .12, g, { mat: c, outline: 1.015 }); rb('', 0, .72, -.32, 2.8, .8, .26, .12, g, { mat: c, outline: 1.015 }); for (const x of [-1.3, 1.3]) rb('', x, .5, .04, .26, .6, .86, .12, g, { mat: c, outline: 1.02 }); for (const x of [-.58, .58]) rb('', x, .52, .08, 1.12, .2, .68, .09, g, { mat: c2 }); rb('', -.85, .8, -.08, .44, .42, .16, .08, g, { mat: cloth('#FFE27A', .6) }).rotation.set(-.25, .2, .15); legs(1.2, .3, .14); }
+    else if (kind === 'chair') { rb('', 0, .48, 0, .7, .1, .68, .04, g, wood('#E0A875')); rb('', 0, .56, .02, .6, .08, .58, .04, g, { mat: cloth('#FF9EB0', .6) }); rb('', 0, 1, -.31, .66, .5, .08, .04, g, wood('#E0A875')); for (const x of [-.28, .28]) mesh(CYL, '#9A6A43', x, .7, -.31, .04, .6, .04, g); legs(.28, .26, .46); }
+    else if (kind === 'table') { rb('', 0, .7, 0, 1.84, .1, .9, .05, g, wood('#EBC08C', 1, .5)); legs(.8, .34, .68); mesh(CYL, '#FFFFFF', -.3, .77, .02, .26, .03, .26, g); for (let i = 0; i < 4; i++) mesh(CYL, '#D99A5B', -.38 + (i % 2) * .16, .81 + (i > 1 ? .03 : 0), -.05 + (i >> 1) * .15, .08, .03, .08, g, { cast: false }); mesh(CYL, '#8FC9F2', .42, .84, .05, .08, .18, .08, g); }
+    else if (kind === 'closet') { rb('', 0, 1.1, 0, 1.84, 2.1, .84, .06, g, wood('#E9C79A', 1, 1)); mesh(BOX, '#5A4636', 0, 1.1, .41, 1.66, 1.84, .03, g, { cast: false }); mesh(CYL, '#B9C6D0', 0, 1.82, .44, .025, 1.6, .025, g, { cast: false }).rotation.z = Math.PI / 2; for (const [x, c] of [[-.6, '#FF9EB0'], [-.3, '#8FC9F2'], [0, '#FFE27A'], [.3, '#9ADB86'], [.6, '#CDBBFF']]) rb(c, x, 1.4, .45, .22, .72, .05, .03, g, { cast: false });
+      for (const sx of [-1, 1]) live(() => { const h = group(sx * .9, 1.1, .45, g); rb('', -sx * .44, 0, .03, .87, 1.94, .06, .03, h, wood('#F3D6AE', .5, 1)); mesh(SPH, '#FFD54F', -sx * .78, 0, .1, .05, .05, .05, h); mv.push(h); }); fx = (k) => { mv[0].rotation.y = -k * 1.9; mv[1].rotation.y = k * 1.9; }; }
+    else if (kind === 'shelf') { rb('', 0, .95, -.3, 1.84, 1.84, .08, .03, g, wood('#C98A5A', 1, 1)); for (const x of [-.9, .9]) rb('', x, .95, 0, .08, 1.84, .7, .03, g, wood('#D9A06E', .4, 1)); for (const y of [.08, .68, 1.28, 1.86]) rb('', 0, y, 0, 1.84, .08, .7, .03, g, wood('#D9A06E', 1, .4)); const C = ['#FF8FA3', '#7FC8FF', '#FFE27A', '#9ADB86', '#CDBBFF', '#FFB35C']; for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) if ((i + r * 4) % 7 !== 5) { const h = .34 + ((i * 7 + r * 3) % 4) * .04; rb(C[(i * 5 + r) % 6], -.74 + i * .18, .12 + r * .6 + h / 2, .05, .14, h, .42, .02, g, { cast: false }); } }
+    else if (kind === 'rug') { const a = cloth('#F7B8C6', 3, 2), b = cloth('#FFF3E6', 2.4, 1.6); rb('', 0, .015, 0, 2.9, .03, 1.9, .01, g, { cast: false, receive: true, mat: a }); rb('', 0, .025, 0, 2.5, .03, 1.5, .01, g, { cast: false, receive: true, mat: b }); rb('', 0, .035, 0, 2.3, .03, 1.3, .01, g, { cast: false, receive: true, mat: a }); mesh(STAR, '#FFE27A', 0, .05, 0, .3, .3, .05, g, { cast: false }).rotation.x = -Math.PI / 2; }
+    else if (kind === 'plant') { mesh(CYL, '#F0A56E', 0, .24, 0, .26, .48, .26, g, { outline: 1.03 }); mesh(CYL, '#F7BE90', 0, .47, 0, .3, .1, .3, g); mesh(CYL, '#7A4E33', 0, .53, 0, .25, .02, .25, g, { cast: false }); for (let i = 0; i < 9; i++) { const a = i * 2.4, q = .1 + (i % 3) * .1; const m = mesh(SPH, ['#6CC46C', '#86D67E', '#5DB45F'][i % 3], Math.cos(a) * q, .8 + i * .08, Math.sin(a) * q, .13, .3, .06, g); m.rotation.set(Math.sin(a) * .7, -a, -Math.cos(a) * .7); } }
+    else if (kind === 'lamp') { mesh(CYL, '#8C6A5A', 0, .04, 0, .26, .08, .26, g); mesh(CYL, '#C9A27A', 0, .9, 0, .035, 1.7, .035, g); const sh = live(() => { const m = new T.Mesh(LAMPG || (LAMPG = new T.CylinderGeometry(.24, .4, .46, 20, 1, false)), hm('#E8D6BE')); m.position.y = 1.78; g.add(m); const p = new T.Mesh(CYL, GLOW || (GLOW = new T.MeshBasicMaterial({ color: '#FFE9A8', transparent: true, opacity: .32, depthWrite: false }))); p.position.y = .05; p.scale.set(1.3, .01, 1.3); g.add(p); return [m, p]; }); fx = k => { sh[0].material = hm(k > .5 ? '#FFF0B8' : '#E8D6BE'); sh[1].visible = k > .5; }; }
+    else if (kind === 'sink') { rb('', 0, .44, 0, 1.9, .86, .86, .05, g, wood('#BFE8D8', 1, .6)); rb('#FFFFFF', 0, .92, 0, 1.94, .1, .92, .04, g, { outline: 1.01 }); for (const x of [-.46, .46]) { rb('#DDF5EC', x, .46, .44, .84, .66, .04, .03, g, { cast: false }); mesh(CYL, '#9AA9B5', x, .72, .49, .02, .3, .02, g, { cast: false }).rotation.z = Math.PI / 2; } mesh(BOX, '#AEBCC6', .4, .975, .06, .7, .02, .5, g, { cast: false }); mesh(BOX, '#8C9BA6', .4, .985, .06, .6, .02, .4, g, { cast: false }); mesh(CYL, '#C3CED6', .4, 1.18, -.28, .035, .42, .035, g); mesh(CYL, '#C3CED6', .4, 1.38, -.14, .03, .3, .03, g).rotation.x = Math.PI / 2; rb('#FFE27A', -.5, 1.06, -.1, .4, .18, .3, .04, g);
+      const wt = live(() => { const m = new T.Mesh(CYL, hm('#9FDCFF')); m.position.set(.4, 1.18, 0); m.scale.set(.035, .38, .035); g.add(m); return m; }); fx = (k, t) => { wt.visible = k > .5; wt.scale.x = wt.scale.z = .035 + Math.sin(t * 20) * .006; }; }
+    else if (kind === 'fridge') { const c = '#BDEBDD'; rb(c, 0, 1.02, -.08, .92, 1.98, .72, .09, g, { outline: 1.015 }); mesh(BOX, '', 0, 1.34, .285, .78, 1.12, .02, g, { mat: basic('#F4FCFF'), cast: false }); for (const y of [1, 1.35, 1.65]) mesh(BOX, '#C9DCE6', 0, y, .31, .76, .03, .06, g, { cast: false }); for (const [x, y, q] of [[-.22, 1.12, '#FF6B6B'], [0, 1.12, '#FFB35C'], [.22, 1.12, '#9ADB86'], [-.18, 1.47, '#FFFFFF'], [.15, 1.47, '#FFE27A'], [0, 1.77, '#CDBBFF']]) mesh(SPH, q, x, y, .34, .09, .09, .06, g, { cast: false }); rb('#D6F5EB', 0, .42, .32, .86, .66, .08, .04, g, { cast: false }); rb('#FFFFFF', 0, .64, .39, .4, .05, .05, .02, g, { cast: false });
+      live(() => { const h = group(-.43, 1.38, .3, g); rb('#D6F5EB', .43, 0, .04, .86, 1.2, .08, .04, h, { outline: 1.01 }); rb('#FFFFFF', .74, 0, .12, .06, .46, .05, .02, h); mesh(SPH, '#FF8FA3', .3, .3, .09, .06, .06, .02, h); mesh(SPH, '#FFE27A', .48, .18, .09, .05, .05, .02, h); mv.push(h); }); fx = k => { mv[0].rotation.y = -k * 1.75; }; }
+    else if (kind === 'oven') { rb('#F4F1EC', 0, .5, -.02, .94, .98, .82, .05, g, { outline: 1.015 }); mesh(BOX, '#35435A', 0, 1.01, -.02, .86, .03, .76, g, { cast: false }); for (const [x, z] of [[-.2, -.2], [.2, -.2], [-.2, .16], [.2, .16]]) mesh(CYL, '#6B7A90', x, 1.03, z, .13, .02, .13, g, { cast: false }); for (let i = 0; i < 4; i++) mesh(CYL, '#FF8FA3', -.3 + i * .2, .88, .41, .045, .05, .045, g, { cast: false }).rotation.x = Math.PI / 2; rb('#DAD4CB', 0, .42, .4, .8, .62, .05, .03, g, { cast: false }); mesh(CYL, '#9AA9B5', 0, .7, .47, .025, .62, .025, g, { cast: false }).rotation.z = Math.PI / 2;
+      const w = live(() => { const m = new T.Mesh(BOX, hm('#3A2F2A')); m.position.set(0, .4, .43); m.scale.set(.6, .38, .02); g.add(m); const ck = []; for (let i = 0; i < 3; i++) { const c = new T.Mesh(SPH, hm('#B5722F')); c.position.set(-.18 + i * .18, .36, .445); c.scale.set(.07, .045, .01); g.add(c); ck.push(c); } return [m, ck]; }); fx = (k, t) => { w[0].material = hm(k > .5 ? '#FFB347' : '#3A2F2A'); w[1].forEach((c, i) => { c.visible = k > .5; c.scale.y = .045 + Math.max(0, Math.sin(t * 2 + i)) * .03; }); }; }
+    else if (kind === 'washer') { rb('#FFFFFF', 0, .52, -.02, .92, 1.02, .82, .07, g, { outline: 1.015 }); rb('#DCE6F0', 0, .92, .4, .84, .16, .03, .02, g, { cast: false }); mesh(CYL, '#8FC9F2', -.28, .92, .43, .05, .04, .05, g, { cast: false }).rotation.x = Math.PI / 2; mesh(BOX, '', .16, .92, .425, .26, .07, .02, g, { mat: basic('#7ED9C3'), cast: false }); mesh(CYL, '#B9C6D0', 0, .46, .4, .33, .05, .33, g, { cast: false }).rotation.x = Math.PI / 2;
+      const q = live(() => { const d = group(0, .46, .43, g), b = new T.Mesh(CYL, hm('#BFE6FA')); b.rotation.x = Math.PI / 2; b.scale.set(.27, .02, .27); d.add(b); for (const [a, c] of [[0, '#FF9EB0'], [2.1, '#FFE27A'], [4.2, '#CDBBFF']]) { const m = new T.Mesh(SPH, hm(c)); m.position.set(Math.cos(a) * .13, Math.sin(a) * .13, .02); m.scale.set(.1, .08, .02); d.add(m); } const bb = []; for (let i = 0; i < 4; i++) { const m = new T.Mesh(SPH, hm('#E4F7FF')); m.scale.setScalar(.05); g.add(m); bb.push(m); } return [d, bb]; }); fx = (k, t) => { if (k > .5) q[0].rotation.z = t * 5; q[1].forEach((m, i) => { const u = (t * .5 + i * .25) % 1; m.visible = k > .5; m.position.set(-.3 + i * .2, 1.05 + u * .7, .1 + Math.sin(t * 2 + i) * .08); }); }; }
+    else if (kind === 'tv') { rb('', 0, .28, 0, 1.84, .46, .66, .05, g, wood('#D9A06E', 1, .4)); for (const x of [-.45, .45]) rb('#F0C596', x, .28, .32, .8, .32, .05, .03, g, { cast: false }); rb('#35435A', 0, 1.14, -.08, 1.76, 1.06, .1, .05, g, { outline: 1.015 }); mesh(CYL, '#35435A', 0, .56, -.08, .28, .06, .16, g);
+      const q = live(() => { const m = new T.Mesh(BOX, hm('#24304A')); m.position.set(0, 1.14, -.02); m.scale.set(1.6, .9, .02); g.add(m); const c = [0, 1, 2].map(i => { const a = new T.Mesh(SPH, hm(['#FF8FA3', '#FFE27A', '#7ED9C3'][i])); a.scale.set(.15, .15, .02); g.add(a); return a; }); return [m, c]; }); fx = (k, t) => { q[0].material = hm(k > .5 ? '#9FE3FF' : '#24304A'); q[1].forEach((a, i) => { a.visible = k > .5; a.position.set(-.45 + i * .45, 1.05 + Math.abs(Math.sin(t * 3 + i * .8)) * .24, .005); }); }; }
+    else if (kind === 'aircon') { rb('#FFFFFF', 0, 1, -.08, .74, 1.96, .6, .1, g, { outline: 1.015 }); rb('#DCEBF5', 0, 1.56, .22, .56, .5, .04, .03, g, { cast: false }); for (let i = 0; i < 5; i++) mesh(BOX, '#A9C4D6', 0, 1.4 + i * .08, .25, .5, .02, .03, g, { cast: false }); mesh(BOX, '#EEF3F7', 0, .6, .225, .5, .8, .01, g, { cast: false });
+      const q = live(() => { const l = new T.Mesh(SPH, hm('#8C9BA6')); l.position.set(0, 1.16, .24); l.scale.set(.05, .05, .02); g.add(l); const w = []; for (let i = 0; i < 6; i++) { const m = new T.Mesh(SPH, hm(i % 2 ? '#DFF4FF' : '#BDE6FF')); g.add(m); w.push(m); } return [l, w]; }); fx = (k, t) => { q[0].material = hm(k > .5 ? '#5BD98A' : '#8C9BA6'); q[1].forEach((m, i) => { const u = (t * .7 + i / 6) % 1; m.visible = k > .5; m.position.set((i % 3 - 1) * .16 + Math.sin(t * 3 + i) * .05, 1.56 - u * .5, .3 + u * 1.3); m.scale.set(.03, .03, .1 * (1 - u) + .03); }); }; }
+    else if (kind === 'computer') { rb('', 0, .7, 0, 1.84, .09, .88, .04, g, wood('#F3D6AE', 1, .5)); for (const x of [-.86, .86]) rb('', x, .34, 0, .08, .68, .8, .03, g, wood('#E0B888', .4, .4)); rb('#35435A', -.2, 1.2, -.2, 1, .66, .07, .04, g, { outline: 1.015 }); mesh(CYL, '#35435A', -.2, .82, -.2, .05, .2, .05, g); mesh(CYL, '#35435A', -.2, .755, -.2, .18, .03, .14, g); rb('#FFFFFF', -.2, .77, .2, .76, .04, .24, .02, g); for (let i = 0; i < 12; i++) mesh(BOX, ['#FFD0DA', '#CDEBFF', '#FFF0B8'][i % 3], -.47 + (i % 6) * .11, .795, .15 + (i > 5 ? .1 : 0), .09, .015, .07, g, { cast: false }); mesh(SPH, '#FF9EB0', .32, .78, .2, .06, .035, .09, g); rb('#CDBBFF', .68, 1, -.1, .26, .52, .54, .04, g, { outline: 1.02 });
+      const q = live(() => { const m = new T.Mesh(BOX, hm('#24304A')); m.position.set(-.2, 1.2, -.155); m.scale.set(.9, .56, .02); g.add(m); const a = new T.Mesh(new T.PlaneGeometry(.84, .5), ABCM || (ABCM = new T.MeshBasicMaterial({ map: abcTex() }))); a.position.set(-.2, 1.2, -.142); a.userData.abc = true; g.add(a); return [m, a]; }); fx = (k, t) => { q[1].visible = k > .5; q[1].scale.setScalar(1 + Math.sin(t * 4) * .025); }; }
+    bakeOn = false; if (!still0) bake(g);
+    return { g, fx };
+  }
+  let LAMPG = null, GLOW = null, ABCM = null;
+  const abcTex = () => { const c = document.createElement('canvas'); c.width = 168; c.height = 100; const g = c.getContext('2d'); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, 168, 100); g.font = 'bold 56px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; ['A', 'B', 'C'].forEach((t, i) => { g.fillStyle = ['#FF6B7A', '#4FA8E8', '#57B86A'][i]; g.fillText(t, 32 + i * 52, 54); }); return new T.CanvasTexture(c); };
+  function homeItems(L, g) {
+    homeFx = []; landUnseat();
+    L.placed.forEach((t, n) => {
+      if (t[1] !== landIsland || !HOME_ITEMS[t[0]]) return;
+      const [w, d] = homeSpan(t[0], t[4]), o = homeItemMesh(t[0], g); o.g.position.set(LX + t[2] + w / 2, 0, t[3] + d / 2); o.g.rotation.y = t[4] * Math.PI / 2; o.g.userData.use = 'furn:' + n; pickL.push(o.g);
+      if (o.fx) { const key = t.join(), k = homeOn[key] ? 1 : 0; o.fx(k, 0); homeFx.push({ key, k, fx: o.fx }); }
+    });
+  }
+  function homeAnim(dt) { for (const f of homeFx) { const want = homeOn[f.key] ? 1 : 0; if (f.k !== want) f.k = want ? Math.min(1, f.k + dt * 2.5) : Math.max(0, f.k - dt * 2.5); else if (!want) { if (f.off) continue; f.off = true; f.fx(0, st.t); continue; } f.off = false; f.fx(f.k, st.t); } }
+  // 가구에 앉아 있다가 걷기 시작하면 앉기 전 자리로 내려온다
+  function landUnseat() { if (!landSeat) return; st.x = landSeat[0]; st.z = landSeat[1]; st.lift = 0; landSeat = null; }
   // 높은 집 뒤로 가면 집을 옅은 상자로 바꿔 펫이 보이게 한다
   function landPeek() {
     const px = st.x - LX, t = landRoomOn ? null : landTall.find(q => Math.abs(px - q.x) < q.w / 2 && st.z < q.z0 + .2 && q.z0 - st.z < (q.h - 1) * 1.9);
@@ -5321,11 +5393,12 @@ const World = (() => {
   }
   // 물건은 바뀐 청크만 다시 만든다 (하나 놓을 때마다 온 땅을 다시 그리지 않게)
   function landItems(L) {
-    const by = {}; for (const it of L.placed) if (it[1] === landIsland) { const k = landChunkKey(it[1], it[2], it[3]); (by[k] || (by[k] = [])).push(it); }
+    const by = {}; for (const it of L.placed) if (it[1] === landIsland) { const k = landRoomOn ? landIsland + ':0,0' : landChunkKey(it[1], it[2], it[3]); (by[k] || (by[k] = [])).push(it); }
     for (const k of Object.keys(landChunkG)) {
       const g = landChunkG[k], list = by[k] || [], sig = JSON.stringify(list); if (g.userData.sig === sig) continue;
       if (g.userData.items) { const old = new Set(g.userData.items.children); landDispose(g.userData.items); g.remove(g.userData.items); for (let n = pickL.length - 1; n >= 0; n--) if (old.has(pickL[n])) pickL.splice(n, 1); }
       const box = g.userData.items = new T.Group(); g.userData.sig = sig; g.add(box);
+      if (landRoomOn) { homeItems(L, box); continue; }
       for (const it of list) { const o = landItemMesh(it[0], it[4], box); o.position.set(LX + it[2] + .5, 0, it[3] + .5); o.userData.use = `land:${it[2]},${it[3]}`; pickL.push(o); }
     }
   }
@@ -5339,7 +5412,7 @@ const World = (() => {
     if (landBase) { landDispose(landBase); landG.remove(landBase); }
     landChunkG = {}; pickL.length = 0; landResidents = [];
     if (landWater) { landG.remove(landWater); landWater.geometry.dispose(); landWater.material.dispose(); landWater = null; }
-    landIsland = landWhere(L); landRoomOn = null; landTall = []; if (landBase) landBase = null;
+    landIsland = landWhere(L); landRoomOn = null; homeFx = []; landSeat = null; landTall = []; if (landBase) landBase = null;
     if (landGridG) { landG.remove(landGridG); landGridG.geometry.dispose(); landGridG = null; }
     if (landIsland.startsWith('in')) { const prev = curPick; curPick = pickL; landRoom(L); curPick = prev; return landItems(L); }
     const keys = L.unlockedChunks.filter(c => c.startsWith(landIsland + ':')), has = new Set(keys);
@@ -5380,7 +5453,8 @@ const World = (() => {
   function landGridShow(on) {
     if (on && !landGridG && landG) {
       const n = Math.max(landBounds.x1 - landBounds.x0, landBounds.z1 - landBounds.z0);
-      landGridG = new T.GridHelper(n, n, '#FFFFFF', '#FFFFFF'); landGridG.material.transparent = true; landGridG.material.opacity = .35;
+      if (landRoomOn) { const P = [], W = landBounds.x1, D = landBounds.z1; for (let x = 0; x <= W; x++) P.push(x - n / 2, 0, -n / 2, x - n / 2, 0, D - n / 2); for (let z = 0; z <= D; z++) P.push(-n / 2, 0, z - n / 2, W - n / 2, 0, z - n / 2); const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); landGridG = new T.LineSegments(bg, new T.LineBasicMaterial({ color: '#FFFFFF' })); }
+      else landGridG = new T.GridHelper(n, n, '#FFFFFF', '#FFFFFF'); landGridG.material.transparent = true; landGridG.material.opacity = .35;
       landGridG.position.set(LX + landBounds.x0 + n / 2, .05, landBounds.z0 + n / 2); landG.add(landGridG);
     }
     if (landGridG) landGridG.visible = !!on;
@@ -5394,11 +5468,12 @@ const World = (() => {
       put(BOX, 0, .03, 0, q.w, .04, q.d); put(BOX, 0, h / 2, -.5, q.w - 1.2, h, q.d - 2); put(ROOF4, 0, h + .8, -.5, (q.w - .4) / 1.414, 1.6, (q.d - 1.2) / 1.414).geometry = ROOF45 || (ROOF45 = new T.ConeGeometry(1, 1, 4, 1, false, Math.PI / 4)); put(BOX, 0, .9, (q.d - 3) / 2 + .1, 1, 1.8, .1);
       landGhostG.position.set(LX + spec.x + q.w / 2, .01, spec.z + q.d / 2); return;
     }
-    landGhostG = landItemMesh(spec.kind, spec.r, landG);
+    const fg = spec.furn && homeItemMesh(spec.furn, landG, true); if (fg) { fg.fx && fg.fx(0, 0); fg.g.rotation.y = spec.r * Math.PI / 2; }
+    landGhostG = fg ? fg.g : landItemMesh(spec.kind, spec.r, landG);
     const mat = new T.MeshBasicMaterial({ color: spec.ok ? '#5BD98A' : '#FF6B6B', transparent: true, opacity: .55, depthWrite: false });
-    landGhostG.traverse(m => { if (m.isMesh) { m.material = mat; m.castShadow = false; } });
-    const pad = new T.Mesh(BOX, mat); pad.scale.set(.98, .02, .98); pad.position.y = .02; landGhostG.add(pad);
-    landGhostG.position.set(LX + spec.x + .5, .01, spec.z + .5);
+    landGhostG.traverse(m => { if (m.isMesh) { if (!(fg && spec.ok)) m.material = mat; m.castShadow = false; } });   // 놓을 수 있는 가구는 진짜 모습으로, 바닥만 초록
+    const pad = new T.Mesh(BOX, mat); pad.scale.set(fg ? HOME_ITEMS[spec.furn].w - .02 : .98, .02, fg ? HOME_ITEMS[spec.furn].d - .02 : .98); pad.position.y = .02; landGhostG.add(pad);
+    landGhostG.position.set(LX + spec.x + (fg ? spec.w : 1) / 2, .01, spec.z + (fg ? spec.d : 1) / 2);
   }
   // 걷기·달리기·탈것: 열린 청크 안, 단단한 물건과 건물 밖으로만. 막히면 한 축씩 미끄러진다
   function landMove(x, z, nx, nz) {
@@ -5508,7 +5583,7 @@ const World = (() => {
     if ((drive.x || drive.z) && p.hatched && !p.asleep && !bathing && !talking && st.area !== 'obby') {
       // 아이가 직접 조종하면 자동 걷기·가구 자리는 바로 풀고 그쪽으로 달린다
       const l = Math.min(1, Math.hypot(drive.x, drive.z)), a = Math.atan2(drive.x, drive.z), sp = (2.2 + 3.4 * l) * dt * (rideKind ? RIDE3[rideKind].mul : 1) * (st.speedMul ?? 1) * easeGo(dt, a);
-      st.path = []; st.mode = 'idle'; st.arrive = null; st.at = null; st.lift = 0; st.idleT = 6; st.driving = true; st.run = l > .55;
+      landUnseat(); st.path = []; st.mode = 'idle'; st.arrive = null; st.at = null; st.lift = 0; st.idleT = 6; st.driving = true; st.run = l > .55;
       let nx = st.x + Math.sin(a) * sp, nz = st.z + Math.cos(a) * sp;
       if (st.area === 'village') { [nx, nz] = clampVillage(nx - VX, nz); nx += VX; }
       else if (st.area === 'land') [nx, nz] = landMove(st.x, st.z, nx, nz);
@@ -5757,7 +5832,7 @@ const World = (() => {
     // 카메라: 펫을 부드럽게 따라간다 (점프 코스에서는 높이도 따라간다)
     const vill = st.area === 'village', inOb = st.area === 'obby', inLand = st.area === 'land';
     if (inLand) {
-      landCull(); landResAnim(dt); landPeek();
+      landCull(); landResAnim(dt); landPeek(); homeAnim(dt);
       st.camX += (clamp(st.x, LX + landBounds.x0 + 3, LX + landBounds.x1 - 3) - st.camX) * Math.min(1, dt * 2.5);
       st.camZ += (clamp(st.z, landBounds.z0 + 1, landBounds.z1 - 2) - st.camZ) * Math.min(1, dt * 2.5); st.camY = 0;
     } else if (inOb) { st.camX += (st.x - st.camX) * Math.min(1, dt * 4); st.camZ += (st.z - st.camZ) * Math.min(1, dt * 4); st.camY = (st.camY || 0) + (st.lift - (st.camY || 0)) * Math.min(1, dt * 3); }
@@ -6201,6 +6276,8 @@ const World = (() => {
     },
     landInside() { return st.area === 'land' && !!landRoomOn; },
     landGoTo(x, z, cb) { goTo(LX + x, z, true, cb); },
+    homeFlip(key) { return homeOn[key] = !homeOn[key]; },
+    landSit(x, z, y, face, lie) { const from = landSeat || [st.x, st.z]; st.path = []; st.mode = 'idle'; st.x = LX + x; st.z = z; st.lift = y; st.face = st.faceGoal = face; st.idleT = 12; landSeat = [from[0], from[1], lie && (!pet || !pet.acts || pet.acts.lie) ? 'lie' : 'sit']; st.trick = null; },
     landPut(x, z) { st.x = LX + x; st.z = z; st.path = []; st.mode = 'idle'; },
     landRoomFix() { const rm = homeRoom(WorldStore.get(), landIsland); if (rm) { st.x = clamp(st.x, LX + .6, LX + rm.iw - .6); st.z = clamp(st.z, .6, rm.id - .6); } st.path = []; },
     landRefresh(L) { if (landG && st.area === 'land') landRebuild(L); },
@@ -7235,11 +7312,12 @@ var landIn = 0;
 const homeOf = (L, n) => (L.homes || []).find(h => h.n === n) || null;
 const landWhere = L => landIn && homeOf(L, landIn) ? 'in' + landIn : L.activeIsland;
 const homeRoom = (L, i) => { const h = i.startsWith('in') ? homeOf(L, +i.slice(2)) : null; return h && HOME_SIZES[h.s]; };
+const itemOf = kind => LAND_ITEMS[kind] || HOME_ITEMS[kind];
 const landOpen = (L, i, x, z) => L.unlockedChunks.includes(landChunkKey(i, x, z));
 // 걸을 수 있는 곳: 열린 청크 안, 단단한 물건(울타리·나무·가로등)과 건물 밖
 function landFree(L, i, fx, fz) {
   const x = Math.floor(fx), z = Math.floor(fz), rm = homeRoom(L, i);
-  if (rm) return fx >= .5 && fx <= rm.iw - .5 && fz >= .5 && fz <= rm.id - .4;   // 집 안: 벽에서 조금 떨어져 걷는다
+  if (rm) return fx >= .5 && fx <= rm.iw - .5 && fz >= .5 && fz <= rm.id - .4 && !homeItemAt(L, i, x, z, true);   // 집 안: 벽에서 조금 떨어져, 가구를 돌아서 걷는다
   if (!landOpen(L, i, x, z)) return false;
   const site = landSite(L, i, x, z); if (site && site.solid) return false;
   const k = landItemAt(L, i, x, z); return k < 0 || !LAND_SOLID.includes(L.placed[k][0]);
@@ -7253,6 +7331,41 @@ function landCanPlace(L, i, x, z, blockers = []) {
   if (blockers.some(([bx, bz]) => Math.floor(bx) === x && Math.floor(bz) === z)) return '친구가 서 있는 자리예요';
   if (L.placed.length >= LAND_MAX_ITEMS) return `물건은 ${LAND_MAX_ITEMS}개까지 놓을 수 있어요`;
   return '';
+}
+// 그 칸에 있는 가구 (solid = 양탄자는 빼고). 가구가 양탄자보다 먼저
+function homeItemAt(L, i, x, z, solid) {
+  const on = L.placed.filter(t => { if (t[1] !== i || !HOME_ITEMS[t[0]]) return false; const [w, d] = homeSpan(t[0], t[4]); return x >= t[2] && x < t[2] + w && z >= t[3] && z < t[3] + d; });
+  return on.find(t => !HOME_ITEMS[t[0]].flat) || (solid ? null : on[0]) || null;
+}
+function homeCanPlace(L, kind, i, x, z, r, skip) {
+  const rm = homeRoom(L, i); if (!rm) return '집 안에서만 놓을 수 있어요';
+  const why = homeFit(rm, kind, x, z, r); if (why) return why;
+  if (homeHit(L.placed.filter(t => t !== skip), kind, i, x, z, r)) return '다른 가구와 겹쳐요';
+  return !skip && L.placed.length >= LAND_MAX_ITEMS ? `물건은 ${LAND_MAX_ITEMS}개까지 놓을 수 있어요` : '';
+}
+function homePlace(kind, i, x, z, r) {
+  const L = WorldStore.get(), it = HOME_ITEMS[kind]; if (!it) return '없는 물건이에요';
+  const why = homeCanPlace(L, kind, i, x, z, r & 3); if (why) return why;
+  if (S.coins < it.price) return '코인이 모자라요';
+  if (WorldStore.room() < 200) return '땅 저장 공간이 꽉 찼어요';
+  S.coins -= it.price; const item = [kind, i, x, z, r & 3]; L.placed.push(item); landLog({ t: 'place', item: item.slice() }); WorldStore.save(); return '';
+}
+function homeMove(item, x, z, r) {
+  const L = WorldStore.get(); if (!L.placed.includes(item)) return '옮길 가구가 없어요';
+  const why = homeCanPlace(L, item[0], item[1], x, z, r & 3, item); if (why) return why;
+  const old = item.slice(); item[2] = x; item[3] = z; item[4] = r & 3; landLog({ t: 'move', item: item.slice(), old }); WorldStore.save(); return '';
+}
+// 치우면 코인을 전부 돌려준다
+function homeTake(item) {
+  const L = WorldStore.get(), k = L.placed.indexOf(item); if (k < 0) return '치울 가구가 없어요';
+  L.placed.splice(k, 1); S.coins += HOME_ITEMS[item[0]].price; landLog({ t: 'remove', item: item.slice() }); WorldStore.save(); return '';
+}
+function homeUndo(a) {
+  const L = WorldStore.get(), same = t => t.every((v, n) => v === a.item[n]), now = L.placed.find(t => same(t)), price = HOME_ITEMS[a.item[0]].price, no = '그 자리에 다시 놓을 수 없어요';
+  if (a.t === 'place') { if (now) { L.placed.splice(L.placed.indexOf(now), 1); S.coins += price; } }
+  else if (a.t === 'move') { if (!now || homeCanPlace(L, now[0], now[1], a.old[2], a.old[3], a.old[4], now)) return no; now.splice(0, 5, ...a.old); }
+  else { if (homeCanPlace(L, ...a.item) || S.coins < price) { landUndo.push(a); return no; } L.placed.push(a.item.slice()); S.coins -= price; }
+  WorldStore.save(); return '';
 }
 const landUndo = [];   // 이번에 한 일 (되돌리기용, 저장하지 않는다)
 const landLog = a => { landUndo.push(a); if (landUndo.length > 40) landUndo.shift(); };
@@ -7274,6 +7387,7 @@ function landRemove(i, x, z) {
 }
 function landUndoLast() {
   const a = landUndo.pop(); if (!a) return '되돌릴 것이 없어요';
+  if (HOME_ITEMS[a.item[0]] && a.item[1].startsWith('in')) return homeUndo(a);
   const L = WorldStore.get(), [kind, i, x, z] = a.item, price = LAND_ITEMS[kind].price;
   if (a.t === 'place') { const k = landItemAt(L, i, x, z); if (k >= 0) { L.placed.splice(k, 1); S.coins += price; } }
   else { if (landCanPlace(L, i, x, z) || S.coins < price) { landUndo.push(a); return '그 자리에 다시 놓을 수 없어요'; } L.placed.push(a.item.slice()); S.coins -= price; }
@@ -7310,6 +7424,7 @@ function homeWhy(h, lv) {
   if (!old && (L.homes || []).length >= homeSlots(lv)) return (L.homes || []).length >= HOME_MAX ? `집은 ${HOME_MAX}채까지 지을 수 있어요` : `영어 Lv.${HOME_SLOT_LV[(L.homes || []).length]}부터 한 채 더 지을 수 있어요`;
   if (lv < S0.lv && !(old && old.s >= h.s)) return `${S0.name}은 영어 Lv.${S0.lv}부터 지을 수 있어요`;
   const why = homeBlock(L, h); if (why) return why;
+  if (old && h.s < old.s && L.placed.some(t => t[1] === 'in' + h.n && homeFit(S0, t[0], t[2], t[3], t[4]))) return '작은 집에는 안 들어가는 가구가 있어요. 먼저 옮기거나 치워요';
   if (L.placed.some(t => t[1] === h.i && in0(t[2], t[3]))) return '놓아 둔 물건이 있어요. 다른 자리를 고르거나 먼저 치워요';
   if (S.coins < S0.price - (old ? HOME_SIZES[old.s].price : 0)) return '코인이 모자라요';
   return '';
@@ -7323,8 +7438,10 @@ function homeBuild(h, lv) {
 }
 function homeRemove(n) {
   const L = WorldStore.get(), h = homeOf(L, n); if (!h) return '허물 집이 없어요';
-  L.homes.splice(L.homes.indexOf(h), 1); S.coins += HOME_SIZES[h.s].price; WorldStore.save(); return '';
+  L.homes.splice(L.homes.indexOf(h), 1); S.coins += HOME_SIZES[h.s].price + homeGoods(L, n);
+  L.placed = L.placed.filter(t => t[1] !== 'in' + n); landUndo.length = 0; WorldStore.save(); return '';   // 안에 있던 가구 값도 돌려준다
 }
+const homeGoods = (L, n) => L.placed.filter(t => t[1] === 'in' + n).reduce((a, t) => a + HOME_ITEMS[t[0]].price, 0);
 const homeNew = L => ({ n: [1, 2, 3].find(n => !homeOf(L, n)), s: 0, w: 0, f: 0, p: 0, g: 0 });
 const LAND_RULES = { free: (i, x, z) => landFree(WorldStore.get(), i, x, z) };
 function goLand() {
@@ -7343,15 +7460,19 @@ var landMode = null;   // { t: 'build', kind, x, z, r } | { t: 'remove' }  (rend
 function landSavePos() { const p = World.landPos(); if (p && !p[0].startsWith('in')) { WorldStore.get().pos = p; } }
 function landTabsSync() {
   const L = WorldStore.get(), inside = World.landInside(); landTipShow();
-  document.querySelectorAll('#landTabs [data-land]').forEach(b => { b.hidden = (b.dataset.land === 'out' || b.dataset.land === 'homeedit') !== inside; }); if (inside) return;
+  document.querySelectorAll('#landTabs [data-land]').forEach(b => { const k = b.dataset.land; b.hidden = !(['remove', 'undo'].includes(k) || ['out', 'furn', 'fmove', 'homeedit'].includes(k) === inside); }); if (inside) return;
   $('#landTabs [data-land="isle"]').hidden = !landHas(L, 'isle2');
   $('#landTabs [data-land="garage"]').hidden = !landHas(L, 'garage');
   $('#landTabs [data-land="nation"]').hidden = !landHas(L, 'hall');
 }
-function landBarShow(msg) { const b = $('#buildBar'); b.hidden = !landMode; landTipShow(); if (!landMode) return; $('#buildMsg').textContent = msg; $('#bRot').hidden = landMode.t !== 'build'; $('#bOk').hidden = landMode.t === 'remove'; $('#bOk').textContent = landMode.t === 'home' ? '✅ 여기에 짓기' : '✅ 놓기'; }
+function landBarShow(msg) { const b = $('#buildBar'); b.hidden = !landMode; landTipShow(); if (!landMode) return; $('#buildMsg').textContent = msg; $('#bRot').hidden = landMode.t !== 'build'; $('#bOk').hidden = landMode.t === 'remove' || landMode.t === 'pick'; $('#bOk').textContent = landMode.t === 'home' ? '✅ 여기에 짓기' : '✅ 놓기'; }
 function landEnd() { landMode = null; World.landGhost(null); World.landGrid(false); landBarShow(''); }
 function landGhostUpdate() {
-  const m = landMode; if (!m || m.t === 'remove' || m.x === undefined) return;
+  const m = landMode; if (!m || m.t === 'remove' || m.t === 'pick' || m.x === undefined) return;
+  if (HOME_ITEMS[m.kind] && m.home) {
+    const a = homeAnchor(m), why = homeCanPlace(WorldStore.get(), m.kind, m.i, a[0], a[1], m.r, m.from), it = HOME_ITEMS[m.kind], [w, d] = homeSpan(m.kind, m.r);
+    World.landGhost({ furn: m.kind, w, d, x: a[0], z: a[1], r: m.r, ok: !why }); return landBarShow(why ? `🚫 ${why}` : `${it.e} ${it.name} · ${w}×${d}칸 · ${m.from ? '무료로 옮겨요' : it.price + '코인'}`);
+  }
   if (m.t === 'home') {
     const S0 = HOME_SIZES[m.h.s], h = homeAtTap(m), why = homeWhy(h, engState().level);
     World.landGhost({ home: S0, x: h.x, z: h.z, ok: !why }); return landBarShow(why ? `🚫 ${why}` : `🏡 ${S0.name} · 초록 자리에 지어요`);
@@ -7360,14 +7481,22 @@ function landGhostUpdate() {
   World.landGhost({ kind: m.kind, x: m.x, z: m.z, r: m.r, ok: !why });
   landBarShow(why ? `🚫 ${why}` : `${landItemInfo(m.kind, m.r)} · ✅ 놓기`);
 }
+// 누른 칸이 가구 한가운데. 벽 가까이를 누르면 벽에 붙인다
+const homeAnchor = m => { const rm = homeRoom(WorldStore.get(), m.i), [w, d] = homeSpan(m.kind, m.r); return [clamp(m.x - (w >> 1), 0, rm.iw - w), clamp(m.z - (d >> 1), 0, rm.id - d)]; };
 const homeAtTap = m => Object.assign({}, m.h, { i: m.i, x: m.x - (HOME_SIZES[m.h.s].w >> 1), z: m.z - (HOME_SIZES[m.h.s].d >> 1) });   // 누른 칸이 집 한가운데
 const LAND_OFFSET_X = -200;   // World 안 LX와 같은 값 (펫이 서 있는 칸 계산용)
 function landTap(hit) {
   const u = hit.o.userData;
   if (u.use === 'cabin') { if (!landMode) { sfx('tap'); landSavePos(); World.leaveLand('house'); } return true; }
-  if (u.use === 'homeout') { homeLeave(); return true; }
+  if (u.use === 'homeout' && !landMode) { homeLeave(); return true; }
   if (u.use && u.use.startsWith('mine:')) { if (!landMode) { homeEnter(+u.use.slice(5)); return true; } if (landMode.t === 'remove') { toast('집은 🔨 짓기 → 🏡 내 집에서 허물 수 있어요'); return true; } }
-  if (World.landInside()) return false;
+  if (World.landInside()) {
+    const L = WorldStore.get(), i = landWhere(L), isF = u.use && u.use.startsWith('furn:'), cell = World.landCellOf(hit.point), it = isF ? L.placed[+u.use.slice(5)] : homeItemAt(L, i, cell[1], cell[2]);
+    if (!landMode) { if (!isF || !it) return false; homeUse(it); return true; }
+    if (landMode.t === 'remove') { const why = homeTake(it); if (why) toast(why); else { sfx('coin'); World.landRefresh(L); renderHUD(); toast(`${HOME_ITEMS[it[0]].name} 값을 돌려받았어요`); } return true; }
+    if (landMode.t === 'pick') { if (!it) { toast('옮길 가구를 눌러요'); return true; } sfx('tap'); const [w, d] = homeSpan(it[0], it[4]); landMode = { t: 'build', home: true, kind: it[0], r: it[4], from: it, i, x: it[2] + (w >> 1), z: it[3] + (d >> 1) }; landGhostUpdate(); return true; }
+    Object.assign(landMode, { i, x: cell[1], z: cell[2] }); landGhostUpdate(); return true;
+  }
   if (u.use === 'garage' && !landMode) { openGarage(); return true; }
   if ((u.use === 'hall' || u.use === 'flag') && !landMode) { openNation(); return true; }
   if (u.use && u.use.startsWith('res:') && !landMode) { landTalk(u.use.slice(4)); return true; }
@@ -7400,7 +7529,7 @@ function openHome(n, draft) {
   const L = WorldStore.get(), lv = engState().level, old = homeOf(L, n), h = draft || (old ? Object.assign({}, old) : homeNew(L)), cost = HOME_SIZES[h.s].price - (old ? HOME_SIZES[old.s].price : 0);
   const sizes = HOME_SIZES.map((q, k) => { const lock = lv < q.lv && !(old && old.s >= k); return `<button class="item${h.s === k ? ' on' : ''}" data-hk="s" data-hv="${k}"${lock ? ' disabled' : ''}><span class="em">${lock ? '🔒' : homePic(Object.assign({}, h, { s: k }))}</span><span class="nm">${q.name}</span><span class="pr"><i class="coin"></i>${q.price}</span><span class="eff">${lock ? `영어 Lv.${q.lv}에 열려요` : `안 ${q.iw}×${q.id}칸`}</span></button>`; }).join('');
   const sw = (k, list, label) => `<h3 class="wear-h">${label}</h3><div class="home-sw">${list.map((c, v) => `<button data-hk="${k}" data-hv="${v}" class="${h[k] === v ? 'on' : ''}" style="background:${c}" aria-label="${label} ${v + 1}"${h[k] === v ? ' aria-pressed="true"' : ''}></button>`).join('')}</div>`;
-  const act = old ? `<button class="candy primary" id="hmSave" style="width:100%">✅ 이대로 바꾸기${cost ? ` (${cost > 0 ? cost + '코인' : -cost + '코인 돌려받기'})` : ''}</button><div class="home-acts"><button class="candy" id="hmMove">↔ 다른 자리로 옮기기</button><button class="candy" id="hmDel">🧹 허물기 (+${HOME_SIZES[old.s].price}코인)</button></div>` : `<button class="candy primary" id="hmGo" style="width:100%"${S.coins < cost ? ' disabled' : ''}>${S.coins < cost ? `코인이 ${cost - S.coins}개 모자라요` : `📍 자리 고르기 (${cost}코인)`}</button>`;
+  const act = old ? `<button class="candy primary" id="hmSave" style="width:100%">✅ 이대로 바꾸기${cost ? ` (${cost > 0 ? cost + '코인' : -cost + '코인 돌려받기'})` : ''}</button><div class="home-acts"><button class="candy" id="hmMove">↔ 다른 자리로 옮기기</button><button class="candy" id="hmDel">🧹 허물기 (+${HOME_SIZES[old.s].price + homeGoods(L, n)}코인)</button></div>` : `<button class="candy primary" id="hmGo" style="width:100%"${S.coins < cost ? ' disabled' : ''}>${S.coins < cost ? `코인이 ${cost - S.coins}개 모자라요` : `📍 자리 고르기 (${cost}코인)`}</button>`;
   openSheet(old ? '🎨 집 바꾸기' : '🏡 내 집 짓기', `${homePic(h, true)}<h3 class="wear-h">크기</h3><div class="grid">${sizes}</div>${sw('w', HOME_WALLS, '바깥벽')}${sw('f', HOME_ROOFS, '지붕')}${sw('p', HOME_PAPERS, '안 벽지')}${sw('g', ['#E3B680', '#9A6A43', '#F3B9C8', '#F4F1EC', '#BFE8D8'], '안 바닥')}${act}`, body => body.addEventListener('click', e => {
     const b = e.target.closest('[data-hk]');
     if (b) { if (b.disabled) return; h[b.dataset.hk] = +b.dataset.hv; sfx('tap'); const y = body.scrollTop, sh = body.closest('.sheet'), y2 = sh.scrollTop; openHome(n, h); const nb = document.querySelector('.sheet .sheet-body'); if (nb) { nb.scrollTop = y; nb.closest('.sheet').scrollTop = y2; } return; }
@@ -7421,13 +7550,35 @@ function openHome(n, draft) {
 }
 // 집이 들어선 자리에 펫이 서 있었으면 문 앞으로 비켜선다
 function homeStepOut(h) { const S0 = HOME_SIZES[h.s], x = World.st.x - LAND_OFFSET_X, z = World.st.z; if (x > h.x - .3 && x < h.x + S0.w + .3 && z > h.z - .3 && z < h.z + S0.d - .6) World.landPut(h.x + S0.w / 2, h.z + S0.d - .4); }
+// 가구·가전을 누르면: 가까이 가서 쓰고, 영어 이름을 들려준다
+function homeUse(t) {
+  const it = HOME_ITEMS[t[0]], [w, d] = homeSpan(t[0], t[4]), cx = t[2] + w / 2, cz = t[3] + d / 2, key = t.join(), on = it.on ? World.homeFlip(key) : true;
+  sfx(it.on ? (on ? 'pop' : 'tap') : 'tap'); if (on) engSay(it.en); say(on ? it.say : it.off || '문을 닫았어요', 2600);
+  if (it.seat) World.landGoTo(cx, cz, () => { if (World.landInside() && WorldStore.get().placed.includes(t)) World.landSit(cx, cz, it.seat, t[4] * Math.PI / 2 + (t[0] === 'bed' ? .9 : .25), t[0] === 'bed'); });
+  else if (on && t[0] === 'tv') World.trick('dance'); else if (on && t[0] === 'aircon') World.trick('perk');
+}
+const HOME_CATS = [['room', '🛏️ 방과 거실'], ['appl', '🔌 부엌과 가전'], ['deco', '🪴 꾸미기']];
+function openFurn() {
+  if (landMode) landEnd();
+  const card = ([id, it]) => `<button class="item" data-fn="${id}"><span class="em">${it.e}</span><span class="nm">${it.name}</span><span class="pr"><i class="coin"></i>${it.price}</span><span class="eff">${it.w}×${it.d}칸${it.seat ? ' · 앉을 수 있어요' : it.on ? ' · 누르면 움직여요' : ''}</span></button>`;
+  openSheet('🛋️ 무엇을 놓을까요?', `<p class="msub">고르면 방에 미리 보여요. 다른 바닥을 눌러 자리를 바꾸고 ↻로 돌려요. 치우면 코인을 모두 돌려받아요.</p>${HOME_CATS.map(([c, l]) => `<h3 class="wear-h">${l}</h3><div class="grid">${Object.entries(HOME_ITEMS).filter(([, it]) => it.cat === c).map(card).join('')}</div>`).join('')}`, body => body.addEventListener('click', e => {
+    const b = e.target.closest('[data-fn]'); if (!b) return; const L = WorldStore.get(), rm = homeRoom(L, landWhere(L)); if (!rm) return;
+    sfx('tap'); closeSheet(); landMode = { t: 'build', home: true, kind: b.dataset.fn, r: 0, i: landWhere(L), x: rm.iw >> 1, z: (rm.id >> 1) - 1 }; World.landGrid(true); landGhostUpdate();
+  }));
+}
+function homeOk(m) {
+  const [x, z] = homeAnchor(m), why = m.from ? homeMove(m.from, x, z, m.r) : homePlace(m.kind, m.i, x, z, m.r); if (why) { sfx('bad'); return toast(why); }
+  const L = WorldStore.get(); sfx('buy'); landEnd(); World.landRefresh(L); renderHUD(); if (m.from) return;
+  say(`${HOME_ITEMS[m.kind].name}! 눌러 볼까?`, 2600);
+  const rm = homeRoom(L, m.i), px = World.st.x - LAND_OFFSET_X; if (!landFree(L, m.i, px, World.st.z)) World.landPut(rm.iw / 2, rm.id - 1.4);   // 가구가 들어선 자리에 서 있었으면 문 앞으로 비켜선다
+}
 function homeEnter(n) {
   const L = WorldStore.get(), h = homeOf(L, n); if (!h || landIn) return;
   const S0 = HOME_SIZES[h.s]; sfx('tap');
-  World.landGoTo(h.x + S0.w / 2, h.z + S0.d - .5, () => { if (World.area() !== 'land' || landIn || !homeOf(L, n)) return; landSavePos(); landIn = n; World.enterLand(L, LAND_RULES, [S0.iw / 2, S0.id - 1.4], '집으로 들어가요'); });
+  World.landGoTo(h.x + S0.w / 2, h.z + S0.d - .5, () => { if (World.area() !== 'land' || landIn || !homeOf(L, n)) return; landSavePos(); landUndo.length = 0; landIn = n; World.enterLand(L, LAND_RULES, [S0.iw / 2, S0.id - 1.4], '집으로 들어가요'); });
 }
 function homeLeave() {
-  const L = WorldStore.get(), h = homeOf(L, landIn); landIn = 0; if (!h) return World.enterLand(L, LAND_RULES);
+  const L = WorldStore.get(), h = homeOf(L, landIn); landIn = 0; landEnd(); landUndo.length = 0; if (!h) return World.enterLand(L, LAND_RULES);
   sfx('tap'); const S0 = HOME_SIZES[h.s]; World.enterLand(L, LAND_RULES, [h.x + S0.w / 2, h.z + S0.d - .4], '밖으로 나가요');
 }
 // 처음 하는 아이를 위한 '다음에 할 일' 하나
@@ -7467,7 +7618,9 @@ $('#landTabs').addEventListener('click', e => {
   sfx('tap'); const k = b.dataset.land;
   if (k === 'home' || k === 'village') { landEnd(); landSavePos(); WorldStore.save(); return World.leaveLand(k); }
   if (k === 'out') return homeLeave();
-  if (k === 'homeedit') return openHome(landIn);
+  if (k === 'homeedit') { landEnd(); return openHome(landIn); }
+  if (k === 'furn') return openFurn();
+  if (k === 'fmove') { landEnd(); landMode = { t: 'pick' }; World.landGrid(true); return landBarShow('옮길 가구를 눌러요'); }
   if (k === 'build') return openLandBuild();
   if (k === 'remove') { landMode = { t: 'remove' }; World.landGhost(null); World.landGrid(true); return landBarShow('치울 물건을 눌러요 (코인을 모두 돌려받아요)'); }
   if (k === 'undo') { const why = landUndoLast(); if (why) toast(why); else { World.landRefresh(WorldStore.get()); renderHUD(); toast('되돌렸어요'); landGhostUpdate(); } return; }
@@ -7481,6 +7634,8 @@ $('#bRot').addEventListener('click', () => { if (landMode && landMode.t === 'bui
 $('#bOk').addEventListener('click', () => {
   const m = landMode; if (!m || m.t === 'remove') return;
   if (m.x === undefined) return toast('먼저 놓을 자리를 눌러요');
+  if (m.t === 'pick') return;
+  if (m.home) return homeOk(m);
   if (m.t === 'home') {
     const h = homeAtTap(m), why = homeBuild(h, engState().level); if (why) { sfx('bad'); return toast(why); }
     landEnd(); homeStepOut(h); World.landRefresh(WorldStore.get()); renderHUD(); if (m.moved) { sfx('buy'); return toast('집을 옮겼어요!'); }
@@ -10385,6 +10540,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '7.1', date: '1월 2일', items: ['🛋️ 내 집에 가구와 가전을 놓을 수 있어요! 침대, 소파, 냉장고, TV까지 16가지예요', '📺 눌러 보세요! 세탁기가 돌고 냉장고 문이 열리고, 영어 이름도 들려줘요', '🛏️ 침대를 누르면 강아지가 올라가 누워요'] },
   { v: '7.0', date: '1월 2일', items: ['🐕 강아지가 혼자서도 살아 움직여요! 기지개를 켜고, 몸을 부르르 털고, 킁킁 냄새를 맡아요', '🎾 엉덩이를 들고 엎드리면 같이 놀자는 뜻이에요', '🛁 목욕이 끝나면 물을 털고, 자고 일어나면 기지개를 켜요'] },
   { v: '6.9', date: '1월 2일', items: ['🏡 내 땅에 내 집을 지을 수 있어요! 크기와 벽, 지붕 색을 골라요', '🚪 집을 누르면 안으로 들어가요. 벽지와 바닥도 바꿀 수 있어요', '↔ 집은 언제든 옮길 수 있고, 허물면 코인을 모두 돌려받아요'] },
   { v: '6.8', date: '1월 2일', items: ['🌱 내 땅이 처음부터 네 배로 넓어졌어요! 놓아 둔 물건은 그대로 있어요', '📐 영어 레벨이 오를 때마다(Lv.17까지) 땅이 더 넓어져요', '🗺️ 📈 진행에서 내 땅 지도를 볼 수 있어요'] },

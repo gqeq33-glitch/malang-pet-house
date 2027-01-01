@@ -535,7 +535,7 @@ function landBox(coins = 100) {
   vm.createContext(box);
   vm.runInContext(`${section}\nconst persist = () => { saved++; }, World = { landRefresh: () => {} };
     ${html.slice(html.indexOf('const LAND_ITEMS = {'), html.indexOf('const LAND_RULES'))}
-    this.WorldStore = WorldStore; this.landPlace = landPlace; this.landRemove = landRemove; this.landUndoLast = landUndoLast; this.landRewards = landRewards; this.landGrow = landGrow; this.homeBuild = homeBuild; this.homeRemove = homeRemove; this.homeNew = homeNew; this.landFree = landFree; this.landCanPlace = landCanPlace;`, box);
+    this.WorldStore = WorldStore; this.landPlace = landPlace; this.landRemove = landRemove; this.landUndoLast = landUndoLast; this.landRewards = landRewards; this.landGrow = landGrow; this.homeBuild = homeBuild; this.homeRemove = homeRemove; this.homeNew = homeNew; this.homePlace = homePlace; this.homeMove = homeMove; this.homeTake = homeTake; this.homeItemAt = homeItemAt; this.landFree = landFree; this.landCanPlace = landCanPlace;`, box);
   return box;
 }
 const landCat = Object.assign({}, cat, { FRIENDS: table('somsom', 'kokkal', 'tosil') });
@@ -688,6 +688,41 @@ test('집 안: 벽 안에서만 걷고, 어디에 있었든 내 땅은 바깥에
   const b = landBox(1000), L = b.WorldStore.get(); b.homeBuild(Object.assign(b.homeNew(L), { i: 'home', x: 20, z: 10 }), 1);
   assert.equal(b.landFree(L, 'in1', 4, 3.5), true); assert.equal(b.landFree(L, 'in1', .2, 3), false); assert.equal(b.landFree(L, 'in1', 7.8, 3), false); assert.equal(b.landFree(L, 'in1', 4, 6.9), false); assert.equal(b.landFree(L, 'in2', 4, 3), false, '없는 집');
   assert.ok(html.includes('const first = !S.land; landIn = 0;')); assert.ok(html.includes("if (p && !p[0].startsWith('in'))"));
+});
+
+// ---------- 내 집 가구·가전 ----------
+function furnBox(coins = 2000) { const b = landBox(coins), L = b.WorldStore.get(); assert.equal(b.homeBuild(Object.assign(b.homeNew(L), { i: 'home', x: 20, z: 6 }), 20), ''); return [b, L]; }
+test('내 집 가구: 놓기·돌리기·옮기기·치우기·되돌리기에서 코인이 맞고, 벽·문 앞·다른 가구와 겹치지 않는다', () => {
+  const [b, L] = furnBox(1050), c = () => b.S.coins; assert.equal(c(), 1000);
+  assert.match(b.homePlace('bed', 'in2', 0, 0, 0), /집 안/); assert.match(b.homePlace('bed', 'home', 0, 0, 0), /집 안/); assert.match(b.homePlace('castle', 'in1', 0, 0, 0), /없는/); assert.equal(b.landPlace('bed', 'home', 12, 12, 0, []), '없는 물건이에요', '가구는 땅에 못 놓음');
+  assert.match(b.homePlace('bed', 'in1', 7, 0, 0), /벽/); assert.match(b.homePlace('bed', 'in1', 0, 5, 0), /벽/); assert.match(b.homePlace('fridge', 'in1', 3, 6, 0), /문 앞/); assert.equal(c(), 1000, '못 놓으면 코인을 안 낸다');
+  assert.equal(b.homePlace('bed', 'in1', 0, 0, 0), ''); assert.equal(c(), 940); assert.match(b.homePlace('tv', 'in1', 1, 2, 0), /겹쳐요/);
+  assert.equal(b.landFree(L, 'in1', 1.5, 2.5), false, '침대는 못 지나감'); assert.equal(b.landFree(L, 'in1', 2.5, 2.5), true);
+  assert.equal(b.homePlace('rug', 'in1', 2, 2, 0), ''); assert.equal(b.landFree(L, 'in1', 3.5, 2.5), true, '양탄자는 밟고 지나감'); assert.equal(b.homePlace('table', 'in1', 2, 2, 0), '', '양탄자 위에 탁자'); assert.match(b.homePlace('rug', 'in1', 3, 3, 1), /겹쳐요/); assert.equal(c(), 895);
+  const bed = b.homeItemAt(L, 'in1', 1, 2); assert.equal(bed[0], 'bed'); assert.equal(b.homeItemAt(L, 'in1', 2, 2)[0], 'table'); assert.equal(b.homeItemAt(L, 'in1', 4, 3)[0], 'rug');
+  assert.match(b.homeMove(bed, 2, 1, 0), /겹쳐요/); assert.deepEqual(plain(bed), ['bed', 'in1', 0, 0, 0], '못 옮기면 그대로'); assert.equal(b.homeMove(bed, 5, 0, 1), ''); assert.equal(c(), 895, '옮기기는 무료'); assert.equal(b.landFree(L, 'in1', 7.4, 1.5), false, '돌리면 3×2칸');
+  assert.equal(b.landUndoLast(), ''); assert.deepEqual(plain(L.placed.find(t => t[0] === 'bed')), ['bed', 'in1', 0, 0, 0]); assert.equal(c(), 895);
+  assert.equal(b.homeTake(L.placed.find(t => t[0] === 'bed')), ''); assert.equal(c(), 955); assert.equal(b.landUndoLast(), ''); assert.equal(c(), 895); assert.equal(L.placed.length, 3);
+  for (const read of [strictLand, fixLand]) { const r = read(save({ coins: c(), land: JSON.parse(JSON.stringify(L)) })); assert.equal(r.err, undefined); assert.deepEqual(plain(r.data.land.placed), plain(L.placed)); }
+  b.S.coins = 5; assert.match(b.homePlace('tv', 'in1', 5, 0, 0), /코인/);
+});
+test('내 집 가구: 집을 넓히면 그대로, 작은 집으로 줄일 때 안 들어가면 막고, 허물면 가구 값까지 돌려받는다', () => {
+  const [b, L] = furnBox(2050), h = o => Object.assign({}, plain(L.homes[0]), o); let c = b.S.coins;
+  for (let x = 0; x < 8; x++) for (const z of [0, 1, 2, 3, 4, 5, 6]) b.homePlace('plant', 'in1', x, z, 0);
+  const n = L.placed.length; assert.ok(n >= 48); assert.equal(b.S.coins, c - n * 12);
+  for (const s of [1, 2]) { assert.equal(b.homeBuild(h({ s }), 20), ''); const r = strictLand(save({ coins: b.S.coins, land: JSON.parse(JSON.stringify(L)) })); assert.equal(r.err, undefined, '넓힌 집에서도 모든 가구가 바른 자리'); assert.equal(r.data.land.placed.length, n); }
+  assert.equal(b.homeBuild(h({ s: 0 }), 20), ''); assert.equal(b.homeBuild(h({ s: 1 }), 20), ''); b.homePlace('tv', 'in1', 10, 0, 0); assert.match(b.homeBuild(h({ s: 0 }), 20), /작은 집/); assert.equal(L.homes[0].s, 1);
+  assert.equal(b.homeRemove(1), ''); assert.equal(b.S.coins, 2050, '집값과 가구 값을 모두 돌려받음'); assert.equal(L.placed.length, 0);
+});
+test('내 집 가구 저장 검사: 없는 집·모르는 가구·벽 밖·문 앞·겹침은 거부하고, 땅 물건과 섞이지 않는다', () => {
+  const L = placed => Object.assign(landBase(), { homes: [{ n: 1, i: 'home', x: 20, z: 6, s: 0, w: 0, f: 0, p: 0, g: 0 }], placed });
+  assert.equal(strictLand(save({ land: L([['tv', 'in1', 0, 0, 0], ['rug', 'in1', 0, 0, 0], ['tree', 'home', 0, 0, 0]]) })).err, undefined);
+  for (const t of [['tv', 'in2', 0, 0, 0], ['tree', 'in1', 0, 0, 0], ['tv', 'home', 10, 10, 0], ['toString', 'in1', 0, 0, 0], ['tv', 'in1', 7, 0, 0], ['tv', 'in1', -1, 0, 0], ['tv', 'in1', 3, 6, 0], ['tv', 'in1', 0, 0, 4], ['tv', 'in1', .5, 0, 0], ['tv', 'in1', 0, 0]]) assert.ok(strictLand(save({ land: L([t]) })).err, JSON.stringify(t));
+  const r = fixLand(save({ land: L([['tv', 'in1', 0, 0, 0], ['bed', 'in1', 1, 0, 0], ['lamp', 'in1', 4, 0, 0]]) })); assert.equal(r.err, undefined); assert.deepEqual(plain(r.data.land.placed).map(t => t[0]), ['tv', 'lamp']);
+});
+test('내 집 가전: 냉장고·TV·세탁기·오븐·에어컨·컴퓨터가 있고, 가구마다 모양·영어 이름·한국어 말이 있다', () => {
+  const H = landConst('HOME_ITEMS'); for (const k of ['fridge', 'tv', 'washer', 'oven', 'aircon', 'computer']) assert.ok(H[k] && H[k].on && H[k].off, k);
+  for (const [k, it] of Object.entries(H)) { assert.ok(html.includes(`(kind === '${k}')`), k + ' 모양'); assert.ok(it.en && it.say && it.name && it.price > 0, k); }
 });
 
 // ---------- 자동차 조립 · 내 나라 ----------
