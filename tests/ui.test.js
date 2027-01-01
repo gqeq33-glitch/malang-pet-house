@@ -131,8 +131,8 @@ test('게임에서 부르는 효과음이 모두 만들어져 있다', () => {
   assert.ok(kinds.size >= 10);
   for (const k of kinds) assert.ok(new RegExp(`\\n  ${k}\\(b, t\\)`).test(fx), k);
 });
-test('소리: 외부 파일을 쓰지 않고, 영어 음성은 효과음 설정과 분리되어 있다', () => {
-  assert.ok(!/\.(mp3|ogg|wav|m4a)["']/.test(html));
+test('소리: 게임에 담은 댄스곡 하나 말고는 소리 파일을 쓰지 않고, 영어 음성은 효과음 설정과 분리되어 있다', () => {
+  assert.deepEqual(html.match(/[\w/.:-]+\.(mp3|ogg|wav|m4a)(?=["'])/g), ['assets/audio/kpop_puppy.mp3']);   // 01-01 사용자 요청: 게임 안에 담은 댄스곡 하나만 허용
   const a = html.slice(html.indexOf('function engSay'), html.indexOf('function engSay') + 200);
   assert.ok(!a.includes('S.sound'));
   assert.ok(html.includes('SND_VOL') && html.includes("id=\"setMusicVol\""));
@@ -949,4 +949,14 @@ test('영어 학년: 탭·나이 바꾸기·오늘의 모험·미니게임이 �
   // 어느 단계든 가장 어려운 카드 매칭(6쌍)을 채울 그림 낱말이 있다
   T.ENG.forEach((g, s) => { const pool = new Set(T.words.filter(x => x.e && !x.noPic && T.egMatchFits(x.stage, s) && x.w.length <= 9).map(x => x.e)); assert.ok(pool.size >= 6, `${g.name} ${pool.size}`); });
   assert.ok(T.words.filter(x => T.egMatchFits(x.stage, 3)).every(x => x.stage === 3));
+});
+
+test('댄스곡: 파일이 있고 오프라인에도 담기며, 영어 공부 장면에서는 틀지 않는다', () => {
+  const www = path.join(__dirname, '..', 'www'), sw = fs.readFileSync(path.join(www, 'sw.js'), 'utf8');
+  const a = html.indexOf('const KPOP = '), c = {}; vmx.createContext(c); vmx.runInContext(html.slice(a, html.indexOf('\n', a)) + ';this.K = KPOP;', c);
+  const size = fs.statSync(path.join(www, c.K.file)).size;
+  assert.ok(size > 300e3 && size < 1.5e6, String(size));
+  assert.ok(sw.includes(c.K.file));
+  assert.deepEqual([...c.K.on], ['game', 'obby']);
+  assert.ok(html.includes('id="setKpop"') && html.includes('if (Song.want(key)) { next = 0; return; }'));
 });

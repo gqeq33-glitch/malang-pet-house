@@ -1331,10 +1331,10 @@ function saveGuard(raw, cat, opt = {}) {
     const numMap = (o, k, max, re = ID) => { const m = sub(o, k); if (!m) return; for (const x of Object.keys(m)) { if (!re.test(x)) { fail(k); delete m[x]; continue; } num(m, x, 0, max, {}, k + '.' + x); } };
     const clean = scan(d, 0, 'save');
     Object.keys(d).forEach(k => delete d[k]); Object.assign(d, clean);
-    const TOP = ['v', 'sv', 'coins', 'sound', 'music', 'haptic', 'gfxOld', 'active', 'hats', 'rooms', 'room', 'lastTick', 'lastGift', 'best', 'story', 'parent', 'play', 'farm', 'missions', 'daily', 'rewardClaims', 'badges', 'friends', 'decor', 'dyes', 'wear', 'rides', 'rideSel', 'stickers', 'palId', 'palNote', 'pass', 'season', 'eng', 'duoSp', 'newsSeen', 'tut', 'dayEng', 'qa', 'musicVol', 'sfxVol', 'adv', 'hero', 'land', 'courses', 'recent'];
+    const TOP = ['v', 'sv', 'coins', 'sound', 'music', 'kpop', 'haptic', 'gfxOld', 'active', 'hats', 'rooms', 'room', 'lastTick', 'lastGift', 'best', 'story', 'parent', 'play', 'farm', 'missions', 'daily', 'rewardClaims', 'badges', 'friends', 'decor', 'dyes', 'wear', 'rides', 'rideSel', 'stickers', 'palId', 'palNote', 'pass', 'season', 'eng', 'duoSp', 'newsSeen', 'tut', 'dayEng', 'qa', 'musicVol', 'sfxVol', 'adv', 'hero', 'land', 'courses', 'recent'];
     for (const k of Object.keys(d)) if (!TOP.includes(k)) { fail(k); delete d[k]; }
     num(d, 'coins', 0, 100000000, { req: true, def: 0 });
-    bool(d, 'sound'); bool(d, 'music'); bool(d, 'haptic'); bool(d, 'gfxOld'); num(d, 'musicVol', 0, 2, { int: true }); num(d, 'sfxVol', 0, 2, { int: true }); if (d.sound === undefined) d.sound = true;
+    bool(d, 'sound'); bool(d, 'music'); bool(d, 'kpop'); bool(d, 'haptic'); bool(d, 'gfxOld'); num(d, 'musicVol', 0, 2, { int: true }); num(d, 'sfxVol', 0, 2, { int: true }); if (d.sound === undefined) d.sound = true;
     if (d.lastTick !== undefined && (typeof d.lastTick !== 'number' || !Number.isFinite(d.lastTick) || d.lastTick < 0)) { fail('lastTick'); delete d.lastTick; }
     if (d.lastTick === undefined || d.lastTick > now) d.lastTick = now;   // 기기 시계가 달라도 복원은 막지 않는다
     list(d, 'hats', cat.HATS, 200); if (!d.hats) d.hats = [];
@@ -8545,6 +8545,7 @@ function openSettings() {
     <button class="set-row" id="setSound"><span>${S.sound ? '🔊' : '🔈'} 효과음</span><b>${S.sound ? '켜짐' : '꺼짐'}</b></button>
     <button class="set-row" id="setMusic"><span>${S.music !== false ? '🎵' : '🔇'} 배경음악</span><b>${S.music !== false ? '켜짐' : '꺼짐'}</b></button>
     <button class="set-row" id="setMusicVol"><span>🎚️ 음악 크기</span><b>${['작게', '보통', '크게'][Number.isInteger(S.musicVol) ? S.musicVol : 1]}</b></button>
+    <button class="set-row" id="setKpop"><span>🎤 놀이 때 댄스곡</span><b>${S.kpop !== false ? '켜짐' : '꺼짐'}</b></button>
     <button class="set-row" id="setSfxVol"><span>🎚️ 효과음 크기</span><b>${['작게', '보통', '크게'][Number.isInteger(S.sfxVol) ? S.sfxVol : 1]}</b></button>
     <button class="set-row" id="setSoundTest"><span>🎵 소리 들어 보기</span><b>열기 ›</b></button>
     <button class="set-row" id="setHaptic"><span>📳 진동</span><b>${S.haptic !== false ? '켜짐' : '꺼짐'}</b></button>
@@ -8556,6 +8557,7 @@ function openSettings() {
   </div>`, body => {
     body.querySelector('#setSound').addEventListener('click', () => { S.sound = !S.sound; persist(); sfx('pop'); openSettings(); });
     body.querySelector('#setMusic').addEventListener('click', () => { S.music = S.music === false; persist(); Music.sync(); openSettings(); });
+    body.querySelector('#setKpop').addEventListener('click', () => { S.kpop = S.kpop === false; persist(); sfx('correct'); openSettings(); });
     for (const [id, key] of [['#setMusicVol', 'musicVol'], ['#setSfxVol', 'sfxVol']]) body.querySelector(id).addEventListener('click', () => { S[key] = ((Number.isInteger(S[key]) ? S[key] : 1) + 1) % 3; persist(); sfx('correct'); openSettings(); });
     body.querySelector('#setSoundTest').addEventListener('click', openSoundTest);
     body.querySelector('#setHaptic').addEventListener('click', () => { S.haptic = S.haptic === false; persist(); sfx('pop'); openSettings(); });
@@ -8902,6 +8904,30 @@ function musicStep(b, tune, step, t, dur, human = true, lite = MUSIC_LITE) {
     if (s8 % 4 === 2) { sndNoise(b, { t: at, d: .06, vol: vel(tune.perc > 2 ? .07 : .04), hp: 900, lp: 3200, to: b.music }); sndTone(b, { type: 'triangle', f: 330, f2: 250, t: at, d: .05, vol: vel(.035), a: .002, to: b.music }); }
   }
 }
+/* 노래가 있는 댄스곡(01-01): 미니게임과 점프 코스에서만 튼다. 영어 공부 때는 가사가 방해되니 틀지 않는다.
+   파일을 못 받으면(오프라인 첫 실행 등) 예전 연주곡이 그대로 나온다 */
+const KPOP = { file: 'assets/audio/kpop_puppy.mp3', name: '🎤 꼬리 살랑 우리 강아지 · 댄스곡', on: ['game', 'obby'], from: .053, bars: 32, bpm: 119.98, gain: .27 };
+const Song = (() => {
+  let buf = null, asked = false, src = null, g = null;
+  function load() {
+    if (asked || !AC) return;
+    asked = true;
+    fetch(KPOP.file).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))).then(b => { buf = b; }).catch(() => {});
+  }
+  function stop() {
+    if (!src) return;
+    const s = src, t = AC.currentTime; src = null;
+    g.gain.setTargetAtTime(.0001, t, .1);
+    try { s.stop(t + .6); } catch (e) {}
+  }
+  function play() {
+    if (src || !buf) return;
+    g = AC.createGain(); g.gain.setValueAtTime(.0001, AC.currentTime); g.gain.setTargetAtTime(KPOP.gain, AC.currentTime + .3, .15); g.connect(sndB.music);
+    src = AC.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = KPOP.from; src.loopEnd = Math.min(buf.duration, KPOP.from + KPOP.bars * 240 / KPOP.bpm); src.connect(g); src.start(AC.currentTime + .3, KPOP.from);
+  }
+  // 이 장면에서 댄스곡을 트는가(틀면 true → 연주곡은 쉰다)
+  return { stop, want(key) { if (!(key === 'kpop' || KPOP.on.includes(key) && S.kpop !== false)) { stop(); return false; } load(); if (!buf) return false; play(); return true; }, get playing() { return !!src; } };
+})();
 const Music = (() => {
   let timer = 0, step = 0, next = 0, tuneKey = '', started = false, nextChirp = 0, forced = null;
   const off = () => !S || S.music === false || document.hidden || restOpen || $('#home').hidden;
@@ -8918,10 +8944,11 @@ const Music = (() => {
   function schedule() {
     if (!AC || !sndB) return;
     const vol = SND_VOL[Number.isInteger(S && S.musicVol) ? S.musicVol : 1];
-    if (off()) { sndB.music.gain.setTargetAtTime(.0001, AC.currentTime, .08); next = 0; return; }
-    const key = scene(), tune = MUSIC_TUNES[key], dur = 60 / tune.bpm / 2;
+    if (off()) { Song.stop(); sndB.music.gain.setTargetAtTime(.0001, AC.currentTime, .08); next = 0; return; }
+    const key = scene(), tune = MUSIC_TUNES[key] || MUSIC_TUNES.game, dur = 60 / tune.bpm / 2;
     if (key !== tuneKey) { tuneKey = key; step = 0; next = AC.currentTime + .35; sndB.music.gain.setValueAtTime(.0001, AC.currentTime); }
     sndB.music.gain.setTargetAtTime(MUSIC_GAIN * vol * (speaking() ? .22 : 1), AC.currentTime, speaking() ? .06 : .35);
+    if (Song.want(key)) { next = 0; return; }
     if (!next || next < AC.currentTime) next = AC.currentTime + .05;
     while (next < AC.currentTime + .3) { musicStep(sndB, tune, step, next, dur); step++; next += dur; }
     // 마을의 작은 새소리
@@ -8935,7 +8962,7 @@ const Music = (() => {
 })();
 function openSoundTest() {
   const stop = () => Music.force(null), fxNames = { correct: '정답', coin: '코인', up: '성공', fanfare: '레벨업', magic: '마법', treasure: '보물', train: '기차', flip: '카드', bad: '틀림', jump: '점프', hatch: '알 깨기', pop: '터치' };
-  openSheet('🎵 소리 들어 보기', `<p class="msub">곡을 누르면 바로 들을 수 있어요. 배경음악이 꺼져 있으면 먼저 켜 주세요.</p><div class="eg-list">${Object.entries(MUSIC_TUNES).map(([k, t]) => `<button class="candy" data-tune="${k}">${escapeHTML(t.name)}</button>`).join('')}</div><h3 class="wear-h">효과음</h3><div class="snd-fx">${Object.entries(fxNames).map(([k, n]) => `<button class="candy" data-fx="${k}">${n}</button>`).join('')}</div><button class="candy" id="sndBack" style="width:100%;margin-top:10px">‹ 설정으로</button>`, body => body.addEventListener('click', ev => {
+  openSheet('🎵 소리 들어 보기', `<p class="msub">곡을 누르면 바로 들을 수 있어요. 배경음악이 꺼져 있으면 먼저 켜 주세요.</p><div class="eg-list">${[...Object.entries(MUSIC_TUNES), ['kpop', KPOP]].map(([k, t]) => `<button class="candy" data-tune="${k}">${escapeHTML(t.name)}</button>`).join('')}</div><h3 class="wear-h">효과음</h3><div class="snd-fx">${Object.entries(fxNames).map(([k, n]) => `<button class="candy" data-fx="${k}">${n}</button>`).join('')}</div><button class="candy" id="sndBack" style="width:100%;margin-top:10px">‹ 설정으로</button>`, body => body.addEventListener('click', ev => {
     const t = ev.target.closest('[data-tune]'), f = ev.target.closest('[data-fx]');
     if (t) { Music.force(t.dataset.tune); body.querySelectorAll('[data-tune]').forEach(b => b.classList.toggle('primary', b === t)); return; }
     if (f) return sfx(f.dataset.fx);
@@ -10057,6 +10084,7 @@ function goStand() { World.area() === 'village' ? World.goVillage('garden', true
 const NEWS = [
   { v: '6.1', date: '1월 1일', items: ['🏡 마을 집들이 환해졌어요! 분홍 집, 하늘 집, 연두 집… 벽 색이 또렷하게 보여요', '🧱 파란 지붕과 보라 지붕에도 기와를 한 장 한 장 얹고, 집 아래에는 돌을 쌓았어요'] },
   { v: '6.0', date: '1월 1일', items: ['📚 영어 학년이 이제 딱 맞아요! 학년 탭을 누르면 그 학년의 다음 레슨이 나오고, 공부 단계도 바로 바꿀 수 있어요', '🃏 단어 카드 매칭에 3~4학년, 5~6학년 낱말이 나와요'] },
+  { v: '6.0', date: '1월 1일', items: ['🎤 새 댄스곡 "꼬리 살랑 우리 강아지"! 미니게임과 점프 코스에서 신나게 들려요. 설정에서 끌 수도 있어요'] },
   { v: '5.9', date: '12월 31일', items: ['🏠 집이 더 진짜 같아졌어요! 반들반들한 마루와 타일, 보들보들한 깔개와 이불을 가까이서 봐요', '🏘️ 마을 돌길에 진짜 돌을 깔고, 지붕에는 기와를, 나무에는 울퉁불퉁한 껍질을 입혔어요'] },
   { v: '5.8', date: '12월 31일', items: ['🐶 강아지가 이제 소리를 내요! 멍멍 짖고, 킁킁 냄새 맡고, 쿨쿨 코를 골아요. 큰 강아지는 낮게, 작은 강아지는 높게 짖어요', '🐾 만지는 곳마다 반응이 달라요. 코, 귀, 배, 발, 등, 꼬리… 일곱 군데를 모두 찾아봐요'] },
   { v: '5.7', date: '12월 31일', items: ['🦴 새 영어 놀이 "물어 와 놀이"! Bring me the ball! 하고 들리면 맞는 물건을 눌러요. 강아지가 달려가서 물어 와요', '🎨 나이에 따라 색깔, 크기, 뜻으로 찾는 부탁도 나와요'] },
