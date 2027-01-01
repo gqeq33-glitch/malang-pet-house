@@ -161,6 +161,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #4BB8A0;outline-offse
 .sh-songs button[aria-pressed=true]{background:var(--butter);box-shadow:0 0 0 2.5px var(--ink) inset}
 .sh-acts{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:8px;width:100%;max-width:460px}.sh-acts .candy{padding:8px 6px;min-height:58px;font-size:16px;line-height:1.15;white-space:nowrap}.sh-acts small{display:block;font-size:13px}.sh-acts b{font-size:19px}
 .room:has(.show-ui) :is(.quest,.adv-card,.adv-act,.jump-mini,.ride-btn,.photo-btn,.emote-btn,.emote-tray,.bubble){display:none!important}
+.tune-at{display:grid;gap:8px;position:sticky;top:0;z-index:2;background:var(--paper);border-radius:16px;padding:10px;margin-bottom:10px;box-shadow:0 0 0 2px var(--ink) inset;text-align:center}
+.tune-places{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tune-places .candy{padding:8px 6px;font-size:15px;line-height:1.25}.tune-places small{display:block;font-size:13px;opacity:.8}.tune-places .candy[aria-pressed=true]{background:var(--butter)}
 .ob-tip{position:absolute;top:60px;left:16px;right:16px;margin:0 auto;text-align:center;font-family:var(--display);font-size:15px;color:#fff;background:rgba(43,54,75,.86);border-radius:14px;padding:6px 14px;width:fit-content;line-height:1.35;word-break:keep-all;text-wrap:balance}
 .joy{position:absolute;left:18px;bottom:18px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.45);box-shadow:0 0 0 3px rgba(53,67,90,.55) inset;pointer-events:auto;touch-action:none;display:grid;place-items:center}
 .joy i{width:56px;height:56px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 3px var(--ink) inset,0 4px 0 rgba(53,67,90,.3)}
@@ -1392,9 +1394,10 @@ function saveGuard(raw, cat, opt = {}) {
     const numMap = (o, k, max, re = ID) => { const m = sub(o, k); if (!m) return; for (const x of Object.keys(m)) { if (!re.test(x)) { fail(k); delete m[x]; continue; } num(m, x, 0, max, {}, k + '.' + x); } };
     const clean = scan(d, 0, 'save');
     Object.keys(d).forEach(k => delete d[k]); Object.assign(d, clean);
-    const TOP = ['v', 'sv', 'coins', 'sound', 'music', 'kpop', 'haptic', 'gfxOld', 'active', 'hats', 'rooms', 'room', 'lastTick', 'lastGift', 'best', 'story', 'parent', 'play', 'farm', 'missions', 'daily', 'rewardClaims', 'badges', 'friends', 'decor', 'dyes', 'wear', 'rides', 'rideSel', 'stickers', 'palId', 'palNote', 'pass', 'season', 'eng', 'duoSp', 'newsSeen', 'tut', 'dayEng', 'qa', 'musicVol', 'sfxVol', 'adv', 'hero', 'land', 'courses', 'recent'];
+    const TOP = ['v', 'sv', 'coins', 'sound', 'music', 'kpop', 'haptic', 'gfxOld', 'active', 'hats', 'rooms', 'room', 'lastTick', 'lastGift', 'best', 'story', 'parent', 'play', 'farm', 'missions', 'daily', 'rewardClaims', 'badges', 'friends', 'decor', 'dyes', 'wear', 'rides', 'rideSel', 'stickers', 'palId', 'palNote', 'pass', 'season', 'eng', 'duoSp', 'newsSeen', 'tut', 'dayEng', 'qa', 'musicVol', 'sfxVol', 'adv', 'hero', 'land', 'courses', 'recent', 'tunes'];
     for (const k of Object.keys(d)) if (!TOP.includes(k)) { fail(k); delete d[k]; }
     num(d, 'coins', 0, 100000000, { req: true, def: 0 });
+    const tn = sub(d, 'tunes', ['house', 'village', 'land', 'myhome']); if (tn) for (const k of Object.keys(tn)) if (typeof tn[k] !== 'string' || !/^[a-z]{2,10}$/.test(tn[k])) { fail('tunes.' + k); delete tn[k]; }
     bool(d, 'sound'); bool(d, 'music'); bool(d, 'kpop'); bool(d, 'haptic'); bool(d, 'gfxOld'); num(d, 'musicVol', 0, 2, { int: true }); num(d, 'sfxVol', 0, 2, { int: true }); if (d.sound === undefined) d.sound = true;
     if (d.lastTick !== undefined && (typeof d.lastTick !== 'number' || !Number.isFinite(d.lastTick) || d.lastTick < 0)) { fail('lastTick'); delete d.lastTick; }
     if (d.lastTick === undefined || d.lastTick > now) d.lastTick = now;   // 기기 시계가 달라도 복원은 막지 않는다
@@ -6533,6 +6536,8 @@ const World = (() => {
     showJoin(on) { if (!show || st.area !== 'stage') return; show.join = on; showSpot(on); st.trick = null; },
     showFollow() { if (!show || !show.move) return; trick(SHOW_MOVES[show.move][2]); show.cheer = 1.2; },
     showCheer() { if (show) show.cheer = 2.5; if (!show.join) trick('hop'); },
+    // 마을 안에서 곡이 바뀌는 곳: 비, 캠핑장, 해변. 경계에서 곡이 왔다 갔다 하지 않게 나갈 때는 조금 더 멀리
+    tuneSpot() { if (raining) return 'rain'; const x = st.x - VX, k = st.tuneAt ? 1.6 : 0, a = Math.hypot(x + 7.6, st.z - 15) < 5 + k ? 'camp' : x > -.5 - k && x < 15 + k && st.z > 12 - k ? 'beach' : ''; return st.tuneAt = a; },
     showState() { return show && show.cast ? { move: show.move, beat: show.b, lead: show.lead, all: show.all, mouth: show.mouth, at: show.cast.map(d => d.pt.root.position.toArray().map(v => +v.toFixed(2))), clip: show.cast.map(d => d.pt.curClip) } : null; },
     exitShow(cb) {
       fadeTo(() => {
@@ -9147,7 +9152,7 @@ function openSettings() {
     <button class="set-row" id="setMusicVol"><span>🎚️ 음악 크기</span><b>${['작게', '보통', '크게'][Number.isInteger(S.musicVol) ? S.musicVol : 1]}</b></button>
     <button class="set-row" id="setKpop"><span>🎤 놀이 때 댄스곡</span><b>${S.kpop !== false ? '켜짐' : '꺼짐'}</b></button>
     <button class="set-row" id="setSfxVol"><span>🎚️ 효과음 크기</span><b>${['작게', '보통', '크게'][Number.isInteger(S.sfxVol) ? S.sfxVol : 1]}</b></button>
-    <button class="set-row" id="setSoundTest"><span>🎵 소리 들어 보기</span><b>열기 ›</b></button>
+    <button class="set-row" id="setSoundTest"><span>🎵 음악 고르기 · 소리 듣기</span><b>열기 ›</b></button>
     <button class="set-row" id="setHaptic"><span>📳 진동</span><b>${S.haptic !== false ? '켜짐' : '꺼짐'}</b></button>
     <button class="set-row" id="setGfx"><span>✨ 화면 품질</span><b>${S.gfxOld ? '가볍게' : '예쁘게'}</b></button>
     <button class="set-row" id="setHero"${HERO_ON ? '' : ' hidden'}><span>🧒 주인공(나)</span><b>${S.hero && S.hero !== 'none' ? HEROES[S.hero] : '펫만'}</b></button>
@@ -9392,7 +9397,7 @@ function openPhoto(i) {
   });
 }
 
-/* ---------- 배경음악: 이 게임을 위해 새로 쓴 어쿠스틱 곡 6개. 통기타·피아노·칼림바·콘트라베이스·쉐이커 ----------
+/* ---------- 배경음악: 이 게임을 위해 새로 쓴 곡 14개(장소 음악 11, 공연 댄스곡 3). 통기타·피아노·칼림바·콘트라베이스·쉐이커 ----------
    tonic = 으뜸음 미디 번호. chords = 마디별 [근음, 종류]. mel = 8분음표 칸마다 으뜸음 기준 반음 수, null = 이어서 또는 쉼 */
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const CHORDS = { M: [0, 4, 7], m: [0, 3, 7], M7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10] };
@@ -9412,6 +9417,30 @@ const MUSIC_TUNES = {
   game: { name: '🎮 영어 게임 · 살랑살랑 보사노바', bpm: 112, tonic: 60, lead: 'piano', alt: 'kalimba', comp: 'bossa', perc: 2, swing: 0, level: .92, scale: MAJOR,
     chords: [[0, 'M7'], [9, 'm7'], [2, 'm7'], [7, '7'], [4, 'm7'], [9, 'm7'], [2, 'm7'], [7, '7'], [5, 'M7'], [4, 'm7'], [2, 'm7'], [0, 'M7'], [5, 'M7'], [4, 'm7'], [2, 'm7'], [7, '7']],
     mel: [null, 7, 11, null, 12, null, 11, 7, 9, null, null, 7, 4, null, null, null, null, 5, 9, null, 12, null, 9, 5, 7, null, null, null, null, null, null, null, null, 7, 11, null, 14, null, 11, 7, 12, null, null, 9, 7, null, null, null, 14, null, 12, null, 9, null, 5, null, 11, null, null, null, 7, null, null, null, 16, null, null, 12, 9, null, 12, null, 14, null, null, 11, 7, null, null, null, 12, null, null, 9, 5, null, 9, null, 11, null, null, 7, 4, null, null, null, 16, null, null, 17, 16, null, 12, null, 14, null, null, 16, 14, null, 11, null, 12, null, 14, null, 17, null, 14, null, 11, null, null, null, 14, null, null, null] },
+  land: { name: '🌱 내 땅 · 바람 부는 언덕', bpm: 98, tonic: 67, lead: 'guitar', alt: 'kalimba', comp: 'strum', perc: 2, swing: .05, level: 1.15, scale: MAJOR,
+    chords: [[0, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [0, 'M'], [4, 'm7'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
+    mel: [4, null, 7, null, 12, null, 11, 9, 9, null, null, 5, 9, null, 12, null, 7, null, 4, null, 7, null, 9, null, 11, null, null, 9, 7, null, null, null, 12, null, 11, 9, 16, null, 12, null, 17, null, 16, 14, 12, null, 9, null, 7, null, 9, null, 12, null, 16, null, 14, null, null, null, null, null, 11, null, 9, null, 9, null, 12, null, 17, null, 16, null, null, 14, 12, null, 7, null, 11, null, 11, null, 16, null, 14, null, 12, null, null, 14, 16, null, null, null, 17, null, 16, null, 12, null, 14, null, 11, null, 14, null, 19, null, 16, 14, 12, null, null, null, 7, null, 4, null, 12, null, null, null, null, null, null, null] },
+  myhome: { name: '🏡 내가 지은 집 · 창가의 오후', bpm: 84, tonic: 60, lead: 'kalimba', alt: 'piano', comp: 'finger', perc: 1, swing: .12, level: .92, scale: MAJOR,
+    chords: [[0, 'M7'], [9, 'm7'], [5, 'M7'], [7, '7'], [0, 'M7'], [4, 'm7'], [5, 'M7'], [7, '7'], [2, 'm7'], [7, '7'], [4, 'm7'], [9, 'm7'], [5, 'M7'], [7, '7'], [0, 'M7'], [0, 'M7']],
+    mel: [16, null, null, 14, 12, null, null, 7, 9, null, null, 12, 16, null, null, null, 17, null, null, 16, 12, null, null, 9, 11, null, 9, null, 7, null, null, null, 16, null, null, 14, 12, null, null, 7, 11, null, null, 14, 19, null, null, null, 17, null, 16, null, 12, null, 9, null, 14, null, null, null, null, null, null, null, 14, null, 12, null, 9, null, 5, null, 7, null, null, 9, 11, null, 14, null, 16, null, 14, null, 11, null, 7, null, 12, null, null, 11, 9, null, null, null, 9, null, 12, null, 17, null, 16, null, 14, null, null, 12, 11, null, 14, null, 12, null, null, 7, 4, null, 7, null, 12, null, null, null, null, null, null, null] },
+  camp: { name: '🏕️ 캠핑장 · 모닥불 이야기', bpm: 76, tonic: 62, lead: 'guitar', alt: 'piano', comp: 'finger', perc: 1, swing: .1, level: 1.35, scale: MAJOR,
+    chords: [[0, 'M'], [4, 'm7'], [5, 'M'], [0, 'M'], [9, 'm7'], [5, 'M'], [2, 'm7'], [7, 'M'], [0, 'M'], [4, 'm7'], [5, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
+    mel: [7, null, null, null, 4, null, 7, null, 11, null, null, 9, 7, null, null, null, 9, null, null, null, 12, null, 9, null, 7, null, null, null, null, null, null, null, 9, null, null, 11, 12, null, null, null, 12, null, 9, null, 5, null, null, null, 5, null, null, 7, 9, null, null, null, 11, null, null, null, 7, null, null, null, 7, null, null, null, 4, null, 7, null, 11, null, null, 12, 16, null, null, null, 17, null, null, 16, 12, null, 9, null, 7, null, null, 9, 12, null, null, null, 9, null, null, 12, 17, null, null, null, 14, null, null, 12, 11, null, null, null, 12, null, null, null, 7, null, 4, null, 0, null, null, null, null, null, null, null] },
+  beach: { name: '🏖️ 해변 · 물결 춤', bpm: 112, tonic: 65, lead: 'kalimba', alt: 'guitar', comp: 'bossa', perc: 2, swing: 0, level: .92, scale: MAJOR,
+    chords: [[0, 'M'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M'], [9, 'm7'], [2, 'm7'], [7, 'M'], [5, 'M'], [7, 'M'], [4, 'm7'], [9, 'm7'], [2, 'm7'], [7, 'M'], [0, 'M'], [0, 'M']],
+    mel: [7, null, 12, null, null, 12, 11, null, 9, null, 12, null, null, 16, null, null, 17, null, 16, null, 12, null, 9, null, 14, null, null, null, null, 11, 12, 14, 16, null, 12, null, null, 12, 14, null, 16, null, 12, null, 9, null, null, null, 14, null, 14, 12, 9, null, 5, null, 7, null, null, null, null, null, null, null, 9, null, 12, null, 17, null, null, 16, 14, null, 11, null, 7, null, null, null, 11, null, 14, null, 19, null, null, 16, 12, null, null, null, 9, null, null, null, 9, null, 12, null, 14, null, 17, null, 19, null, 17, null, 14, null, 11, null, 12, null, null, 7, 12, null, 16, null, 12, null, null, null, null, null, null, null] },
+  rain: { name: '☔ 비 오는 날 · 우산 산책', bpm: 80, tonic: 63, lead: 'piano', alt: 'kalimba', comp: 'finger', perc: 1, swing: .08, level: .88, scale: MAJOR,
+    chords: [[9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [4, 'm7'], [2, 'm7'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
+    mel: [16, null, null, null, 12, null, 9, null, 9, null, null, 12, 17, null, null, null, 16, null, 14, null, 12, null, null, null, 11, null, null, null, null, null, null, null, 16, null, null, null, 12, null, 9, null, 12, null, null, 9, 5, null, null, null, 7, null, 9, null, 12, null, null, null, 14, null, null, null, null, null, null, null, 17, null, null, 16, 12, null, null, null, 16, null, null, 14, 11, null, null, null, 14, null, null, 12, 9, null, null, null, 7, null, null, null, 12, null, null, null, 9, null, 12, null, 17, null, null, null, 14, null, null, 16, 14, null, 11, null, 12, null, null, null, null, null, 7, null, 12, null, null, null, null, null, null, null] },
+  star: { name: '🌟 공연장 · 별빛 점프', bpm: 124, tonic: 64, lead: 'piano', alt: 'kalimba', comp: 'pop', perc: 4, swing: 0, level: .8, scale: MAJOR,
+    chords: [[9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [7, 'M'], [4, 'm7'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
+    mel: [16, null, 16, 14, 12, null, 14, null, 12, null, 9, null, 12, null, 14, null, 16, null, 16, 14, 12, null, 7, null, 14, null, 14, 16, 14, null, 11, null, 16, null, 16, 14, 12, null, 14, null, 17, null, 16, null, 12, null, 9, null, 12, null, 12, 14, 16, null, 19, null, 19, null, null, null, 14, null, null, null, 21, null, null, 19, 17, null, 16, null, 14, null, 16, null, 19, null, null, null, 19, null, null, 16, 11, null, 14, null, 16, null, null, 14, 12, null, null, null, 17, null, 17, 16, 12, null, 14, null, 19, null, 19, 16, 14, null, 11, null, 12, null, 12, null, 16, null, 12, null, 12, null, null, null, null, null, null, null] },
+  heart: { name: '💗 공연장 · 두근두근 하트', bpm: 112, tonic: 67, lead: 'kalimba', alt: 'piano', comp: 'pop', perc: 4, swing: .06, level: .8, scale: MAJOR,
+    chords: [[0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [2, 'm7'], [4, 'm7'], [5, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M']],
+    mel: [7, null, 7, 9, 12, null, null, 12, 11, null, 9, null, 7, null, null, null, 9, null, 9, 11, 12, null, null, 16, 12, null, 11, null, 9, null, null, null, 7, null, 7, 9, 12, null, null, 16, 14, null, 12, null, 11, null, null, null, 12, null, 12, 14, 16, null, null, 12, 17, null, 16, null, 12, null, null, null, 14, null, null, 14, 17, null, 16, null, 16, null, null, 14, 11, null, null, null, 12, null, null, 12, 17, null, 16, null, 14, null, null, 16, 19, null, null, null, 16, null, 16, null, 12, null, 9, null, 17, null, 16, null, 12, null, 9, null, 11, null, 14, null, 19, null, 14, null, 12, null, null, null, null, null, null, null] },
+  party: { name: '🍬 공연장 · 젤리 파티', bpm: 128, tonic: 62, lead: 'piano', alt: 'kalimba', comp: 'pop', perc: 4, swing: 0, level: .8, scale: MAJOR,
+    chords: [[0, 'M'], [0, 'M'], [5, 'M'], [5, 'M'], [9, 'm7'], [9, 'm7'], [7, 'M'], [7, 'M'], [5, 'M'], [0, 'M'], [2, 'm7'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
+    mel: [12, null, 7, 12, 16, null, 12, null, 16, null, 14, 12, 7, null, null, null, 17, null, 12, 17, 21, null, 17, null, 21, null, 19, 17, 12, null, null, null, 16, null, 12, 16, 21, null, 16, null, 16, null, 14, 12, 9, null, null, null, 14, null, 11, 14, 19, null, 14, null, 19, null, 16, null, 14, null, 11, null, 9, null, 9, null, 12, null, 12, null, 16, null, 16, null, 12, null, null, null, 14, null, 14, null, 17, null, 17, null, 16, null, 14, null, 12, null, null, null, 17, null, 17, 16, 12, null, 14, null, 19, null, 19, 16, 14, null, null, null, 12, null, 12, null, 12, null, 16, null, 12, null, null, null, null, null, null, null] },
   sleep: { name: '🌙 잠자는 시간 · 자장가', bpm: 58, tonic: 60, lead: 'kalimba', comp: 'roll', perc: 0, swing: 0, level: .7, scale: MAJOR,
     chords: [[0, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [2, 'm7'], [7, 'M']],
     mel: [7, null, null, null, 4, null, null, null, 9, null, null, null, 5, null, null, null, 7, null, null, null, 12, null, null, null, 11, null, null, null, 7, null, null, null, 12, null, null, null, 7, null, null, null, 9, null, null, null, 12, null, null, null, 9, null, null, null, 5, null, null, null, 7, null, null, null, null, null, null, null] }
@@ -9491,11 +9520,23 @@ function musicStep(b, tune, step, t, dur, human = true, lite = MUSIC_LITE) {
     const w = [.15, 0, .12, .07, 0, .08, .13, .07][s8], up = s8 % 2; if (w) (up ? [...V].reverse().slice(0, 2) : [...V, V[0] + 12]).forEach((x, i) => gtr(x, i * .011, w * (1 - i * .08), up ? .9 : 1.7));
   } else if (tune.comp === 'bossa') {   // 보사노바 기타
     if ((barIn % 2 ? [0, 0, 1, 0, 1, 0, 0, 1] : [1, 0, 0, 1, 0, 0, 1, 0])[s8]) V.forEach((x, i) => gtr(x, i * .004, .12, 1.5));
+  } else if (tune.comp === 'pop') {   // 공연 댄스곡: 통통 튀는 화음과 베이스, 쿵·짝 박자
+    if ([0, 1, 0, 1, 1, 0, 1, 0][s8] && !(calm && s8 > 4)) V.forEach((x, i) => sndTone(b, { type: 'sawtooth', f: sndFreq(x + 12), t: at, d: dur * .8, vol: vel(partB ? .05 : .038), a: .006, to: b.music, lp: partB ? 2600 : 1900, det: i * 5 - 5 }));
+    if (!lite && s8 === 0) V.forEach(x => sndTone(b, { type: 'triangle', f: sndFreq(x), t: at, d: dur * 7.6, vol: vel(.045), a: .12, to: b.music, lp: 1200 }));
+    if (s8 !== 0 || barIn % 4) { const up = s8 === 7 ? 12 : s8 === 3 ? 7 : 0; if ([1, 0, 1, 1, 1, 0, 1, 1][s8]) sndTone(b, { type: 'triangle', f: sndFreq(root + up), t: at, d: dur * .85, vol: vel(.24), a: .006, to: b.music, lp: 700 }); } else low(root, .3, 1.6);
+    if (m !== null && !calm) sndTone(b, { type: 'square', f: sndFreq(tune.tonic + m), t: at, d: dur * 1.1, vol: vel(.05), a: .004, to: b.music, lp: 3200 });
   } else if (s8 === 0 || s8 === 4) [root + 12, ...V].slice(0, s8 ? 3 : 4).forEach((x, i) => smpPlay(b, 'guitar', s8 ? x + (i ? 0 : 7) : x, at + i * dur * .5, dur * 4, vel(s8 ? .07 : .1), { rev: .4, pan: -.15 }));   // roll: 천천히 굴리기
   // 콘트라베이스
-  if (tune.comp !== 'roll') {
+  if (tune.comp !== 'roll' && tune.comp !== 'pop') {
     const next = tune.tonic + tune.chords[(barIn + 1) % bars][0]; let nr = next; while (nr > 48) nr -= 12; while (nr < 37) nr += 12;
     if (s8 === 0) low(root, .27, 2.7); else if (s8 === 4) low(root + 7 > 50 ? root - 5 : root + 7, .2, 2.4); else if (s8 === 7 && barIn % 4 === 3) low(nr + (nr > root ? -2 : 2), .15, .9); else if (s8 === 3 && tune.perc > 1) low(root, .13, .8);
+  }
+  if (tune.comp === 'pop') {
+    const fill = barIn % 8 === 7;
+    if (s8 % 2 === 0 && !(calm && barIn < 4)) sndTone(b, { f: 138, f2: 46, t: at, d: .2, vol: vel(.34), a: .002, to: b.music });
+    if (s8 % 4 === 2 || fill && s8 > 5) { for (const k of [0, .012]) sndNoise(b, { t: at + k, d: .11, vol: vel(.1), hp: 900, lp: 5200, to: b.music }); }
+    sndNoise(b, { t: at, d: s8 % 2 ? .07 : .035, vol: vel(s8 % 2 ? .05 : .025), hp: 6500, to: b.music });
+    return;
   }
   // 타악기: 작은 쉐이커와 나무 상자
   if (tune.perc && !(calm && barIn < 4)) {
@@ -9531,6 +9572,9 @@ const Song = (() => {
     // 입 모양: 사람 목소리 높이(약 400~3000Hz)의 소리가 평소보다 커질 때 벌린다
     get voice() { an.getByteFrequencyData(bins); const hz = AC.sampleRate / an.fftSize, a = Math.round(400 / hz), b = Math.round(3000 / hz); let s = 0; for (let i = a; i <= b; i++) s += bins[i]; s /= b - a + 1; avg += (s - avg) * .03; return s < 12 ? 0 : clamp((s / Math.max(12, avg) - .92) * 4, 0, 1); } };
 })();
+// 장소마다 아이가 고른 곡 (S.tunes). 고르지 않으면 그 장소의 원래 곡
+const TUNE_PLACES = { house: '🏠 집', village: '🏘️ 마을', land: '🌱 내 땅', myhome: '🏡 지은 집' };
+const tunePick = k => { const t = S.tunes && S.tunes[k]; return t && Object.prototype.hasOwnProperty.call(MUSIC_TUNES, t) ? t : ''; };
 const Music = (() => {
   let timer = 0, step = 0, next = 0, tuneKey = '', started = false, nextChirp = 0, forced = null;
   const off = () => !S || S.music === false || document.hidden || restOpen || $('#home').hidden;
@@ -9540,7 +9584,8 @@ const Music = (() => {
     if (gameOn) { const g = document.querySelector('#game.eng'); return g ? (g.dataset.music || 'learn') : 'game'; }
     if (round) return 'game';
     if (p && p.asleep) return 'sleep';
-    const a = World.area(); return a === 'obby' ? 'obby' : a === 'village' ? 'village' : 'house';
+    const a = World.area(), my = k => tunePick(k) || k; if (a === 'obby') return 'obby'; if (a === 'land') return my(World.landInside() ? 'myhome' : 'land');
+    return a === 'village' ? tunePick('village') || World.tuneSpot() || 'village' : my('house');
   };
   // 영어를 읽는 동안에는 음악을 낮춰 발음이 잘 들리게 한다
   const speaking = () => engSpeaking > 0 || ('speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending));
@@ -9573,12 +9618,19 @@ const Music = (() => {
 })();
 function openSoundTest() {
   const stop = () => Music.force(null), fxNames = { correct: '정답', coin: '코인', up: '성공', fanfare: '레벨업', magic: '마법', treasure: '보물', train: '기차', flip: '카드', bad: '틀림', jump: '점프', hatch: '알 깨기', pop: '터치' };
-  openSheet('🎵 소리 들어 보기', `<p class="msub">곡을 누르면 바로 들을 수 있어요. 배경음악이 꺼져 있으면 먼저 켜 주세요.</p><div class="eg-list">${[...Object.entries(MUSIC_TUNES), ['kpop', KPOP]].map(([k, t]) => `<button class="candy" data-tune="${k}">${escapeHTML(t.name)}</button>`).join('')}</div><h3 class="wear-h">효과음</h3><div class="snd-fx">${Object.entries(fxNames).map(([k, n]) => `<button class="candy" data-fx="${k}">${n}</button>`).join('')}</div><button class="candy" id="sndBack" style="width:100%;margin-top:10px">‹ 설정으로</button>`, body => body.addEventListener('click', ev => {
-    const t = ev.target.closest('[data-tune]'), f = ev.target.closest('[data-fx]');
-    if (t) { Music.force(t.dataset.tune); body.querySelectorAll('[data-tune]').forEach(b => b.classList.toggle('primary', b === t)); return; }
-    if (f) return sfx(f.dataset.fx);
-    if (ev.target.closest('#sndBack')) { stop(); openSettings(); }
-  }));
+  let now = '';
+  const song = ([k, t]) => `<button class="candy" data-tune="${k}">${escapeHTML(t.name)}</button>`, places = () => Object.entries(TUNE_PLACES).map(([k, n]) => `<button class="candy" data-place="${k}" aria-pressed="${!!now && (tunePick(k) || k) === now}">${n}<small>${escapeHTML((MUSIC_TUNES[tunePick(k) || k].name.split(' · ')[1]))}</small></button>`).join('');
+  openSheet('🎵 음악 고르기', `<p class="msub">곡을 누르면 바로 들을 수 있어요. 마음에 들면 그 곡을 틀 곳을 눌러요.${S.music === false ? ' <b>지금 배경음악이 꺼져 있어요.</b>' : ''}</p><div class="tune-at" id="tuneAt"><b id="tuneMsg">먼저 곡을 골라요</b><div class="tune-places" id="tunePlaces" role="group" aria-label="이 곡을 틀 곳">${places()}</div><button class="candy" id="tuneReset">↺ 처음 곡으로</button></div><div class="eg-list">${[...Object.entries(MUSIC_TUNES), ['kpop', KPOP]].map(song).join('')}</div><h3 class="wear-h">효과음</h3><div class="snd-fx">${Object.entries(fxNames).map(([k, n]) => `<button class="candy" data-fx="${k}">${n}</button>`).join('')}</div><button class="candy" id="sndBack" style="width:100%;margin-top:10px">‹ 설정으로</button>`, body => {
+    const draw = () => { body.querySelector('#tunePlaces').innerHTML = places(); };
+    body.addEventListener('click', ev => {
+      const t = ev.target.closest('[data-tune]'), f = ev.target.closest('[data-fx]'), pl = ev.target.closest('[data-place]');
+      if (t) { const k = t.dataset.tune; Music.force(k); now = k === 'kpop' ? '' : k; body.querySelectorAll('[data-tune]').forEach(b => b.classList.toggle('primary', b === t)); body.querySelector('#tuneMsg').textContent = now ? '이 곡을 어디에서 틀까요?' : '이 노래는 놀이와 공연장에서 나와요'; return draw(); }
+      if (pl) { if (!now) return toast('먼저 곡을 골라요'); const k = pl.dataset.place; S.tunes = S.tunes || {}; if (now === k) delete S.tunes[k]; else S.tunes[k] = now; persist(); sfx('correct'); return draw(); }
+      if (ev.target.closest('#tuneReset')) { delete S.tunes; persist(); sfx('pop'); return draw(); }
+      if (f) return sfx(f.dataset.fx);
+      if (ev.target.closest('#sndBack')) { stop(); openSettings(); }
+    });
+  });
   const close = scrim && scrim.querySelector('[data-close]'); if (close) close.addEventListener('click', stop);
 }
 ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => { if (S && S.music !== false) Music.start(); }, { capture: true }));
@@ -9719,7 +9771,7 @@ const OBBY_MEDAL = [[35, 60], [40, 70], [40, 70], [45, 80], [60, 100]];
 const obbyMedal = (i, t) => !t ? '' : t <= OBBY_MEDAL[i][0] ? '🥇' : t <= OBBY_MEDAL[i][1] ? '🥈' : '🥉';
 const inShow = () => World.area() === 'obby' || World.area() === 'stage';   // 점프 코스·공연장: 집안일 버튼을 쉬게 하는 곳
 /* ---------- 말랑 공연장 ---------- */
-const SHOW_SONGS = [['kpop', '🎤 꼬리 살랑 우리 강아지'], ['obby', '🌀 폴짝폴짝'], ['village', '🌼 햇살 산책길'], ['game', '🎹 살랑살랑 보사노바']];
+const SHOW_SONGS = [['kpop', '🎤 꼬리 살랑 우리 강아지'], ['star', '🌟 별빛 점프'], ['heart', '💗 두근두근 하트'], ['party', '🍬 젤리 파티'], ['obby', '🌀 폴짝폴짝']];
 let showUI = null, showSong = 'kpop', showHearts = 0, showWord = '', showIn = 0;
 function startShow() {
   const p = P(); if (!p || !p.hatched || showUI) return;
@@ -10724,6 +10776,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '7.3', date: '1월 2일', items: ['🎵 새 노래 8곡! 내 땅, 지은 집, 캠핑장, 해변, 비 오는 날에 어울리는 곡이 나와요', '🎤 공연장에 새 댄스곡 별빛 점프, 두근두근 하트, 젤리 파티가 생겼어요', '🎧 설정 > 음악 고르기에서 집·마을·내 땅에 틀 곡을 직접 골라요'] },
   { v: '7.2', date: '1월 2일', items: ['🎤 마을에 말랑 공연장이 생겼어요! 강아지 아이돌 말랑 스타즈가 춤추고 노래해요', '🌟 내 강아지도 무대에 올라가 같이 춤출 수 있어요', '💃 화면의 JUMP, SPIN, WAVE를 보고 동작을 따라 해요'] },
   { v: '7.1', date: '1월 2일', items: ['🛋️ 내 집에 가구와 가전을 놓을 수 있어요! 침대, 소파, 냉장고, TV까지 16가지예요', '📺 눌러 보세요! 세탁기가 돌고 냉장고 문이 열리고, 영어 이름도 들려줘요', '🛏️ 침대를 누르면 강아지가 올라가 누워요'] },
   { v: '7.0', date: '1월 2일', items: ['🐕 강아지가 혼자서도 살아 움직여요! 기지개를 켜고, 몸을 부르르 털고, 킁킁 냄새를 맡아요', '🎾 엉덩이를 들고 엎드리면 같이 놀자는 뜻이에요', '🛁 목욕이 끝나면 물을 털고, 자고 일어나면 기지개를 켜요'] },

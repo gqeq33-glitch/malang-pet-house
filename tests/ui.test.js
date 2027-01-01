@@ -1057,3 +1057,17 @@ test('공연장: 고를 수 있는 노래가 모두 있고, 새로 저장하는 
   assert.ok(keys.length >= 4 && keys[0] === 'kpop'); for (const k of keys.slice(1)) assert.ok(new RegExp('\\n  ' + k + ': \\{ name:').test(html), k);
   assert.deepEqual([...new Set([...ui.matchAll(/\bS\.(\w+)/g)].map(m => m[1]))], ['music'], '저장에는 음악 켜기만 닿는다');
 });
+
+// ---------- 새 음악과 음악 고르기 ----------
+test('새 음악 8곡: 장소 곡 5개와 공연 댄스곡 3개가 있고, 장소마다 제 곡으로 이어진다', () => {
+  const T = musicData(); for (const k of ['land', 'myhome', 'camp', 'beach', 'rain', 'star', 'heart', 'party']) { assert.ok(T[k] && T[k].mel.length >= 128 && T[k].alt, k); assert.match(T[k].name, / · /, k + ' 이름'); }
+  for (const k of ['star', 'heart', 'party']) { assert.equal(T[k].comp, 'pop'); assert.ok(T[k].bpm >= 110, k + ' 신나는 빠르기'); }
+  assert.ok(html.includes("World.landInside() ? 'myhome' : 'land'") && html.includes("if (raining) return 'rain'") && html.includes("? 'camp' :") && html.includes("? 'beach' : ''"));
+  const pop = html.slice(html.indexOf("tune.comp === 'pop') {"), html.indexOf('// 타악기: 작은 쉐이커와 나무 상자')); assert.ok(pop.length > 500 && !/fetch|\.mp3/.test(pop), '파일 없이 만든다');
+});
+test('음악 고르기: 고른 곡만 저장하고, 없는 곡이면 원래 곡이 나오며, 영어 공부·잠자는 시간 곡은 바꾸지 않는다', () => {
+  const a = html.indexOf('const TUNE_PLACES = '), b = html.indexOf('const Music = (() => {', a), f = S => new Function('S', 'MUSIC_TUNES', html.slice(a, b) + '; return { pick: tunePick, at: TUNE_PLACES };')(S, musicData());
+  assert.deepEqual(Object.keys(f({}).at), ['house', 'village', 'land', 'myhome']);
+  assert.equal(f({}).pick('house'), ''); assert.equal(f({ tunes: { house: 'beach' } }).pick('house'), 'beach'); for (const bad of ['nothing', 'constructor', 'toString']) assert.equal(f({ tunes: { house: bad } }).pick('house'), '', bad);
+  assert.ok(html.includes("sub(d, 'tunes', ['house', 'village', 'land', 'myhome'])"), '저장 검사'); assert.ok(html.includes('id="tuneReset"'), '처음 곡으로');
+});
