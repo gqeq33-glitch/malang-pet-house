@@ -353,3 +353,27 @@ test('실력 점검은 1회와 2회를 번갈아 내고, 짧은 점검은 같은
   assert.equal(set(c.pick({ n: 1, turn: 1 }, 20)), 1); assert.equal(set(c.pick({ n: 2, turn: 0 }, 20)), 0);
   for (let i = 0; i < 30; i++) { const l = c.pick({ n: 0 }, 10), at = l.map(q => c.S[0].includes(q) ? c.S[0].indexOf(q) : c.S[1].indexOf(q)); assert.equal(l.length, 10); assert.equal(new Set(at).size, 10); assert.equal(l.filter(q => q.s).length, 3); }
 });
+test('긴 지문: 단계가 오를수록 길어지고, 문단마다 번역이 있으며 정답이 하나뿐이다', () => {
+  const c = {}; vm.createContext(c);
+  vm.runInContext(html.slice(html.indexOf('const LONG_READ = ['), html.indexOf('const longState')) + ';this.L = LONG_READ;', c);
+  const ids = new Set(units.map(u => u.id)), len = x => x.p.join(' ').split(/\s+/).length, lv = {};
+  assert.ok(c.L.length >= 6); assert.equal(new Set(c.L.map(x => x.id)).size, c.L.length);
+  for (const x of c.L) {
+    assert.ok(/^l[1-9]\d?$/.test(x.id), '저장 검사를 통과하는 이름: ' + x.id); assert.equal(x.p.length, x.k.length, x.id); assert.ok(x.min >= 2 && x.qs.length >= 2, x.id);
+    assert.ok(x.p.every(t => !KO.test(t)) && x.k.every(t => KO.test(t)), x.id); (lv[x.lv] = lv[x.lv] || []).push(len(x));
+    for (const q of x.qs) {
+      assert.equal(new Set([q.a, ...q.o]).size, 5, q.q); assert.ok(KO.test(q.w) && !KO.test(q.q + q.a + q.o.join('')), q.q); if (q.u) assert.ok(ids.has(q.u), q.u);
+      if (q.t === '어휘' || q.t === '가리키는 사람') for (const o of [q.a, ...q.o]) assert.ok(x.p.join(' ').includes(o), o + ' 가 지문에 없음');
+      if (q.t === '빈칸 추론') assert.ok(x.p.join(' ').includes('______'));
+    }
+  }
+  const [m, h, k] = ['중학교', '고등학교', '수능 대비'].map(t => lv[t]);
+  assert.ok(Math.min(...m) >= 120 && Math.max(...m) < Math.min(...h) && Math.max(...h) < Math.min(...k), JSON.stringify(lv));
+  const qs = c.L.flatMap(x => x.qs); assert.ok(qs.filter(q => q.o.every(o => o.length < q.a.length)).length <= qs.length / 2);
+});
+test('시간 재기: 끌 수 있고, 목표를 넘겨도 문제 풀이를 막지 않는다', () => {
+  assert.ok(html.includes("csatState().clock !== 0") && html.includes('id="csClock"'));
+  const f = html.slice(html.indexOf('function studyClock('), html.indexOf('const clockNote'));
+  assert.ok(f.includes('!sh.wrap.isConnected') && f.includes('clearInterval(iv)'), '화면을 닫으면 시계도 멈춘다');
+  assert.ok(!/disabled|close\(\)|done\(\)|grade\(\)/.test(f), '시계가 풀이를 끝내지 않는다');
+});

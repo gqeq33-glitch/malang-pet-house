@@ -514,6 +514,9 @@ body{-webkit-touch-callout:none}
 .e-opt.right{background:#BDEBC8;box-shadow:0 0 0 3px #2FA36B inset}
 .e-opt.wrong{background:#FAD3DA;box-shadow:0 0 0 3px #E8476A inset}
 .e-opt:disabled{cursor:default;color:inherit}
+.e-opt.sel{background:#FFE9A8;box-shadow:0 0 0 3px var(--ink) inset}
+.e-long{display:block;text-align:left;margin-bottom:12px}.e-long .e-read p{margin:0 0 12px}.e-long .e-opt{font-family:inherit;font-size:16.5px;text-align:left;min-height:50px;width:100%}.e-long .e-word.long{text-align:left;margin:4px 0 10px}.e-long .e-why{margin:10px 0}
+.e-clock{margin-left:auto;margin-right:8px;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}.e-clock.over{color:#B3261E}
 .e-ans{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:58px;padding:8px;border-radius:16px;background:rgba(255,255,255,.7);box-shadow:0 0 0 2px var(--line) inset}
 .e-tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .e-tile{border:0;border-radius:14px;min-width:46px;min-height:46px;padding:7px 12px;font-family:var(--display);font-size:21px;background:var(--butter);box-shadow:0 0 0 2.5px var(--ink) inset,0 3px 0 rgba(53,67,90,.2);user-select:none;-webkit-user-select:none}
@@ -1531,7 +1534,7 @@ function saveGuard(raw, cat, opt = {}) {
     const tut = sub(d, 'tut', ['step', 't0', 'secs', 'old']); if (tut) { if (!['egg', 'lesson', 'done'].includes(tut.step)) { fail('tut.step'); tut.step = 'done'; } num(tut, 't0', 0, now + 86400000, {}, 'tut.t0'); num(tut, 'secs', 0, 100000000, {}, 'tut.secs'); bool(tut, 'old', 'tut.old'); }
     const de = sub(d, 'dayEng', ['day', 'lesson', 'right', 'care', 'game', 'words', 'got', 'out', 'play', 'road', 'seen']); if (de) { bool(de, 'out', 'dayEng.out'); bool(de, 'play', 'dayEng.play'); bool(de, 'road', 'dayEng.road'); num(de, 'seen', 0, 4, { int: true, def: 0 }, 'dayEng.seen'); str(de, 'day', 'dayEng.day'); num(de, 'right', 0, 100000, { int: true, def: 0 }, 'dayEng.right'); bool(de, 'lesson', 'dayEng.lesson'); bool(de, 'care', 'dayEng.care'); bool(de, 'game', 'dayEng.game'); bool(de, 'words', 'dayEng.words'); bool(de, 'got', 'dayEng.got'); }
     const qa = sub(d, 'qa', ['t0', 'firstSec', 'days', 'daily', 'err']); if (qa) { num(qa, 't0', 0, now + 86400000, {}, 'qa.t0'); num(qa, 'firstSec', 0, 100000000, {}, 'qa.firstSec'); num(qa, 'daily', 0, 100000, { int: true }, 'qa.daily'); num(qa, 'err', 0, 100000, { int: true }, 'qa.err'); numList(qa, 'days', 'qa.days'); }
-    const eng = sub(d, 'eng', ['stage', 'viewStage', 'xp', 'level', 'units', 'w', 'right', 'wrong', 'gifts', 'slow', 'goals', 'grad', 'chatN', 'chatNick', 'recent', 'voice', 'stories', 'saga', 'days', 'lastDay', 'week', 'weeks', 'stars', 'reviews', 'csat', 'fam', 'jobs']);
+    const eng = sub(d, 'eng', ['stage', 'viewStage', 'xp', 'level', 'units', 'w', 'right', 'wrong', 'gifts', 'slow', 'goals', 'grad', 'chatN', 'chatNick', 'recent', 'voice', 'stories', 'saga', 'days', 'lastDay', 'week', 'weeks', 'stars', 'reviews', 'long', 'csat', 'fam', 'jobs']);
     if (eng) {
       if (eng.recent !== undefined && (!Array.isArray(eng.recent) || eng.recent.length > 20 || !eng.recent.every(x => x === 0 || x === 1))) { fail('eng.recent'); delete eng.recent; }
       for (const k of ['stage', 'viewStage']) if (eng[k] !== null) num(eng, k, 0, cat.engStages - 1, { int: true }, 'eng.' + k);
@@ -1542,7 +1545,8 @@ function saveGuard(raw, cat, opt = {}) {
       bool(eng, 'slow', 'eng.slow'); str(eng, 'voice', 'eng.voice');
       const un = sub(eng, 'units', null, 'eng.units'); if (un) for (const k of Object.keys(un)) { if (!cat.engUnits.has(k) || !isObj(un[k])) { delete un[k]; continue; } num(un[k], 'stars', 0, 3, { int: true, def: 0 }, 'eng.units.stars'); }
       const w = sub(eng, 'w', null, 'eng.w'); if (w) for (const k of Object.keys(w)) { if (!cat.engWords.has(k) || !isObj(w[k])) { delete w[k]; continue; } num(w[k], 'b', 0, 6, { int: true, def: 0 }, 'eng.w.b'); num(w[k], 'm', 0, 100000, { int: true }, 'eng.w.m'); num(w[k], 'due', 0, 100000000000000, { def: 0 }, 'eng.w.due'); }
-      const cs = sub(eng, 'csat', ['n', 'best', 'last', 'bad', 'turn'], 'eng.csat'); if (cs) { for (const k of ['n', 'best', 'last']) num(cs, k, 0, k === 'n' ? 1000000 : 100, { int: true, def: 0 }, 'eng.csat.' + k); if (cs.turn !== undefined) num(cs, 'turn', 0, 1, { int: true, def: 0 }, 'eng.csat.turn'); cs.bad = (Array.isArray(cs.bad) ? cs.bad : []).filter(x => cat.engUnits.has(x)).slice(0, 12); }
+      const cs = sub(eng, 'csat', ['n', 'best', 'last', 'bad', 'turn', 'clock'], 'eng.csat'); if (cs) { for (const k of ['n', 'best', 'last']) num(cs, k, 0, k === 'n' ? 1000000 : 100, { int: true, def: 0 }, 'eng.csat.' + k); for (const k of ['turn', 'clock']) if (cs[k] !== undefined) num(cs, k, 0, 1, { int: true, def: k === 'clock' ? 1 : 0 }, 'eng.csat.' + k); cs.bad = (Array.isArray(cs.bad) ? cs.bad : []).filter(x => cat.engUnits.has(x)).slice(0, 12); }
+      const lr = sub(eng, 'long', null, 'eng.long'); if (lr) for (const k of Object.keys(lr)) { if (!/^l[1-9]\d?$/.test(k) || !isObj(lr[k])) { delete lr[k]; continue; } const o = sub(lr, k, ['b', 't'], 'eng.long.' + k); num(o, 'b', 0, 9, { int: true, def: 0 }, 'eng.long.b'); if (o.t !== undefined) num(o, 't', 1, 360000, { int: true, def: 360000 }, 'eng.long.t'); }
       const fm = sub(eng, 'fam', ['who', 'stage', 'level', 'xp', 'n', 'day'], 'eng.fam'); if (fm) { if (!['mom', 'dad', 'adult'].includes(fm.who)) fm.who = 'mom'; num(fm, 'stage', 0, cat.engStages - 1, { int: true, def: 2 }, 'eng.fam.stage'); num(fm, 'level', 1, 100000, { int: true, def: 1 }, 'eng.fam.level'); num(fm, 'xp', 0, 1000000000, { def: 0 }, 'eng.fam.xp'); num(fm, 'n', 0, 1000000, { int: true, def: 0 }, 'eng.fam.n'); str(fm, 'day', 'eng.fam.day'); if (typeof fm.day !== 'string') fm.day = ''; }
       const jb = sub(eng, 'jobs', null, 'eng.jobs'); if (jb) for (const k of Object.keys(jb)) num(jb, k, 0, 1, { int: true }, 'eng.jobs');
       const sg = sub(eng, 'saga', ['done'], 'eng.saga'); if (sg) num(sg, 'done', 0, cat.sagaLen, { int: true, def: 0 }, 'eng.saga.done');
@@ -10864,6 +10868,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '8.1', date: '1월 2일', items: ['📖 긴 지문 읽기가 생겼어요! 중학교부터 수능 대비까지 6편이에요', '⏱️ 실력 점검과 긴 지문을 풀 때 시간을 재 줘요. 수능까지 가는 길에서 끌 수도 있어요'] },
   { v: '8.0', date: '1월 2일', items: ['📝 수능형 실력 점검이 한 벌 더 생겼어요! 1회와 2회가 번갈아 나와요', '🎲 짧은 10문항 점검은 두 벌에서 골고루 섞여 나와요'] },
   { v: '7.9', date: '1월 2일', items: ['📗 3~4학년과 5~6학년 영어 레슨이 6개에서 14개로 늘었어요!', '🗣️ 물건값 묻기, 음식 주문하기, 생일 초대하기, 아픈 곳 말하기처럼 진짜로 쓰는 말을 배워요'] },
   { v: '7.8', date: '1월 2일', items: ['💬 단어 산책길의 모든 단어에 예문이 생겼어요! 노란 칸을 누르면 문장을 들을 수 있어요', '✏️ 예문의 빈칸에 알맞은 단어를 고르는 문제도 나와요'] },
@@ -13790,7 +13795,7 @@ function openDogChat(topicId) {
 
 /* ---------- 수능까지 가는 길: 학년 사다리 + 수능형 실력 점검 + 오답 노트 ----------
    문항은 모두 새로 쓴 연습 문제다(기출·교과서 아님). 점수는 연습 점수이고 실제 수능 점수나 등급을 약속하지 않는다.
-   저장: S.eng.csat = { n 본 횟수, best 20문항 최고 점수, last 마지막 점수, bad 다시 볼 레슨, turn 다음에 볼 벌(0이 1회) } */
+   저장: S.eng.csat = { n 본 횟수, best 20문항 최고 점수, last 마지막 점수, bad 다시 볼 레슨, turn 다음에 볼 벌(0이 1회), clock 0이면 시간 안 잼 } */
 const CSAT_BANK = [
   {"u":"k_listen","t":"듣기 · 목적","s":["Good morning, students. This is your librarian. From next Monday, the library will stay open until 8 p.m. during the exam period. Please bring your student card if you want to stay after 5 p.m. Thank you."],"q":"What is the purpose of the announcement?","a":"To tell students about longer library hours","o":["To ask students to return books","To introduce a new librarian","To explain how to get a student card","To cancel the exam period"],"w":"시험 기간에 도서관을 8시까지 연다는 안내예요."},
   {"u":"k_listen","t":"듣기 · 할 일","s":["Jake, is everything ready for the school festival?","Almost, Ms. Park. The stage is set up, and Lisa has printed the programs.","Great. What about the microphones?","I tested them this morning, but we still need more chairs.","I will call the gym teacher about the chairs. Can you hang the banner?","Sure, I will do that right now."],"q":"What will Jake do right now?","a":"Hang the banner","o":["Set up the stage","Print the programs","Test the microphones","Call the gym teacher"],"w":"마지막에 현수막을 걸어 달라고 하자 바로 하겠다고 했어요. 의자는 선생님이 맡았어요."},
@@ -13851,6 +13856,8 @@ function openCsatRoad() {
     <button class="saga-card" id="csTrail" style="margin-top:12px"><span class="tx"><b>🥾 단어 산책길</b><small>기본 단어 ${trailSum().toLocaleString()} / ${TRAIL_ALL.toLocaleString()}개 익힘</small></span><span class="go">▶</span></button>
     <div class="mission" style="margin:12px 0"><span class="mi">📝</span><span class="mt"><b>수능형 실력 점검</b><small>${c.n ? `지난 점수 ${c.last}점 · 20문항 최고 ${c.best}점 · 목표 ${CSAT_GOAL}점` : `듣기와 읽기 20문항씩 두 벌. 목표는 ${CSAT_GOAL}점이에요`}</small></span></div>
     <div class="e-row"><button class="candy" id="csHalf">짧게 10문항</button><button class="candy primary" id="csFull">전체 20문항 · ${csatTurn() + 1}회</button></div>
+    <button class="candy" id="csClock" aria-pressed="${clockOn()}" style="width:100%;margin-top:8px">⏱️ 시간 재기 ${clockOn() ? '켜짐' : '꺼짐'}</button>
+    <button class="saga-card" id="csLong" style="margin-top:12px"><span class="tx"><b>📖 긴 지문 읽기</b><small>긴 글 ${LONG_READ.length}편 · 모두 맞힌 지문 ${LONG_READ.filter(x => (longState()[x.id] || {}).b >= x.qs.length).length}편</small></span><span class="go">▶</span></button>
     ${bad.length ? `<h4>다시 보면 좋은 레슨</h4><div class="dex">${bad.map(b => `<button class="dex-card" data-weak="${b.u.id}"><span class="emo day">${b.u.e}</span><span class="txt"><span class="t1">${escapeHTML(b.u.t)}</span><br><span class="t2">${escapeHTML(engMeta(b.u)[2])}</span></span><span class="go">연습 ▶</span></button>`).join('')}</div>` : ''}
     <p class="msub" style="margin-top:10px">문제는 모두 새로 쓴 연습 문제예요. 점수는 연습 점수이고 실제 수능 점수나 등급을 약속하지 않아요. 큰 시험을 준비할 때는 공개된 기출문제도 꼭 함께 풀어요.</p>
     <button class="candy" id="csBack" style="width:100%">◀ 영어 지도</button>`,
@@ -13858,6 +13865,8 @@ function openCsatRoad() {
       const r = ev.target.closest('[data-road]'); if (r) return openEnglish(+r.dataset.road);
       const w = ev.target.closest('[data-weak]'); if (w) { const at = engUnitAt(w.dataset.weak); return engLesson(at.si, at.u); }
       if (ev.target.closest('#csTrail')) return openTrail();
+      if (ev.target.closest('#csLong')) return openLong();
+      if (ev.target.closest('#csClock')) { c.clock = clockOn() ? 0 : 1; persist(); sfx('pop'); const b = body.querySelector('#csClock'); b.textContent = `⏱️ 시간 재기 ${clockOn() ? '켜짐' : '꺼짐'}`; b.setAttribute('aria-pressed', clockOn()); return; }
       if (ev.target.closest('#csHalf')) return startCsat(10);
       if (ev.target.closest('#csFull')) return startCsat(20);
       if (ev.target.closest('#csBack')) return openEnglish();
@@ -13870,7 +13879,7 @@ function csatPick(n) {
   return at.filter(i => L.includes(i) || R.includes(i)).map(i => CSAT_SETS[Math.random() < .5 ? 0 : 1][i]);
 }
 function startCsat(n) {
-  const list = csatPick(n).map(q => ({ q, opts: shuffle([q.a, ...q.o]), my: null })), sh = egShell(n >= CSAT_BANK.length ? `📝 실력 점검 ${csatTurn() + 1}회` : '📝 수능형 실력 점검', 'learn'), t0 = Date.now();
+  const list = csatPick(n).map(q => ({ q, opts: shuffle([q.a, ...q.o]), my: null })), sh = egShell(n >= CSAT_BANK.length ? `📝 실력 점검 ${csatTurn() + 1}회` : '📝 수능형 실력 점검', 'learn'), goal = list.length >= CSAT_BANK.length ? 1500 : 750, stop = studyClock(sh, goal);
   let i = 0;
   const show = () => {
     if (i >= list.length) return done();
@@ -13883,14 +13892,14 @@ function startCsat(n) {
   };
   const done = () => {
     engStop();
-    const e = engState(), c = csatState(), right = list.filter(x => x.my === x.q.a).length, score = Math.round(right / list.length * 100), wrong = list.filter(x => x.my !== x.q.a), full = list.length >= CSAT_BANK.length;
+    const sec = stop(), e = engState(), c = csatState(), right = list.filter(x => x.my === x.q.a).length, score = Math.round(right / list.length * 100), wrong = list.filter(x => x.my !== x.q.a), full = list.length >= CSAT_BANK.length;
     c.last = score; if (full) { c.turn = 1 - csatTurn(); c.best = Math.max(c.best, score); } c.n++;
     const tried = new Set(list.map(x => x.q.u)), bad = new Set(c.bad.filter(u => !tried.has(u))); wrong.forEach(x => bad.add(x.q.u)); c.bad = [...bad].slice(0, 12);
     e.right = (e.right || 0) + right; e.wrong = (e.wrong || 0) + wrong.length;
     const ups = engAddXP(10 + right * 3); dayEngState().game = true; dayEngCheck(); studyMark(); engCheckGoals(); addXP(10 + right);
     persist(); sfx(score >= CSAT_GOAL ? 'fanfare' : 'up'); if (score >= 60) confetti(score >= CSAT_GOAL ? 80 : 30);
     sh.bar.style.width = '100%';
-    sh.main.innerHTML = `<div class="e-card done"><h3>${score >= CSAT_GOAL ? '🎉 목표 점수를 넘었어요!' : '끝까지 해냈어요!'}</h3><p class="e-gain">${right} / ${list.length} · 연습 점수 ${score}점 · ${Math.max(1, Math.round((Date.now() - t0) / 60000))}분</p>
+    sh.main.innerHTML = `<div class="e-card done"><h3>${score >= CSAT_GOAL ? '🎉 목표 점수를 넘었어요!' : '끝까지 해냈어요!'}</h3><p class="e-gain">${right} / ${list.length} · 연습 점수 ${score}점</p>${clockNote(sec, goal, score >= 60)}
       <p class="e-tip">${score >= CSAT_GOAL ? '이제 공개된 기출문제로 시간을 재며 풀어 봐요' : wrong.length ? '틀린 문제는 아래에서 이유를 읽고, 레슨으로 다시 익혀요' : ''}</p>
       ${ups.map(u => `<div class="e-gift">🎉 <b>영어 Lv.${u.lv} 달성!</b> 선물: ${u.won.map(escapeHTML).join(', ')}</div>`).join('')}</div>
       ${wrong.map(x => `<details class="e-card" style="text-align:left;display:block;margin-top:10px"><summary><b>${list.indexOf(x) + 1}번 ${escapeHTML(x.q.t)}</b></summary><div class="e-read">${x.q.s ? x.q.s.map(l => `<p>${escapeHTML(l)}</p>`).join('') : `${escapeHTML(x.q.p)}<p class="e-ko">${escapeHTML(x.q.k)}</p>`}</div><p>${escapeHTML(x.q.q)}</p><p>내 답: ${escapeHTML(x.my)}<br>정답: <b>${escapeHTML(x.q.a)}</b></p><p class="e-why">💡 ${escapeHTML(x.q.w)}</p><button class="candy" data-weak="${x.q.u}">이 유형 레슨 ▶</button></details>`).join('')}`;
@@ -13901,6 +13910,142 @@ function startCsat(n) {
   };
   show();
 }
+
+/* ---------- 긴 지문 읽기(장문 독해) ----------
+   지문과 문제는 모두 새로 썼다. min = 목표 시간(분), p 영어 문단, k 우리말 문단, qs 문제(u가 있으면 틀렸을 때 이어 줄 레슨)
+   저장: S.eng.long = { 지문 id: { b 가장 많이 맞힌 수, t 모두 맞혔을 때 가장 빠른 시간(초) } } */
+const LONG_READ = [
+  { id: 'l1', lv: '중학교', e: '☂️', t: '우산 상자', min: 3,
+    p: ['It was raining hard when Jiho got off the bus. He had no umbrella, so he ran into a small bookstore. Near the door, he saw a wooden box full of old umbrellas. A sign on it said, "Take one. Bring it back on a sunny day."',
+      'Jiho took a green umbrella and walked home dry. The next morning, the sky was clear. He put the umbrella in his bag, but he forgot to stop at the store. A week passed, and then another.',
+      'One afternoon, it rained again. Jiho saw a little girl standing in front of the bookstore. The wooden box beside her was empty. His face turned red. He ran to her, opened the green umbrella, and held it over her head. After he walked her to the bus stop, he went back and put the umbrella in the box. The next day, he brought two more umbrellas from home.'],
+    k: ['지호가 버스에서 내렸을 때 비가 많이 오고 있었어요. 우산이 없어서 작은 서점으로 뛰어 들어갔어요. 문 가까이에 낡은 우산이 가득 든 나무 상자가 있었어요. 상자에는 "하나 가져가세요. 맑은 날에 돌려주세요."라고 적혀 있었어요.',
+      '지호는 초록 우산을 들고 비를 맞지 않고 집에 갔어요. 다음 날 아침 하늘이 맑았어요. 우산을 가방에 넣었지만 서점에 들르는 것을 잊었어요. 한 주가 지나고 또 한 주가 지났어요.',
+      '어느 날 오후 다시 비가 왔어요. 지호는 서점 앞에 서 있는 어린 여자아이를 봤어요. 옆에 있는 나무 상자는 비어 있었어요. 지호는 얼굴이 빨개졌어요. 아이에게 달려가 초록 우산을 펴서 머리 위에 씌워 주었어요. 버스 정류장까지 데려다준 뒤 돌아와 우산을 상자에 넣었어요. 다음 날 집에서 우산을 두 개 더 가져왔어요.'],
+    qs: [
+      { t: '이유', q: "Why did Jiho's face turn red?", a: 'He had not returned the umbrella.', o: ['He had caught a cold in the rain.', 'He did not like the little girl.', 'He had lost his bag on the bus.', 'He had broken the wooden box.'], w: '빈 상자를 보고, 자기가 우산을 돌려주지 않은 것이 부끄러웠어요.' },
+      { t: '내용 일치', q: 'Which is true about the story?', a: 'People could borrow the umbrellas for free.', o: ['The bookstore sold new umbrellas.', 'Jiho returned the umbrella the next morning.', 'The girl gave her umbrella to Jiho.', 'It was sunny when Jiho met the girl.'], w: '하나 가져가고 맑은 날 돌려 달라고 했으니 무료로 빌리는 우산이에요.' },
+      { t: '제목', q: 'Which is the best title for the story?', a: 'Bring It Back on a Sunny Day', o: ['How to Choose a Good Umbrella', 'The Girl Who Loved Books', 'The Bus That Never Came', 'The Fastest Way to Get Home'], w: '빌린 우산을 돌려주는 이야기라서 상자에 적힌 말이 제목으로 알맞아요.' }] },
+  { id: 'l2', lv: '중학교', e: '🐦', t: '꿀을 알려 주는 새', min: 3,
+    p: ['In parts of Africa, people have an unusual partner when they look for honey. It is a small bird called the honeyguide. The bird knows where the bees live, but it has trouble opening a nest by itself. People can open the nest, but they often do not know where it is.',
+      'So the two work together. A honey hunter makes a special call. When the bird hears it, it answers and flies from tree to tree, and the hunter follows. Near the nest, the bird stops and becomes quiet. The hunter uses smoke to calm the bees and takes the honey. The bird then eats the wax that is left behind.',
+      'Scientists tested the special call in Mozambique. When people used it, they were much more likely to find a nest than when they made other sounds. The birds seem to understand what the call means: "Let\'s go and find honey."'],
+    k: ['아프리카 몇몇 곳에서는 꿀을 찾을 때 특별한 동료가 있어요. 꿀잡이새라고 하는 작은 새예요. 이 새는 벌이 사는 곳을 알지만 혼자서는 벌집을 열기 어려워요. 사람은 벌집을 열 수 있지만 어디 있는지 모를 때가 많아요.',
+      '그래서 둘은 힘을 합쳐요. 꿀 사냥꾼이 특별한 소리를 내요. 새는 그 소리를 들으면 대답하고 나무에서 나무로 날아가고, 사냥꾼은 따라가요. 벌집 가까이에서 새는 멈추고 조용해져요. 사냥꾼은 연기로 벌을 얌전하게 하고 꿀을 꺼내요. 새는 남은 밀랍을 먹어요.',
+      '과학자들이 모잠비크에서 이 특별한 소리를 시험했어요. 이 소리를 냈을 때 다른 소리를 냈을 때보다 벌집을 찾을 가능성이 훨씬 높았어요. 새는 그 소리의 뜻을 아는 것 같아요. "꿀을 찾으러 가자."라는 뜻이죠.'],
+    qs: [
+      { t: '주제', q: 'What is the passage mainly about?', a: 'how a wild bird and people help each other', o: ['why honey is good for our health', 'how to keep bees safely near your home', 'the many songs that African birds sing', 'the danger of using smoke in the forest'], w: '새는 벌집을 찾아 주고 사람은 벌집을 열어 서로 도와요.' },
+      { t: '세부 내용', q: 'What does the bird get from the hunt?', a: 'Wax from the nest', o: ['Seeds from the hunter', 'A safe place to sleep', 'Smoke to keep it warm', 'Fruit from the trees'], w: '둘째 문단 끝에 남은 밀랍을 먹는다고 했어요.' },
+      { t: '세부 내용', q: 'What did the scientists find?', a: 'The special call made people more likely to find a nest.', o: ['The birds were afraid of the special call.', 'Every sound worked equally well.', 'The birds could open the nests alone.', 'Hunters found more honey without the birds.'], w: '다른 소리보다 특별한 소리를 냈을 때 벌집을 훨씬 잘 찾았어요.' }] },
+  { id: 'l3', lv: '고등학교', e: '🛤️', t: '잔디밭에 생긴 길', min: 4,
+    p: ['According to a well-known story, the designers of a new university once did something strange. They planted grass everywhere but built no paths between the buildings. Visitors thought the work was unfinished. Students simply walked wherever they needed to go.',
+      'Within a few months, brown lines appeared in the grass. Some were narrow, some were wide, and almost none were straight. Only then did the builders return and lay stone along the lines that people had made. The result was a campus where hardly anyone stepped on the grass, because the paths already went where people wanted to go.',
+      'Such lines are called desire paths, and many city planners have learned to respect them. A worn line across a park is often treated as a sign of bad manners. But it can also be read as a message: the official path does not serve the people who use it. Instead of putting up a fence, a wise planner asks what the line is saying.',
+      'The same lesson applies beyond parks. When many people ignore a button, a form, or a rule, the problem may not be the people. Before we blame them for not following the plan, we should ask whether the plan ______.'],
+    k: ['널리 알려진 이야기에 따르면, 새 대학교의 설계자들이 이상한 일을 했어요. 곳곳에 잔디를 심었지만 건물 사이에 길을 만들지 않은 거예요. 찾아온 사람들은 공사가 덜 끝났다고 생각했어요. 학생들은 그저 가야 할 곳으로 걸어 다녔어요.',
+      '몇 달이 지나자 잔디에 갈색 선이 나타났어요. 좁은 것도 넓은 것도 있었고 곧은 것은 거의 없었어요. 그제야 건설자들이 돌아와 사람들이 만든 선을 따라 돌을 깔았어요. 길이 이미 사람들이 가고 싶은 곳으로 나 있어서 잔디를 밟는 사람이 거의 없는 캠퍼스가 되었죠.',
+      '이런 선을 "희망의 길"이라고 부르며, 많은 도시 계획가가 이것을 존중하게 되었어요. 공원을 가로지르는 닳은 선은 흔히 예의가 없다는 표시로 여겨져요. 하지만 공식 길이 이용하는 사람에게 도움이 되지 않는다는 메시지로 읽을 수도 있어요. 현명한 계획가는 울타리를 치는 대신 그 선이 무엇을 말하는지 물어요.',
+      '같은 교훈이 공원 밖에서도 통해요. 많은 사람이 어떤 단추나 서식, 규칙을 무시한다면 문제는 사람이 아닐지도 몰라요. 계획을 따르지 않는다고 탓하기 전에 그 계획이 (사람을 따르고 있는지) 물어야 해요.'],
+    qs: [
+      { t: '제목', u: 'k_topic', q: 'Which is the best title for the passage?', a: 'Let People Show You Where the Path Should Be', o: ['Why Universities Should Plant More Trees and Grass', 'Keep Off the Grass: The Importance of Manners', 'The High Price of Building Stone Roads', 'How Fences Make City Parks Safer'], w: '사람들이 걸어 만든 선을 보고 길을 내라는 글이에요.' },
+      { t: '세부 내용', u: 'k_detail', q: 'According to the passage, what can a worn line across a park tell planners?', a: 'The official path does not meet the needs of walkers.', o: ['The grass should be watered more often than before.', 'The park needs a taller and stronger fence.', 'Too many visitors come to the park at night.', 'The stones on the official path are broken.'], w: '셋째 문단의 the official path does not serve the people who use it와 같은 뜻이에요.' },
+      { t: '빈칸 추론', u: 'k_blank', q: 'Which best fits the blank?', a: 'follows the people', o: ['costs enough money', 'can be kept a secret', 'was drawn by an artist', 'looks beautiful from above'], w: '사람이 계획을 따르지 않는다고 탓하기 전에, 계획이 사람을 따르는지 물으라는 흐름이에요.' }] },
+  { id: 'l4', lv: '고등학교', e: '🧳', t: '사라진 불평', min: 4,
+    p: ['Passengers at one airport kept complaining about the long wait for their bags. The managers hired more workers, and the average wait fell to eight minutes, which is not long for a busy airport. Yet the complaints (a) continued.',
+      'When the managers looked more carefully, they noticed something. It took passengers only one minute to walk from the plane to the baggage area, and then they stood still for seven minutes. So the managers tried an (b) odd solution. They moved the arrival gates farther away and sent the bags to the most distant belt. Now passengers had to walk six times as far, but their bags were ready soon after they arrived. The complaints almost (c) disappeared.',
+      'Nothing had become faster. What had changed was how the time was filled. Minutes spent doing something pass quickly, while minutes spent doing nothing seem to (d) shrink. This is one reason there are mirrors beside elevators and menus for people who are still waiting in line.',
+      'People who design services have learned an important lesson from cases like this. The actual length of a wait matters, but so does the (e) feeling of waiting. Sometimes the best way to help an impatient person is not to shorten the time but to give the time something to hold.'],
+    k: ['한 공항의 승객들이 짐을 오래 기다린다고 계속 불평했어요. 관리자들은 일하는 사람을 더 뽑았고 평균 대기 시간은 8분으로 줄었어요. 붐비는 공항으로서는 길지 않은 시간이죠. 하지만 불평은 계속되었어요.',
+      '관리자들이 더 자세히 보다가 무언가를 알아챘어요. 승객이 비행기에서 짐 찾는 곳까지 걷는 데는 1분밖에 안 걸렸고, 그다음 7분을 가만히 서 있었어요. 그래서 이상한 해결책을 써 보았어요. 도착 게이트를 더 멀리 옮기고 짐을 가장 먼 수하물 벨트로 보낸 거예요. 이제 승객은 여섯 배 더 걸어야 했지만, 도착하면 곧 짐이 나왔어요. 불평은 거의 사라졌어요.',
+      '더 빨라진 것은 없었어요. 바뀐 것은 시간을 채우는 방식이었죠. 무언가를 하며 보내는 시간은 빨리 가지만, 아무것도 안 하며 보내는 시간은 늘어나는 것처럼 느껴져요. 엘리베이터 옆에 거울이 있고, 줄을 선 사람에게 메뉴를 주는 까닭 가운데 하나예요.',
+      '서비스를 설계하는 사람들은 이런 일에서 중요한 교훈을 얻었어요. 실제로 기다리는 시간도 중요하지만 기다린다는 느낌도 중요하다는 거예요. 조급한 사람을 돕는 가장 좋은 방법은 때로 시간을 줄이는 것이 아니라 그 시간을 무언가로 채워 주는 거예요.'],
+    qs: [
+      { t: '주장·요지', u: 'k_claim', q: 'What is the main point of the passage?', a: 'How a wait feels depends on how the time is filled.', o: ['Airports should hire more workers to move bags faster.', 'Passengers should walk more for the sake of their health.', 'Waiting in line teaches people to be patient with others.', 'Complaints from customers are usually not worth hearing.'], w: '시간은 그대로였지만 걷게 하자 불평이 사라졌어요. 기다림을 무엇으로 채우는지가 핵심이에요.' },
+      { t: '어휘', u: 'k_vocab', q: 'Which underlined word does NOT fit the context?', a: '(d) shrink', o: ['(a) continued', '(b) odd', '(c) disappeared', '(e) feeling'], w: '아무것도 안 하는 시간은 길게 느껴지므로 stretch(늘어나다)가 맞아요.' },
+      { t: '세부 내용', u: 'k_detail', q: 'What did the managers do in the end?', a: 'They made passengers walk farther to get their bags.', o: ['They asked passengers to carry their own bags.', 'They put mirrors beside every elevator in the airport.', 'They gave free meals to people who were waiting.', 'They moved the bags closer to the arrival gates.'], w: '도착 게이트를 멀리 옮겨 걷는 시간을 늘렸어요.' }] },
+  { id: 'l5', lv: '수능 대비', e: '🥁', t: '두드리는 사람과 듣는 사람', min: 4,
+    p: ['In one simple experiment, people were asked to tap the rhythm of a famous song on a table while a listener tried to guess the title. Before starting, the tappers predicted that listeners would get the answer right about half of the time. In fact, listeners succeeded in only about one case out of forty. The tappers were (a) astonished. While tapping, they had heard the full melody in their heads. They could not imagine what the listeners heard: a series of dull, disconnected knocks.',
+      'This gap appears whenever someone who knows a subject tries to explain it. Once we have learned something, it becomes (b) difficult to remember what it was like not to know it. A teacher skips a step because it seems obvious. A doctor uses a word that patients have never heard. A manager announces a new plan in a single sentence and is (c) puzzled when nobody acts on it. None of these people are careless or unkind. Their own knowledge simply (d) reveals the confusion of others from them.',
+      'The cure is not to know less but to check more. Good explainers watch faces, invite questions, and ask listeners to say the idea back in their own words. They also test their instructions on someone who is new to the topic. What feels like a waste of time to the expert is often the (e) first moment at which the message truly arrives.'],
+    k: ['한 간단한 실험에서 사람들에게 유명한 노래의 박자를 탁자에 두드리게 하고, 듣는 사람은 제목을 맞히게 했어요. 시작하기 전에 두드리는 사람들은 듣는 사람이 절반쯤 맞힐 거라고 예상했어요. 실제로는 마흔 번에 한 번쯤만 맞혔어요. 두드린 사람들은 깜짝 놀랐어요. 두드리는 동안 머릿속으로 노래 전체를 듣고 있었으니까요. 듣는 사람에게 들린 것은 따분하고 뚝뚝 끊긴 두드림 소리뿐이라는 것을 상상하지 못했어요.',
+      '이런 틈은 어떤 주제를 아는 사람이 설명하려고 할 때마다 생겨요. 무언가를 배우고 나면 그것을 몰랐을 때가 어땠는지 떠올리기 어려워져요. 선생님은 뻔해 보여서 한 단계를 건너뛰어요. 의사는 환자가 들어 본 적 없는 말을 써요. 관리자는 새 계획을 한 문장으로 알리고 아무도 움직이지 않으면 어리둥절해해요. 이들이 부주의하거나 불친절한 것은 아니에요. 자기가 아는 것 때문에 다른 사람의 혼란이 보이지 않을 뿐이에요.',
+      '해결책은 덜 아는 것이 아니라 더 확인하는 거예요. 설명을 잘하는 사람은 얼굴을 살피고, 질문을 청하고, 들은 내용을 자기 말로 다시 해 보라고 해요. 그 주제를 처음 접하는 사람에게 설명을 시험해 보기도 해요. 전문가에게는 시간 낭비로 느껴지는 그때가 메시지가 비로소 전해지는 첫 순간일 때가 많아요.'],
+    qs: [
+      { t: '제목', u: 'k_topic', q: 'Which is the best title for the passage?', a: 'Why Experts Struggle to Explain What They Know', o: ['The More You Know, the Better You Teach Others', 'How to Guess a Song Just from Its Rhythm', 'Learn Music and Improve Your Memory', 'Short Messages Are Always the Clearest'], w: '아는 사람일수록 모르는 사람의 처지를 떠올리기 어려워 설명이 힘들다는 글이에요.' },
+      { t: '어휘', u: 'k_vocab', q: 'Which underlined word does NOT fit the context?', a: '(d) reveals', o: ['(a) astonished', '(b) difficult', '(c) puzzled', '(e) first'], w: '자기 지식 때문에 남의 혼란이 안 보인다는 흐름이라 hides(숨기다)가 맞아요.' }] },
+  { id: 'l6', lv: '수능 대비', e: '🕰️', t: '다시 울린 시계', min: 5,
+    p: ['(A) Every Saturday, Nari helped at the repair shop of her grandfather, Mr. Baek. She loved the smell of oil and wood, and (a) she knew the name of every tool. One morning, a tall woman came in carrying an old wooden clock. "It stopped the year my father died," the woman said quietly. "Everyone tells me it cannot be fixed." Mr. Baek turned the clock over in his hands. "Give us one week," he said.',
+      '(B) When the woman returned, the clock was ticking on the counter. At ten o\'clock it rang, and her eyes filled with tears. "That is the sound of my childhood," she whispered. Then Nari handed her the yellow paper. The woman read it twice and pressed it to her heart. "This is worth more than the clock," (b) she said.',
+      '(C) After the woman left, Nari and her grandfather opened the back of the clock. Dust covered every wheel, and one small gear was broken. "No shop sells this part anymore," Mr. Baek said. Nari\'s heart sank, but (c) she asked, "Then can we make one?" Her grandfather laughed with delight. For the next three evenings, he taught (d) her to cut and polish a tiny piece of brass.',
+      '(D) On the fourth evening, the new gear finally fit. As Nari cleaned inside the case, (e) she noticed something behind the face of the clock. It was a folded piece of paper, yellow with age. On it, someone had written, "For my daughter, so that you will always come home on time." Nari showed it to her grandfather, and they agreed to give it back with the clock.'],
+    k: ['(A) 토요일마다 나리는 할아버지 백 씨의 수리점에서 일을 도왔어요. 나리는 기름과 나무 냄새를 좋아했고 모든 도구의 이름을 알았어요. 어느 날 아침 키 큰 여자가 낡은 나무 시계를 들고 왔어요. "아버지가 돌아가신 해에 멈췄어요." 여자가 조용히 말했어요. "다들 고칠 수 없대요." 백 씨는 시계를 손으로 뒤집어 보았어요. "일주일만 주세요."라고 말했어요.',
+      '(B) 여자가 돌아왔을 때 시계는 계산대 위에서 똑딱거리고 있었어요. 열 시에 종이 울리자 여자의 눈에 눈물이 고였어요. "제 어린 시절의 소리예요." 여자가 속삭였어요. 그때 나리가 노란 종이를 건넸어요. 여자는 두 번 읽고 가슴에 꼭 댔어요. "이건 시계보다 더 소중해요."라고 말했어요.',
+      '(C) 여자가 떠난 뒤 나리와 할아버지는 시계 뒤를 열었어요. 바퀴마다 먼지가 덮여 있었고 작은 톱니바퀴 하나가 부러져 있었어요. "이제 이 부품을 파는 가게는 없단다." 백 씨가 말했어요. 나리는 마음이 무거웠지만 물었어요. "그럼 우리가 만들 수 있어요?" 할아버지는 기뻐서 웃었어요. 그 뒤 사흘 저녁 동안 할아버지는 나리에게 작은 놋쇠 조각을 자르고 다듬는 법을 가르쳤어요.',
+      '(D) 나흘째 저녁, 새 톱니바퀴가 마침내 꼭 맞았어요. 나리는 안쪽을 닦다가 시계 앞판 뒤에서 무언가를 발견했어요. 오래되어 누렇게 된 접힌 종이였어요. 거기에는 "내 딸에게, 네가 늘 제때 집에 오도록."이라고 적혀 있었어요. 나리는 할아버지에게 보여 주었고, 둘은 시계와 함께 돌려주기로 했어요.'],
+    qs: [
+      { t: '글의 순서', u: 'k_order', q: 'What is the best order of the paragraphs after (A)?', a: '(C) – (D) – (B)', o: ['(B) – (C) – (D)', '(B) – (D) – (C)', '(C) – (B) – (D)', '(D) – (C) – (B)'], w: '여자가 떠남 → 부품을 만듦 → 종이를 발견 → 여자가 돌아와 종이를 받음 차례예요.' },
+      { t: '가리키는 사람', u: 'k_detail', q: 'Which of (a) to (e) refers to a different person from the others?', a: '(b) she', o: ['(a) she', '(c) she', '(d) her', '(e) she'], w: '(b)는 시계를 맡긴 여자이고, 나머지는 모두 나리예요.' },
+      { t: '내용 일치', u: 'k_detail', q: 'Which is NOT true about the story?', a: 'Mr. Baek bought the broken part at another shop.', o: ["The clock stopped in the year the woman's father died.", 'Nari learned how to shape a small piece of brass.', 'A note was hidden behind the face of the clock.', 'The clock rang while the woman was in the shop.'], w: '파는 곳이 없어서 나리와 할아버지가 직접 만들었어요.' }] }
+];
+const longState = () => { const e = engState(); return e.long || (e.long = {}); };
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const clockOn = () => csatState().clock !== 0;   // 시간 재기는 켜 두는 것이 기본, 수능까지 가는 길에서 끌 수 있다
+/* 제목 줄에 시계를 붙인다. 목표 시간을 넘겨도 멈추지 않고 색만 바뀐다. 돌려주는 함수를 부르면 멈추고 걸린 시간(초)을 준다 */
+function studyClock(sh, goal) {
+  const t0 = Date.now(), el = document.createElement('span'), sec = () => Math.floor((Date.now() - t0) / 1000);
+  let end = null, iv = 0;
+  if (clockOn()) {
+    el.className = 'e-clock'; el.setAttribute('role', 'timer'); el.setAttribute('aria-live', 'off'); sh.wrap.querySelector('.g-top .ttl').after(el);
+    const draw = () => { if (!sh.wrap.isConnected) return clearInterval(iv); el.textContent = `⏱️ ${mmss(sec())} / ${mmss(goal)}`; el.classList.toggle('over', sec() > goal); };
+    draw(); iv = setInterval(draw, 1000);
+  }
+  return () => { if (end === null) { end = Math.max(1, sec()); clearInterval(iv); } return end; };
+}
+const clockNote = (sec, goal, good) => clockOn() ? `<p class="e-tip">⏱️ ${mmss(sec)} 걸렸어요 · 목표 ${mmss(goal)} ${sec > goal ? '보다 조금 더 걸렸어요. 정확하게 읽는 것이 먼저예요' : good ? '안에 끝냈어요!' : '안이에요. 다음에는 더 천천히, 정확하게 읽어 봐요'}</p>` : '';
+function openLong() {
+  const g = longState(), lvs = [...new Set(LONG_READ.map(x => x.lv))], full = LONG_READ.filter(x => (g[x.id] || {}).b >= x.qs.length).length;
+  openSheet('📖 긴 지문 읽기', `<p class="msub">긴 글을 끝까지 읽고 문제를 풀어요. 지문 ${full}/${LONG_READ.length}편을 모두 맞혔어요.</p>
+    ${lvs.map(lv => `<h4>${lv}</h4><div class="dex">${LONG_READ.filter(x => x.lv === lv).map(x => { const r = g[x.id], n = x.p.join(' ').split(/\s+/).length; return `<button class="dex-card" data-long="${x.id}"><span class="emo day">${x.e}</span><span class="txt"><span class="t1">${escapeHTML(x.t)}</span><br><span class="t2">${n}단어 · ${x.qs.length}문제 · 목표 ${x.min}분${r ? `<br>최고 ${r.b}/${x.qs.length}${r.t ? ` · 가장 빠른 시간 ${mmss(r.t)}` : ''}` : ''}</span></span><span class="go">${r && r.b >= x.qs.length ? '🏅' : '읽기 ▶'}</span></button>`; }).join('')}</div>`).join('')}
+    <p class="msub" style="margin-top:10px">지문과 문제는 모두 새로 쓴 연습 문제예요. 처음에는 시간보다 정확하게 읽는 데 집중해요.</p>
+    <button class="candy" id="lgBack" style="width:100%">◀ 수능까지 가는 길</button>`,
+    body => body.addEventListener('click', ev => { const b = ev.target.closest('[data-long]'); if (b) return startLong(b.dataset.long); if (ev.target.closest('#lgBack')) openCsatRoad(); }));
+}
+function startLong(id) {
+  const L = LONG_READ.find(x => x.id === id), sh = egShell(`${L.e} ${L.t}`, 'learn'), goal = L.min * 60, stop = studyClock(sh, goal);
+  const qs = L.qs.map(q => ({ q, opts: shuffle([q.a, ...q.o]), my: null }));
+  sh.main.innerHTML = `<div class="e-card e-long"><div class="e-read">${L.p.map(x => `<p>${escapeHTML(x).replace(/\(([a-e])\) ([A-Za-z]+)/g, '($1) <u>$2</u>')}</p>`).join('')}</div></div>
+    ${qs.map((it, i) => `<section class="e-card e-long" data-q="${i}"><p class="e-tag">${i + 1}번 · ${escapeHTML(it.q.t)}</p><div class="e-word long" id="lgQ${i}">${escapeHTML(it.q.q)}</div><div class="e-opts" role="radiogroup" aria-labelledby="lgQ${i}">${it.opts.map((o, k) => `<button class="e-opt" role="radio" aria-checked="false" data-k="${k}"><small>${k + 1}</small>${escapeHTML(o)}</button>`).join('')}</div></section>`).join('')}`;
+  const foot = () => { const n = qs.filter(x => x.my !== null).length; sh.bar.style.width = n / qs.length * 100 + '%'; sh.foot.innerHTML = `<button class="candy primary e-next" id="lgDone"${n < qs.length ? ' disabled style="opacity:.55"' : ''}>${n < qs.length ? `답 고르기 ${n}/${qs.length}` : '채점하기 ▶'}</button>`; sh.bind('lgDone', grade); };
+  let graded = false;
+  const grade = () => {
+    if (graded || qs.some(x => x.my === null)) return; graded = true;
+    const sec = stop(), right = qs.filter(x => x.my === x.q.a).length, all = right === qs.length, g = longState(), old = g[L.id] || { b: 0 }, c = csatState();
+    g[L.id] = { b: Math.max(old.b || 0, right) }; const best = all && clockOn() ? Math.min(old.t || Infinity, sec) : old.t; if (best) g[L.id].t = best;
+    const bad = new Set(c.bad); qs.forEach(x => { if (x.q.u && x.my !== x.q.a) bad.add(x.q.u); }); c.bad = [...bad].slice(-12);
+    const e = engState(); e.right = (e.right || 0) + right; e.wrong = (e.wrong || 0) + qs.length - right;
+    const ups = engAddXP(8 + right * 4); dayEngState().game = true; dayEngCheck(); studyMark(); engCheckGoals(); addXP(6 + right * 2); persist();
+    sfx(all ? 'fanfare' : 'up'); if (all) confetti(50);
+    sh.main.querySelectorAll('section[data-q]').forEach((el, i) => {
+      const it = qs[i], ok = it.my === it.q.a;
+      el.querySelectorAll('.e-opt').forEach((b, k) => { b.disabled = true; b.classList.remove('sel'); if (it.opts[k] === it.q.a) b.classList.add('right'); else if (it.opts[k] === it.my) b.classList.add('wrong'); });
+      el.insertAdjacentHTML('beforeend', `<p class="e-why"><b>${ok ? '⭕ 맞았어요.' : '❌ 다시 봐요.'}</b> ${escapeHTML(it.q.w)}</p>${!ok && it.q.u ? `<button class="candy" data-weak="${it.q.u}">이 유형 레슨 ▶</button>` : ''}`);
+    });
+    sh.main.insertAdjacentHTML('afterbegin', `<div class="e-card done"><h3>${all ? '🎉 긴 글을 완벽하게 읽었어요!' : '긴 글을 끝까지 읽었어요!'}</h3><p class="e-gain">${right} / ${qs.length} 맞혔어요</p>${clockNote(sec, goal, right / qs.length > .6)}${ups.map(u => `<div class="e-gift">🎉 <b>영어 Lv.${u.lv} 달성!</b> 선물: ${u.won.map(escapeHTML).join(', ')}</div>`).join('')}</div>`);
+    sh.main.querySelector('.e-long .e-read').insertAdjacentHTML('beforeend', `<button class="candy" id="lgHear">🔊 지문 듣기</button><details><summary><b>우리말로 보기</b></summary>${L.k.map(x => `<p class="e-ko">${escapeHTML(x)}</p>`).join('')}</details>`);
+    sh.bind('lgHear', () => engScript2(L.p));
+    sh.main.scrollTop = 0; sh.bar.style.width = '100%';
+    sh.foot.innerHTML = '<button class="candy primary e-next" id="lgEnd">다른 지문 보기 ▶</button>'; sh.bind('lgEnd', () => { sh.close(); openLong(); });
+  };
+  sh.main.addEventListener('click', ev => {
+    const w = ev.target.closest('[data-weak]'); if (w) { const at = engUnitAt(w.dataset.weak); sh.close(); return engLesson(at.si, at.u); }
+    const b = ev.target.closest('[data-k]'); if (!b || graded) return;
+    const el = b.closest('[data-q]'), it = qs[+el.dataset.q]; it.my = it.opts[+b.dataset.k]; sfx('pop');
+    el.querySelectorAll('.e-opt').forEach(x => { const on = x === b; x.classList.toggle('sel', on); x.setAttribute('aria-checked', on); }); foot();
+  });
+  foot(); sh.main.scrollTop = 0;
+}
+// 지문 듣기: 한 사람 목소리로, 문장마다 나눠 읽는다(길면 중간에 끊기는 기기가 있다)
+function engScript2(paras) { engStop(); paras.flatMap(p => p.replace(/\([A-Da-e]\) /g, '').replace(/_{3,}/g, 'blank').match(/[^.!?]+[.!?]+["']?\s*/g) || [p]).forEach((l, i) => engSay(l.trim(), { queue: i > 0 })); }
 
 /* ---------- 실전 대화 미션: 목표가 있는 대화. 인터넷 없이, 꼭 필요한 말을 했는지만 확인한다 ----------
    need 에 걸리면 통과, 아니면 무엇을 말해야 하는지 알려 주고 한 번 더. 두 번째에는 본보기를 보여 주고 이어 간다 */

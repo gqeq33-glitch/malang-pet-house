@@ -50,6 +50,13 @@ test('실력 점검 기록: 다음에 볼 회차가 저장되고, 잘못된 값�
   assert.equal(go({ n: 1, best: 80, last: 80, bad: [] }, strict).turn, undefined);
   assert.ok([0, 1].includes(go({ n: 1, best: 80, last: 80, bad: [], turn: 99 }, fix).turn));
 });
+test('긴 지문 기록: 맞힌 수와 시간만 남고, 모르는 이름이나 잘못된 값은 고친다', () => {
+  const go = (eng, f) => plain(f(save({ eng: Object.assign({ stage: 1 }, eng) })).data.eng);
+  assert.deepEqual(go({ long: { l1: { b: 3, t: 95 }, l2: { b: 1 } } }, strict).long, { l1: { b: 3, t: 95 }, l2: { b: 1 } });
+  const o = go({ long: { l1: { b: 99, t: -5, x: '<b>' }, '<img>': { b: 1 }, l3: 7 } }, fix).long;
+  assert.deepEqual(Object.keys(o), ['l1']); assert.ok(o.l1.b >= 0 && o.l1.b <= 9 && o.l1.t >= 1); assert.equal(o.l1.x, undefined);
+  assert.equal(go({ csat: { n: 1, best: 80, last: 80, bad: [], clock: 0 } }, strict).csat.clock, 0);
+});
 test('옛 백업: 나중에 생긴 항목이 없어도 통과하고, 없앤 채팅 값은 지운다', () => {
   const r = strict({ v: 1, coins: 5, pets: [{ sp: 'cat', name: '콩' }], chatOK: true });
   assert.equal(r.err, undefined);
