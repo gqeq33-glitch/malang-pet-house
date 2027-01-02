@@ -106,11 +106,11 @@ test('음악: 길이가 맞고 음이 조성 안에 있으며, 강박은 코드�
     assert.ok(t.bpm >= 50 && t.bpm <= 150, k + ' 빠르기');
   }
 });
-test('음악: 여섯 곡 모두 어쿠스틱 악기로 연주하고, 악기 음정이 정확하다', () => {   // 12-24 사용자 요청으로 클래식 오케스트라 편곡을 바꿈
+test('음악: 모든 곡의 악기와 반주가 만들어져 있고, 악기 음정이 정확하다', () => {   // 01-02 사용자 요청으로 케이팝 반주를 더함
   const T = musicData(), a = html.indexOf('const SMP_SR = 32000'), b = html.indexOf('function smpBuf(', a), c = {};
   vmx.createContext(c); vmx.runInContext(html.slice(a, b) + ';this.I = SMP_INST;', c);
   for (const [k, t] of Object.entries(T)) { for (const i of [t.lead, t.alt].filter(Boolean)) assert.ok(c.I[i], k + ' 악기 ' + i); assert.ok(html.includes("tune.comp === '" + t.comp + "'") || t.comp === 'roll', k + ' 반주'); }
-  for (const [i, m] of [['guitar', 56], ['guitar', 72], ['bass', 42], ['piano', 72], ['kalimba', 76]]) {
+  for (const [i, m] of [['guitar', 56], ['guitar', 72], ['bass', 42], ['piano', 72], ['kalimba', 76], ['synth', 72], ['stab', 68], ['sbass', 42]]) {
     const f = 440 * Math.pow(2, (m - 69) / 12), y = c.I[i](f), pow = cents => { const w = 2 * Math.PI * f * Math.pow(2, cents / 1200) / 32000; let r = 0, q = 0; for (let n = 0; n < 16000; n++) { const h = .5 - .5 * Math.cos(2 * Math.PI * n / 16000); r += y[4000 + n] * h * Math.cos(w * n); q += y[4000 + n] * h * Math.sin(w * n); } return r * r + q * q; };
     assert.ok(pow(0) > pow(25) && pow(0) > pow(-25), i + ' ' + m + ' 음정'); assert.ok(y.every(Number.isFinite), i);
   }
@@ -1088,4 +1088,8 @@ test('진짜 털: 모든 일반 강아지에 길이가 있고, 얼굴은 비우�
   mk.furTick(pet, cam(4)); assert.strictEqual(n(pet), 14); mk.furTick(pet, cam(60)); assert.strictEqual(n(pet), 0);
   st.furQ = 1; mk.furTick(pet, cam(4)); mk.furTick(npc, cam(4)); assert.ok(n(pet) > 0 && n(pet) < 14); assert.strictEqual(n(npc), 0);
   st.furQ = 0; mk.furTick(pet, cam(4)); assert.strictEqual(n(pet), 0); assert.strictEqual(pet.furOn.value, 0);
+});
+
+test('배경음악은 케이팝 댄스곡이고, 영어 공부와 잠자는 시간만 조용하다', () => {
+  const T = musicData(); for (const [k, t] of Object.entries(T)) { if (['learn', 'sleep'].includes(k)) { assert.equal(t.comp, 'roll', k); assert.ok(t.bpm <= 80, k); } else { assert.equal(t.comp, 'pop', k); assert.ok(t.bpm >= 104, k + ' 경쾌한 빠르기'); assert.equal(t.chords.length, 16, k); } }
 });

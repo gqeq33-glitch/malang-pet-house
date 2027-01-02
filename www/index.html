@@ -9468,48 +9468,48 @@ function openPhoto(i) {
   });
 }
 
-/* ---------- 배경음악: 이 게임을 위해 새로 쓴 곡 14개(장소 음악 11, 공연 댄스곡 3). 통기타·피아노·칼림바·콘트라베이스·쉐이커 ----------
+/* ---------- 배경음악: 이 게임을 위해 새로 쓴 곡 14개. 01-02 사용자 요청으로 영어 공부와 잠자는 시간만 빼고 모두 케이팝 댄스곡(comp: 'pop')으로 바꿈. 통기타·피아노·칼림바·콘트라베이스·쉐이커 ----------
    tonic = 으뜸음 미디 번호. chords = 마디별 [근음, 종류]. mel = 8분음표 칸마다 으뜸음 기준 반음 수, null = 이어서 또는 쉼 */
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const CHORDS = { M: [0, 4, 7], m: [0, 3, 7], M7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10] };
 const MUSIC_TUNES = {
-  house: { name: '🏠 우리 집 · 포근한 거실', bpm: 92, tonic: 65, lead: 'piano', alt: 'guitar', comp: 'finger', perc: 1, swing: .14, level: .95, scale: MAJOR,
-    chords: [[0, 'M7'], [4, 'm7'], [5, 'M7'], [7, '7'], [0, 'M7'], [9, 'm7'], [2, 'm7'], [7, '7'], [5, 'M7'], [4, 'm7'], [2, 'm7'], [0, 'M7'], [5, 'M7'], [9, 'm7'], [2, 'm7'], [7, '7']],
-    mel: [7, null, null, 9, 7, null, 4, null, 11, null, null, 9, 7, null, null, null, 9, null, null, 7, 9, null, 12, null, 11, null, 7, null, null, null, null, null, 7, null, null, 9, 7, null, 12, null, 16, null, null, 14, 12, null, null, null, 14, null, 12, null, 9, null, 5, null, 7, null, null, null, null, null, null, null, null, null, 9, 12, 16, null, null, 14, 14, null, null, 12, 11, null, null, null, null, null, 5, 9, 14, null, null, 12, 12, null, null, 11, 7, null, null, null, null, null, 9, 12, 17, null, null, 16, 16, null, null, 14, 12, null, 9, null, 14, null, null, 12, 9, null, 12, null, 11, null, null, null, 7, null, null, null] },
-  village: { name: '🏘️ 말랑 마을 · 햇살 산책길', bpm: 106, tonic: 62, lead: 'kalimba', alt: 'piano', comp: 'strum', perc: 2, swing: .06, level: .95, scale: MAJOR,
-    chords: [[0, 'M'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M'], [4, 'm7'], [5, 'M'], [7, 'M'], [9, 'm7'], [4, 'm7'], [5, 'M'], [0, 'M'], [2, 'm7'], [7, 'M'], [5, 'M'], [7, 'M']],
-    mel: [12, null, 7, 9, 12, null, 16, null, 16, null, null, 14, 12, null, 9, null, 9, null, 12, 14, 17, null, 16, null, 14, null, null, null, null, null, null, null, 12, null, 7, 9, 12, null, 16, null, 19, null, null, 16, 14, null, 11, null, 12, null, 14, null, 12, null, 9, null, 11, null, 14, null, null, null, null, null, 16, null, null, 16, 16, null, 14, 12, 14, null, null, null, 11, null, 7, null, 12, null, null, 12, 12, null, 11, 9, 7, null, null, null, null, null, 4, 5, 9, null, null, 9, 14, null, 12, null, 11, null, null, 12, 14, null, null, null, 17, null, 16, 14, 12, null, 14, null, 14, null, null, 11, 7, null, null, null] },
-  obby: { name: '🌀 점프 코스 · 폴짝폴짝', bpm: 126, tonic: 67, lead: 'guitar', alt: 'kalimba', comp: 'strum', perc: 3, swing: 0, level: .92, scale: MAJOR,
+  house: { name: '🏠 우리 집 · 두근두근 댄스 타임', bpm: 114, tonic: 65, lead: 'synth', alt: 'piano', comp: 'pop', drum: 0, perc: 4, swing: 0, level: .58, scale: MAJOR,
+    chords: [[9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [7, 'M'], [4, 'm7'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
+    mel: [12, 12, null, 14, 16, null, 12, null, 12, 12, null, 14, 17, null, 16, null, 16, null, 14, 12, null, 7, 12, null, 14, null, null, 14, 11, null, 7, null, 12, 12, null, 14, 16, null, 19, null, 21, null, 19, 17, null, 16, 12, null, 16, null, 14, 12, null, 7, 12, null, 14, null, 14, 16, 14, null, null, null, 21, null, 21, 19, 17, null, 12, null, 19, null, 19, 17, 14, null, 11, null, 16, null, 16, 14, 11, null, 14, null, 16, null, 14, 12, 9, null, null, null, 9, 12, null, 12, 17, null, 16, null, 14, 16, null, 14, 19, null, 11, null, 12, null, 12, null, 12, null, 7, null, 12, null, null, null, null, null, null, null] },
+  village: { name: '🏘️ 말랑 마을 · 반짝반짝 스텝', bpm: 120, tonic: 62, lead: 'synth', alt: 'kalimba', comp: 'pop', drum: 0, perc: 4, swing: 0, level: .58, scale: MAJOR,
+    chords: [[0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [5, 'M'], [9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
+    mel: [7, null, 12, null, 12, 14, null, 16, null, 14, null, 11, null, 11, 12, 14, 16, null, 16, null, 12, 14, null, 12, null, 9, null, 12, null, null, null, null, 7, null, 12, null, 12, 14, null, 16, 19, null, 16, 14, null, 11, 12, 14, 17, null, 16, null, 12, null, 9, null, 12, null, null, 14, 17, null, 19, null, 21, null, null, 19, 21, null, 16, null, 17, null, null, 16, 17, null, 12, null, 16, null, 16, 19, 16, null, 12, null, 14, null, 12, null, 11, null, 7, null, 9, null, 12, null, 17, null, 16, null, 14, null, 16, null, 19, null, 14, null, 12, null, 12, 12, null, 7, 9, null, 12, null, null, null, null, null, null, null] },
+  obby: { name: '🌀 점프 코스 · 폴짝폴짝', bpm: 126, tonic: 67, lead: 'synth', alt: 'kalimba', comp: 'pop', drum: 0, perc: 4, swing: 0, level: .58, scale: MAJOR,
     chords: [[0, 'M'], [7, 'M'], [9, 'm'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [7, 'M'], [5, 'M'], [7, 'M'], [4, 'm'], [9, 'm'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
     mel: [7, null, 7, 9, 12, null, 7, null, 11, null, null, 9, 7, null, 2, null, 9, null, 9, 11, 12, null, 16, null, 12, null, null, 9, 5, null, null, null, 7, null, 7, 9, 12, null, 14, null, 14, null, null, 11, 14, null, 16, null, 17, null, 16, null, 12, null, 9, null, 14, null, null, null, 11, null, 7, null, 9, null, 12, null, 17, null, 16, 14, 14, null, 11, null, 7, null, 11, null, 16, null, null, 14, 11, null, 7, null, 12, null, null, null, 9, null, null, null, 9, null, 12, null, 17, null, 16, 14, 14, null, 16, null, 19, null, 17, null, 16, null, null, 14, 12, null, 7, null, 12, null, null, null, null, null, null, null] },
   learn: { name: '📚 영어 공부 · 조용한 책상', bpm: 72, tonic: 65, lead: 'piano', comp: 'roll', perc: 0, swing: 0, level: .85, scale: MAJOR,
     chords: [[0, 'M7'], [5, 'M7'], [9, 'm7'], [7, '7'], [0, 'M7'], [5, 'M7'], [2, 'm7'], [7, '7']],
     mel: [7, null, null, null, 11, null, null, null, 9, null, null, null, null, null, null, null, 7, null, null, null, 12, null, null, null, 11, null, null, null, null, null, null, null, 7, null, null, null, 12, null, null, null, 16, null, null, null, null, null, null, null, 14, null, null, null, 9, null, null, null, 7, null, null, null, null, null, null, null] },
-  game: { name: '🎮 영어 게임 · 살랑살랑 보사노바', bpm: 112, tonic: 60, lead: 'piano', alt: 'kalimba', comp: 'bossa', perc: 2, swing: 0, level: .92, scale: MAJOR,
+  game: { name: '🎮 영어 게임 · 신나는 도전', bpm: 118, tonic: 60, lead: 'synth', alt: 'piano', comp: 'pop', drum: 0, perc: 4, swing: 0, level: .58, scale: MAJOR,
     chords: [[0, 'M7'], [9, 'm7'], [2, 'm7'], [7, '7'], [4, 'm7'], [9, 'm7'], [2, 'm7'], [7, '7'], [5, 'M7'], [4, 'm7'], [2, 'm7'], [0, 'M7'], [5, 'M7'], [4, 'm7'], [2, 'm7'], [7, '7']],
     mel: [null, 7, 11, null, 12, null, 11, 7, 9, null, null, 7, 4, null, null, null, null, 5, 9, null, 12, null, 9, 5, 7, null, null, null, null, null, null, null, null, 7, 11, null, 14, null, 11, 7, 12, null, null, 9, 7, null, null, null, 14, null, 12, null, 9, null, 5, null, 11, null, null, null, 7, null, null, null, 16, null, null, 12, 9, null, 12, null, 14, null, null, 11, 7, null, null, null, 12, null, null, 9, 5, null, 9, null, 11, null, null, 7, 4, null, null, null, 16, null, null, 17, 16, null, 12, null, 14, null, null, 16, 14, null, 11, null, 12, null, 14, null, 17, null, 14, null, 11, null, null, null, 14, null, null, null] },
-  land: { name: '🌱 내 땅 · 바람 부는 언덕', bpm: 98, tonic: 67, lead: 'guitar', alt: 'kalimba', comp: 'strum', perc: 2, swing: .05, level: 1.15, scale: MAJOR,
-    chords: [[0, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [0, 'M'], [4, 'm7'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
-    mel: [4, null, 7, null, 12, null, 11, 9, 9, null, null, 5, 9, null, 12, null, 7, null, 4, null, 7, null, 9, null, 11, null, null, 9, 7, null, null, null, 12, null, 11, 9, 16, null, 12, null, 17, null, 16, 14, 12, null, 9, null, 7, null, 9, null, 12, null, 16, null, 14, null, null, null, null, null, 11, null, 9, null, 9, null, 12, null, 17, null, 16, null, null, 14, 12, null, 7, null, 11, null, 11, null, 16, null, 14, null, 12, null, null, 14, 16, null, null, null, 17, null, 16, null, 12, null, 14, null, 11, null, 14, null, 19, null, 16, 14, 12, null, null, null, 7, null, 4, null, 12, null, null, null, null, null, null, null] },
-  myhome: { name: '🏡 내가 지은 집 · 창가의 오후', bpm: 84, tonic: 60, lead: 'kalimba', alt: 'piano', comp: 'finger', perc: 1, swing: .12, level: .92, scale: MAJOR,
-    chords: [[0, 'M7'], [9, 'm7'], [5, 'M7'], [7, '7'], [0, 'M7'], [4, 'm7'], [5, 'M7'], [7, '7'], [2, 'm7'], [7, '7'], [4, 'm7'], [9, 'm7'], [5, 'M7'], [7, '7'], [0, 'M7'], [0, 'M7']],
-    mel: [16, null, null, 14, 12, null, null, 7, 9, null, null, 12, 16, null, null, null, 17, null, null, 16, 12, null, null, 9, 11, null, 9, null, 7, null, null, null, 16, null, null, 14, 12, null, null, 7, 11, null, null, 14, 19, null, null, null, 17, null, 16, null, 12, null, 9, null, 14, null, null, null, null, null, null, null, 14, null, 12, null, 9, null, 5, null, 7, null, null, 9, 11, null, 14, null, 16, null, 14, null, 11, null, 7, null, 12, null, null, 11, 9, null, null, null, 9, null, 12, null, 17, null, 16, null, 14, null, null, 12, 11, null, 14, null, 12, null, null, 7, 4, null, 7, null, 12, null, null, null, null, null, null, null] },
-  camp: { name: '🏕️ 캠핑장 · 모닥불 이야기', bpm: 76, tonic: 62, lead: 'guitar', alt: 'piano', comp: 'finger', perc: 1, swing: .1, level: 1.35, scale: MAJOR,
-    chords: [[0, 'M'], [4, 'm7'], [5, 'M'], [0, 'M'], [9, 'm7'], [5, 'M'], [2, 'm7'], [7, 'M'], [0, 'M'], [4, 'm7'], [5, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
-    mel: [7, null, null, null, 4, null, 7, null, 11, null, null, 9, 7, null, null, null, 9, null, null, null, 12, null, 9, null, 7, null, null, null, null, null, null, null, 9, null, null, 11, 12, null, null, null, 12, null, 9, null, 5, null, null, null, 5, null, null, 7, 9, null, null, null, 11, null, null, null, 7, null, null, null, 7, null, null, null, 4, null, 7, null, 11, null, null, 12, 16, null, null, null, 17, null, null, 16, 12, null, 9, null, 7, null, null, 9, 12, null, null, null, 9, null, null, 12, 17, null, null, null, 14, null, null, 12, 11, null, null, null, 12, null, null, null, 7, null, 4, null, 0, null, null, null, null, null, null, null] },
-  beach: { name: '🏖️ 해변 · 물결 춤', bpm: 112, tonic: 65, lead: 'kalimba', alt: 'guitar', comp: 'bossa', perc: 2, swing: 0, level: .92, scale: MAJOR,
-    chords: [[0, 'M'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M'], [9, 'm7'], [2, 'm7'], [7, 'M'], [5, 'M'], [7, 'M'], [4, 'm7'], [9, 'm7'], [2, 'm7'], [7, 'M'], [0, 'M'], [0, 'M']],
-    mel: [7, null, 12, null, null, 12, 11, null, 9, null, 12, null, null, 16, null, null, 17, null, 16, null, 12, null, 9, null, 14, null, null, null, null, 11, 12, 14, 16, null, 12, null, null, 12, 14, null, 16, null, 12, null, 9, null, null, null, 14, null, 14, 12, 9, null, 5, null, 7, null, null, null, null, null, null, null, 9, null, 12, null, 17, null, null, 16, 14, null, 11, null, 7, null, null, null, 11, null, 14, null, 19, null, null, 16, 12, null, null, null, 9, null, null, null, 9, null, 12, null, 14, null, 17, null, 19, null, 17, null, 14, null, 11, null, 12, null, null, 7, 12, null, 16, null, 12, null, null, null, null, null, null, null] },
-  rain: { name: '☔ 비 오는 날 · 우산 산책', bpm: 80, tonic: 63, lead: 'piano', alt: 'kalimba', comp: 'finger', perc: 1, swing: .08, level: .88, scale: MAJOR,
-    chords: [[9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [4, 'm7'], [2, 'm7'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
-    mel: [16, null, null, null, 12, null, 9, null, 9, null, null, 12, 17, null, null, null, 16, null, 14, null, 12, null, null, null, 11, null, null, null, null, null, null, null, 16, null, null, null, 12, null, 9, null, 12, null, null, 9, 5, null, null, null, 7, null, 9, null, 12, null, null, null, 14, null, null, null, null, null, null, null, 17, null, null, 16, 12, null, null, null, 16, null, null, 14, 11, null, null, null, 14, null, null, 12, 9, null, null, null, 7, null, null, null, 12, null, null, null, 9, null, 12, null, 17, null, null, null, 14, null, null, 16, 14, null, 11, null, 12, null, null, null, null, null, 7, null, 12, null, null, null, null, null, null, null] },
-  star: { name: '🌟 공연장 · 별빛 점프', bpm: 124, tonic: 64, lead: 'piano', alt: 'kalimba', comp: 'pop', perc: 4, swing: 0, level: .8, scale: MAJOR,
+  land: { name: '🌱 내 땅 · 달려라 초록 언덕', bpm: 118, tonic: 67, lead: 'synth', alt: 'piano', comp: 'pop', drum: 0, perc: 4, swing: 0, level: .58, scale: MAJOR,
+    chords: [[5, 'M'], [7, 'M'], [0, 'M'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [4, 'm7'], [9, 'm7'], [2, 'm7'], [7, 'M'], [0, 'M'], [0, 'M']],
+    mel: [9, 9, null, 9, 12, null, 9, null, 11, 11, null, 11, 14, null, 11, null, 12, null, 14, 16, null, 14, 12, null, 9, null, null, null, null, 7, 9, 12, 9, 9, null, 9, 12, null, 17, null, 14, null, 16, 14, 11, null, 7, null, 12, null, null, 12, 16, null, 12, null, 7, null, 9, null, 12, null, 14, null, 17, null, null, 16, 17, null, 19, null, 19, null, null, 17, 14, null, 11, null, 16, null, null, 14, 16, null, 19, null, 16, null, 14, 12, 9, null, null, null, 14, 14, null, 12, 14, null, 17, null, 19, null, 17, null, 14, null, 11, null, 12, null, 7, null, 12, null, 16, null, 12, null, null, null, null, null, null, null] },
+  myhome: { name: '🏡 내가 지은 집 · 달콤한 우리 방', bpm: 106, tonic: 60, lead: 'piano', alt: 'synth', comp: 'pop', drum: 1, perc: 4, swing: 0.06, level: .58, scale: MAJOR,
+    chords: [[5, 'M7'], [4, 'm7'], [9, 'm7'], [0, 'M'], [5, 'M7'], [4, 'm7'], [2, 'm7'], [7, 'M'], [5, 'M'], [7, 'M'], [4, 'm7'], [9, 'm7'], [2, 'm7'], [7, 'M'], [0, 'M'], [0, 'M']],
+    mel: [16, null, 12, null, 9, null, 12, null, 14, null, 11, null, 7, null, 11, null, 12, null, 12, 14, 16, null, 14, null, 12, null, null, 7, null, null, 9, null, 16, null, 12, null, 9, null, 12, null, 14, null, 11, null, 19, null, 16, null, 17, null, 16, 14, null, 12, 14, null, 11, null, null, 14, 19, null, null, null, 21, null, 19, null, 17, null, 16, null, 19, null, 17, null, 14, null, null, null, 19, null, 16, null, 14, null, 16, null, 16, null, 12, null, 9, null, null, null, 17, null, 14, null, 12, null, 14, null, 14, null, 16, 17, 19, null, 14, null, 16, null, 14, 12, null, 7, 12, null, 12, null, null, null, null, null, null, null] },
+  camp: { name: '🏕️ 캠핑장 · 손뼉 짝짝 파티', bpm: 110, tonic: 62, lead: 'kalimba', alt: 'synth', comp: 'pop', drum: 1, perc: 4, swing: 0, level: .58, scale: MAJOR,
+    chords: [[0, 'M'], [5, 'M'], [9, 'm7'], [7, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [7, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [0, 'M']],
+    mel: [7, 7, null, 7, 12, null, 7, null, 9, 9, null, 9, 12, null, null, null, 12, 12, null, 12, 16, null, 12, null, 14, null, 11, null, 7, null, null, null, 7, 7, null, 7, 12, null, 16, null, 17, null, 16, null, 12, null, 9, null, 11, null, 11, 12, 14, null, 16, null, 19, null, null, null, 14, null, null, null, 17, null, 17, null, 17, 16, null, 14, 16, null, 12, null, 7, null, null, null, 14, null, 14, null, 14, 12, null, 11, 12, null, 9, null, 4, null, null, null, 9, null, 12, null, 17, null, 19, null, 19, null, 16, null, 12, null, 16, null, 14, null, 16, 14, 11, null, 14, null, 12, null, null, null, null, null, null, null] },
+  beach: { name: '🏖️ 해변 · 여름 파도 댄스', bpm: 122, tonic: 65, lead: 'kalimba', alt: 'synth', comp: 'pop', drum: 0, perc: 4, swing: 0, level: .58, scale: MAJOR,
+    chords: [[9, 'm7'], [7, 'M'], [5, 'M'], [0, 'M'], [9, 'm7'], [7, 'M'], [5, 'M'], [7, 'M'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
+    mel: [9, null, 12, null, null, 12, null, 14, null, 14, null, 11, null, 7, null, null, 9, null, 12, null, null, 12, null, 14, 16, null, 14, null, 12, null, null, null, 16, null, 16, null, null, 14, null, 12, null, 14, null, 11, null, 14, null, null, 17, null, 16, null, 12, null, 9, null, 14, null, null, 16, 19, null, null, null, 21, null, 17, null, 21, null, 17, null, 19, null, 16, null, 19, null, 16, null, 19, null, 14, null, 11, null, 14, null, 16, null, 12, null, 9, null, null, null, 12, null, 14, null, 17, null, 16, null, 14, null, 16, null, 19, null, 17, null, 16, null, 12, null, null, 7, 12, null, 12, null, null, null, null, null, null, null] },
+  rain: { name: '☔ 비 오는 날 · 톡톡 빗방울 댄스', bpm: 112, tonic: 63, lead: 'piano', alt: 'synth', comp: 'pop', drum: 1, perc: 4, swing: 0, level: .58, scale: MAJOR,
+    chords: [[9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [2, 'm7'], [4, 'm7'], [5, 'M'], [7, 'M'], [9, 'm7'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
+    mel: [4, null, 9, null, 12, null, 11, null, 9, null, null, null, 5, null, 9, null, 7, null, 12, null, 16, null, 14, null, 14, null, null, null, 11, null, null, null, 4, null, 9, null, 12, null, 16, null, 17, null, 16, null, 12, null, null, null, 14, null, 12, null, 9, null, 14, null, 11, null, null, null, 16, null, null, null, 17, null, 17, 16, null, 12, 17, null, 19, null, 19, 17, null, 14, 19, null, 21, null, 19, null, 16, null, 12, null, 16, null, null, 14, 12, null, null, null, 9, null, 12, null, 17, null, 16, null, 14, null, 11, null, 14, null, 19, null, 16, null, 14, null, 12, null, 7, null, 12, null, null, null, null, null, null, null] },
+  star: { name: '🌟 공연장 · 별빛 점프', bpm: 124, tonic: 64, lead: 'synth', alt: 'kalimba', comp: 'pop', perc: 4, swing: 0, level: .68, scale: MAJOR,
     chords: [[9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [7, 'M'], [4, 'm7'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
     mel: [16, null, 16, 14, 12, null, 14, null, 12, null, 9, null, 12, null, 14, null, 16, null, 16, 14, 12, null, 7, null, 14, null, 14, 16, 14, null, 11, null, 16, null, 16, 14, 12, null, 14, null, 17, null, 16, null, 12, null, 9, null, 12, null, 12, 14, 16, null, 19, null, 19, null, null, null, 14, null, null, null, 21, null, null, 19, 17, null, 16, null, 14, null, 16, null, 19, null, null, null, 19, null, null, 16, 11, null, 14, null, 16, null, null, 14, 12, null, null, null, 17, null, 17, 16, 12, null, 14, null, 19, null, 19, 16, 14, null, 11, null, 12, null, 12, null, 16, null, 12, null, 12, null, null, null, null, null, null, null] },
-  heart: { name: '💗 공연장 · 두근두근 하트', bpm: 112, tonic: 67, lead: 'kalimba', alt: 'piano', comp: 'pop', perc: 4, swing: .06, level: .8, scale: MAJOR,
+  heart: { name: '💗 공연장 · 두근두근 하트', bpm: 112, tonic: 67, lead: 'kalimba', alt: 'piano', comp: 'pop', perc: 4, swing: .06, level: .68, scale: MAJOR,
     chords: [[0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [0, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [2, 'm7'], [4, 'm7'], [5, 'M'], [7, 'M'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M']],
     mel: [7, null, 7, 9, 12, null, null, 12, 11, null, 9, null, 7, null, null, null, 9, null, 9, 11, 12, null, null, 16, 12, null, 11, null, 9, null, null, null, 7, null, 7, 9, 12, null, null, 16, 14, null, 12, null, 11, null, null, null, 12, null, 12, 14, 16, null, null, 12, 17, null, 16, null, 12, null, null, null, 14, null, null, 14, 17, null, 16, null, 16, null, null, 14, 11, null, null, null, 12, null, null, 12, 17, null, 16, null, 14, null, null, 16, 19, null, null, null, 16, null, 16, null, 12, null, 9, null, 17, null, 16, null, 12, null, 9, null, 11, null, 14, null, 19, null, 14, null, 12, null, null, null, null, null, null, null] },
-  party: { name: '🍬 공연장 · 젤리 파티', bpm: 128, tonic: 62, lead: 'piano', alt: 'kalimba', comp: 'pop', perc: 4, swing: 0, level: .8, scale: MAJOR,
+  party: { name: '🍬 공연장 · 젤리 파티', bpm: 128, tonic: 62, lead: 'synth', alt: 'kalimba', comp: 'pop', perc: 4, swing: 0, level: .68, scale: MAJOR,
     chords: [[0, 'M'], [0, 'M'], [5, 'M'], [5, 'M'], [9, 'm7'], [9, 'm7'], [7, 'M'], [7, 'M'], [5, 'M'], [0, 'M'], [2, 'm7'], [9, 'm7'], [5, 'M'], [7, 'M'], [0, 'M'], [0, 'M']],
     mel: [12, null, 7, 12, 16, null, 12, null, 16, null, 14, 12, 7, null, null, null, 17, null, 12, 17, 21, null, 17, null, 21, null, 19, 17, 12, null, null, null, 16, null, 12, 16, 21, null, 16, null, 16, null, 14, 12, 9, null, null, null, 14, null, 11, 14, 19, null, 14, null, 19, null, 16, null, 14, null, 11, null, 9, null, 9, null, 12, null, 12, null, 16, null, 16, null, 12, null, null, null, 14, null, 14, null, 17, null, 17, null, 16, null, 14, null, 12, null, null, null, 17, null, 17, 16, 12, null, 14, null, 19, null, 19, 16, 14, null, null, null, 12, null, 12, null, 12, null, 16, null, 12, null, null, null, null, null, null, null] },
   sleep: { name: '🌙 잠자는 시간 · 자장가', bpm: 58, tonic: 60, lead: 'kalimba', comp: 'roll', perc: 0, swing: 0, level: .7, scale: MAJOR,
@@ -9533,6 +9533,13 @@ const SMP_MAKE = {
     }
     return y;
   },
+  saws(f, sec, dets, hi, lo, tau, fade, sub = 0) {   // 신시사이저: 조금씩 어긋난 톱니 파동을 겹치고, 밝은 소리가 차츰 어두워진다
+    const n = Math.floor(sec * SMP_SR), y = new Float32Array(n);
+    dets.forEach((d, q) => { const w = f * Math.pow(2, d / 1200) / SMP_SR; let p = (q * .37) % 1; for (let i = 0; i < n; i++) { let v = 2 * p - 1; if (p < w) { const x = p / w; v -= x + x - x * x - 1; } else if (p > 1 - w) { const x = (p - 1) / w; v -= x * x + x + x + 1; } y[i] += v / dets.length; p += w; if (p >= 1) p -= 1; } });
+    let a = 0, b = 0, k = 0, e = 1; const fall = Math.exp(-1 / (fade * SMP_SR)), w = 2 * Math.PI * f / SMP_SR;
+    for (let i = 0; i < n; i++) { if (i % 32 === 0) k = 1 - Math.exp(-2 * Math.PI * (lo + (hi - lo) * Math.exp(-i / SMP_SR / tau)) / SMP_SR); a += (y[i] - a) * k; b += (a - b) * k; y[i] = (b + (sub ? Math.sin(w * i) * sub : 0)) * e; e *= fall; }
+    return y;
+  },
   bars(f, sec, parts, thump) {   // 피아노·칼림바: 배음마다 따로 사그라든다
     const n = Math.floor(sec * SMP_SR), y = new Float32Array(n);
     for (const [ratio, amp, tau, det] of parts) for (const d of det ? [-det, det] : [0]) {
@@ -9548,6 +9555,9 @@ const SMP_INST = {
   guitar: f => SMP_MAKE.string(f, 2.6, { bright: .8, soft: .16, damp: 3.6 * Math.pow(220 / f, .25), pick: .17, body: [[105, 4, .25], [205, 5, .3], [410, 4, .2]] }),
   bass: f => SMP_MAKE.string(f, 1.8, { bright: .3, soft: .4, damp: 1.5, pick: .28, body: [[160, 4, .35]] }),
   piano: f => { const t = 2.1 * Math.pow(262 / f, .45); return SMP_MAKE.bars(f, 3, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => [n * Math.sqrt(1 + .0004 * n * n), Math.pow(n, -1.25) * (.35 + Math.abs(Math.sin(n * Math.PI / 7.3))), t / (1 + .5 * (n - 1)), .9]), .5); },
+  synth: f => SMP_MAKE.saws(f, 2, [-6, 0, 6], 6500, 2000, .22, 1.1),
+  stab: f => SMP_MAKE.saws(f, 1.6, [-13, -6, 1, 7, 12], 5200, 1000, .2, .7),
+  sbass: f => SMP_MAKE.saws(f, 1.2, [0], 1100, 220, .09, .6, .9),
   kalimba: f => SMP_MAKE.bars(f, 1.8, [[1, 1, .55, .6], [2.01, .16, .35, 0], [5.4, .2, .09, 0], [8.9, .05, .03, 0]], .55)
 };
 function smpBuf(b, inst, m) {   // 두 반음마다 하나만 만들고 나머지는 재생 속도로 맞춘다
@@ -9591,11 +9601,13 @@ function musicStep(b, tune, step, t, dur, human = true, lite = MUSIC_LITE) {
     const w = [.15, 0, .12, .07, 0, .08, .13, .07][s8], up = s8 % 2; if (w) (up ? [...V].reverse().slice(0, 2) : [...V, V[0] + 12]).forEach((x, i) => gtr(x, i * .011, w * (1 - i * .08), up ? .9 : 1.7));
   } else if (tune.comp === 'bossa') {   // 보사노바 기타
     if ((barIn % 2 ? [0, 0, 1, 0, 1, 0, 0, 1] : [1, 0, 0, 1, 0, 0, 1, 0])[s8]) V.forEach((x, i) => gtr(x, i * .004, .12, 1.5));
-  } else if (tune.comp === 'pop') {   // 공연 댄스곡: 통통 튀는 화음과 베이스, 쿵·짝 박자
-    if ([0, 1, 0, 1, 1, 0, 1, 0][s8] && !(calm && s8 > 4)) V.forEach((x, i) => sndTone(b, { type: 'sawtooth', f: sndFreq(x + 12), t: at, d: dur * .8, vol: vel(partB ? .05 : .038), a: .006, to: b.music, lp: partB ? 2600 : 1900, det: i * 5 - 5 }));
-    if (!lite && s8 === 0) V.forEach(x => sndTone(b, { type: 'triangle', f: sndFreq(x), t: at, d: dur * 7.6, vol: vel(.045), a: .12, to: b.music, lp: 1200 }));
-    if (s8 !== 0 || barIn % 4) { const up = s8 === 7 ? 12 : s8 === 3 ? 7 : 0; if ([1, 0, 1, 1, 1, 0, 1, 1][s8]) sndTone(b, { type: 'triangle', f: sndFreq(root + up), t: at, d: dur * .85, vol: vel(.24), a: .006, to: b.music, lp: 700 }); } else low(root, .3, 1.6);
-    if (m !== null && !calm) sndTone(b, { type: 'square', f: sndFreq(tune.tonic + m), t: at, d: dur * 1.1, vol: vel(.05), a: .004, to: b.music, lp: 3200 });
+  } else if (tune.comp === 'pop') {   // 케이팝 댄스곡: 앞 8마디는 가볍게, 뒤 8마디(후렴)는 넓은 신시사이저 화음과 통통 튀는 베이스
+    const syn = (x, d, v, o) => smpPlay(b, 'stab', x, at, dur * d, vel(v), { rev: .25, rel: .08, ...o }), bassOn = partB ? [1, 1, 1, 1, 1, 1, 1, 1] : tune.drum ? [1, 0, 0, 1, 0, 1, 1, 0] : [1, 0, 1, 1, 0, 1, 1, 0];
+    if (partB) { if ([1, 0, 0, 1, 0, 0, 1, 0][s8]) V.forEach((x, i) => syn(x + 12, s8 === 6 ? 1.6 : 2.2, .1, { pan: (i - 1) * .35 })); }
+    else if ([0, 0, 1, 0, 0, 1, 0, 0][s8]) V.forEach((x, i) => syn(x + 12, .7, .075, { pan: (i - 1) * .3, lp: barIn < 4 ? 2200 : 0 }));
+    if (bassOn[s8] && !(calm && barIn < 2)) smpPlay(b, 'sbass', root + (partB && s8 % 2 ? 12 : s8 === 6 ? 7 : 0), at, dur * .82, vel(partB && s8 % 2 ? .25 : .36), { rev: 0, rel: .05 });
+    if (!lite && (partB || calm)) { const w = V[[0, 2, 1, 2, 0, 1, 2, 1][s8] % V.length] + 24; smpPlay(b, 'kalimba', w, at + dur / 2, dur * .5, vel(.055), { rev: .4, pan: s8 % 2 ? .45 : -.45 }); }
+    if (m !== null && partB) smpPlay(b, 'synth', tune.tonic + m - 12, at, dur * 1.3, vel(.1), { rev: .3, pan: -.1 });   // 후렴은 한 옥타브 아래를 겹쳐 꽉 차게
   } else if (s8 === 0 || s8 === 4) [root + 12, ...V].slice(0, s8 ? 3 : 4).forEach((x, i) => smpPlay(b, 'guitar', s8 ? x + (i ? 0 : 7) : x, at + i * dur * .5, dur * 4, vel(s8 ? .07 : .1), { rev: .4, pan: -.15 }));   // roll: 천천히 굴리기
   // 콘트라베이스
   if (tune.comp !== 'roll' && tune.comp !== 'pop') {
@@ -9603,10 +9615,14 @@ function musicStep(b, tune, step, t, dur, human = true, lite = MUSIC_LITE) {
     if (s8 === 0) low(root, .27, 2.7); else if (s8 === 4) low(root + 7 > 50 ? root - 5 : root + 7, .2, 2.4); else if (s8 === 7 && barIn % 4 === 3) low(nr + (nr > root ? -2 : 2), .15, .9); else if (s8 === 3 && tune.perc > 1) low(root, .13, .8);
   }
   if (tune.comp === 'pop') {
-    const fill = barIn % 8 === 7;
-    if (s8 % 2 === 0 && !(calm && barIn < 4)) sndTone(b, { f: 138, f2: 46, t: at, d: .2, vol: vel(.34), a: .002, to: b.music });
-    if (s8 % 4 === 2 || fill && s8 > 5) { for (const k of [0, .012]) sndNoise(b, { t: at + k, d: .11, vol: vel(.1), hp: 900, lp: 5200, to: b.music }); }
-    sndNoise(b, { t: at, d: s8 % 2 ? .07 : .035, vol: vel(s8 % 2 ? .05 : .025), hp: 6500, to: b.music });
+    const last = barIn % 8 === 7, hush = calm && barIn < 4, kick = partB || !tune.drum ? s8 % 2 === 0 : [1, 0, 0, 1, 0, 1, 0, 0][s8];
+    if (kick && !hush && !(last && s8 > 5)) { sndTone(b, { f: 150, f2: 45, t: at, d: .22, vol: vel(.42), a: .002, to: b.music }); sndNoise(b, { t: at, d: .012, vol: vel(.06), hp: 2500, to: b.music }); }
+    const clap = (t2, v) => { for (const k of lite ? [0] : [0, .011, .023]) sndNoise(b, { t: t2 + k, d: k ? .05 : .13, vol: vel(v), hp: 1100, lp: 6500, to: b.music }); };
+    if (s8 % 4 === 2) clap(at, .13);
+    if (last && s8 > 3) { clap(at, .05 + (s8 - 4) * .02); if (s8 > 5) clap(at + dur / 2, .1); }   // 후렴으로 넘어가는 두구두구
+    sndNoise(b, { t: at, d: s8 % 2 ? .09 : .035, vol: vel(s8 % 2 ? .06 : .03), hp: 7000, to: b.music }); if (!lite && partB) sndNoise(b, { t: at + dur / 2, d: .025, vol: vel(.022), hp: 8000, to: b.music });
+    if (s8 === 0 && barIn === 8) sndNoise(b, { t: at, d: 1.1, vol: vel(.09), hp: 4500, to: b.music });   // 심벌
+    if (!lite && barIn === 7 && s8 === 0) sndNoise(b, { t: at, d: dur * 7.8, vol: vel(.035), hp: 500, lp: 700, f2: 7000, to: b.music });
     return;
   }
   // 타악기: 작은 쉐이커와 나무 상자
@@ -10847,6 +10863,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '7.7', date: '1월 2일', items: ['🎶 배경음악이 신나는 케이팝으로 바뀌었어요! 집, 마을, 내 땅, 캠핑장, 해변, 비 오는 날까지 모두 새 댄스곡이에요', '🎤 공연장 노래도 더 빵빵한 소리로 연주해요'] },
   { v: '7.6', date: '1월 2일', items: ['🥾 "단어 산책길"이 열렸어요! 초등부터 수능까지 기본 단어 2,921개를 주제별로 10개씩 익혀요', '🔁 맞힌 단어는 잊을 만할 때 복습에 다시 나오고, 단어 도감에도 모여요'] },
   { v: '7.5', date: '1월 2일', items: ['🐶 강아지 털이 진짜처럼 보송보송해졌어요! 포메라니안은 길게, 시바는 짧게, 비숑은 뽀글뽀글하게 품종마다 달라요', '⚡ 느린 기기에서는 털을 저절로 줄여 게임이 버벅이지 않게 해요'] },
   { v: '7.4', date: '1월 2일', items: ['🎓 "수능까지 가는 길"이 생겼어요! 중학교·고등학교·수능 레슨 20개가 늘고, 20문항 실력 점검이 약한 곳을 찾아 줘요', '💞 "함께 배우기": 엄마·아빠와 번갈아 풀고 둘이 영어로 대화하면 둘 다 레벨이 올라요', '💬 "실전 대화 미션": 주문하기, 길 묻기, 물건 바꾸기, 내 생각 말하기를 영어로 해내요'] },
