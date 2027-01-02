@@ -1071,3 +1071,21 @@ test('음악 고르기: 고른 곡만 저장하고, 없는 곡이면 원래 곡�
   assert.equal(f({}).pick('house'), ''); assert.equal(f({ tunes: { house: 'beach' } }).pick('house'), 'beach'); for (const bad of ['nothing', 'constructor', 'toString']) assert.equal(f({ tunes: { house: bad } }).pick('house'), '', bad);
   assert.ok(html.includes("sub(d, 'tunes', ['house', 'village', 'land', 'myhome'])"), '저장 검사'); assert.ok(html.includes('id="tuneReset"'), '처음 곡으로');
 });
+
+test('진짜 털: 모든 일반 강아지에 길이가 있고, 얼굴은 비우고, 느리면 줄어든다', () => {
+  const F = eval('({' + html.match(/const DOG_FUR = \{([^\n]*)\};/)[1] + '})');
+  const breeds = [...html.match(/const DOG_GLB = \{([\s\S]*?)\};/)[1].matchAll(/(\w+): 'models/g)].map(m => m[1]).filter(b => !/Rex|Tri|Stego|Anky/.test(b));
+  assert.ok(breeds.length >= 19);
+  for (const b of breeds) { assert.ok(F[b], b); assert.ok(F[b][0] >= .015 && F[b][0] <= .07, b + ' 길이'); }
+  const S = html.slice(html.indexOf('function furLen('), html.indexOf('function glbDogInto('));
+  const at = (...a) => ({ getX: i => a[i][0], getY: i => a[i][1], getZ: i => a[i][2], count: a.length });
+  const T = { MathUtils: { smoothstep: (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); } }, BufferAttribute: function (a) { this.array = a; } };
+  const st = {}, pet = {}, mk = new Function('T', 'st', 'pet', 'FUR_LAYERS', 'LOW_GFX', S + '; return { furLen, furTick };')(T, st, pet, 14, false);
+  const L = mk.furLen({ attributes: { position: at([0, 1, .5], [0, .6, -.5], [0, 0, 0]) } }, [{ geometry: { attributes: { position: at([0, 1, .5]) } } }], 1).array;
+  assert.strictEqual(L[0], 0); assert.strictEqual(L[1], 1); assert.strictEqual(L[2], 0);
+  const e = z => ({ matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, z, 1] } }), dog = o => Object.assign(o, { fur: Array.from({ length: 14 }, () => ({ visible: false })), furOn: { value: 0 }, furNow: -1, glbRoot: e(0) });
+  dog(pet); const npc = dog({}), n = p => p.fur.filter(s => s.visible).length, cam = z => ({ ...e(z), fov: 40 });
+  mk.furTick(pet, cam(4)); assert.strictEqual(n(pet), 14); mk.furTick(pet, cam(60)); assert.strictEqual(n(pet), 0);
+  st.furQ = 1; mk.furTick(pet, cam(4)); mk.furTick(npc, cam(4)); assert.ok(n(pet) > 0 && n(pet) < 14); assert.strictEqual(n(npc), 0);
+  st.furQ = 0; mk.furTick(pet, cam(4)); assert.strictEqual(n(pet), 0); assert.strictEqual(pet.furOn.value, 0);
+});

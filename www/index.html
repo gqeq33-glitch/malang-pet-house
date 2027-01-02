@@ -2651,6 +2651,72 @@ const World = (() => {
         }`);
     };
   }
+  /* 진짜 털: 몸과 같은 모양의 얇은 층을 겹쳐, 층마다 털 가닥 자리만 남긴다(위로 갈수록 가늘어진다).
+     털 길이 [몸길이 배, 가닥 촘촘함, 눕는 정도]. 눈·코·입 둘레는 표정 판까지의 거리로 비운다 */
+  const DOG_FUR = { pomeranian: [.066, 108, .5], samoyed: [.066, 108, .5], golden: [.044, 115, .8], collie: [.046, 115, .8], sheepdog: [.066, 101, .9], maltese: [.05, 126, 1], yorkie: [.05, 126, .9], shihtzu: [.06, 119, .9], cocker: [.05, 119, .9], bichon: [.055, 98, .15], poodle: [.05, 98, .15], corgi: [.034, 133, .7], shiba: [.035, 136, .6], schnauzer: [.04, 126, .7], chihuahua: [.022, 154, .8], dachshund: [.018, 161, .8], jackrussell: [.02, 157, .8], basset: [.018, 161, .8], pug: [.018, 161, .8] };
+  const FUR_LAYERS = 14;
+  function furLen(geo, plates, H) {   // 꼭짓점마다 털 길이 비율: 얼굴 가운데 0 → 바깥 1, 발바닥 가까이는 짧게
+    const p = geo.attributes.position, out = new Float32Array(p.count), pts = [];
+    for (const m of plates) { const q = m.geometry.attributes.position; for (let i = 0; i < q.count; i += 5) pts.push(q.getX(i), q.getY(i), q.getZ(i)); }
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i); let d = 9;
+      for (let k = 0; k < pts.length; k += 3) { const a = x - pts[k], b = y - pts[k + 1], c = z - pts[k + 2], e = a * a + b * b + c * c; if (e < d) d = e; }
+      out[i] = T.MathUtils.smoothstep(Math.sqrt(d), H * .012, H * .11) * T.MathUtils.smoothstep(y, H * .01, H * .1);
+    }
+    return new T.BufferAttribute(out, 1);
+  }
+  function furCoat(pt, g, breed, own) {
+    const F = DOG_FUR[breed]; if (!F) return;
+    const body = [], plates = []; g.traverse(o => { if (!o.isSkinnedMesh) return; if (/^MB_(eye|mouth)[A-Z]/.test(o.name)) plates.push(o); else if (o.material.map && !/^MB_/.test(o.name)) body.push(o); });
+    pt.fur = []; pt.furNow = -1;
+    for (const o of body) {
+      const geo = o.geometry; geo.boundingBox || geo.computeBoundingBox(); const H = geo.boundingBox.max.y;
+      if (!geo.attributes.furL) geo.setAttribute('furL', furLen(geo, plates, H));
+      const skin = o.material, on = { value: 0 }; pt.furOn = on; skin.customProgramCacheKey = () => 'furskin'; skin.onBeforeCompile = s => { s.uniforms.fOn = on;   // 맨살은 털뿌리 색: 가닥 사이가 얼룩져 보이지 않게
+        s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float furL; varying float vFl;\nvoid main() {\nvFl = furL;');
+        s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float fOn; varying float vFl;\nvoid main() {').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(1., .92, vFl * fOn);');
+      };
+      for (let i = 1; i <= FUR_LAYERS; i++) {
+        const k = i / FUR_LAYERS, m = o.material.clone(); m.transparent = true; m.userData.k = k;
+        m.customProgramCacheKey = () => 'furcoat';
+        m.onBeforeCompile = s => {
+          Object.assign(s.uniforms, { fK: { value: k }, fLen: { value: F[0] * H }, fDen: { value: F[1] / H }, fLay: { value: F[2] } });
+          s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float furL; uniform float fK, fLen, fLay; varying vec3 vFp; varying float vFl;\nvoid main() {')
+            .replace('#include <begin_vertex>', `#include <begin_vertex>
+              vFp = position; vFl = furL;
+              vec3 fDir = normalize(vec3(0., -.75, -.65)); fDir -= normal * dot(fDir, normal);   // 털이 눕는 쪽: 아래·뒤
+              transformed += (normal + fDir * fLay * fK) * fLen * furL * fK;`);
+          s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float fK, fDen; varying vec3 vFp; varying float vFl;
+            vec3 fH(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+            vec3 fN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(fH(i), fH(i + vec3(1, 0, 0)), f.x), mix(fH(i + vec3(0, 1, 0)), fH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(fH(i + vec3(0, 0, 1)), fH(i + vec3(1, 0, 1)), f.x), mix(fH(i + vec3(0, 1, 1)), fH(i + 1.), f.x), f.y), f.z); }
+            vec2 fS(vec3 q, float clump) {   // 가닥 하나: [보이는 정도, 가닥마다 다른 밝기]
+              vec3 r = fH(floor(q) + 7.); float tall = .4 + .6 * r.x * (.55 + .6 * clump), rad = .6 * (1. - fK / max(tall, .01));
+              return vec2(smoothstep(rad, rad - .26, length(fract(q) - (.3 + .4 * r))) * step(fK, tall), r.y);
+            }
+            void main() {`)
+            .replace('#include <map_fragment>', `#include <map_fragment>
+              if (vFl < .03) discard;
+              vec3 fn = fN(vFp * fDen * .18); float clump = fn.y;
+              vec3 fw = vFp + (fn - .5) * 3.4 / fDen;   // 자리를 흩뜨려 줄이 보이지 않게
+              vec2 f1 = fS(fw * fDen, clump), f2 = fS(mat3(.36, .48, -.8, -.8, .6, 0., .48, .64, .6) * fw * fDen * 1.13 + 19., clump);   // 방향이 다른 두 벌
+              float fa = max(f1.x, f2.x); float fr = f1.x > f2.x ? f1.y : f2.y;
+              if (fa < .06) discard;
+              diffuseColor.a *= fa;
+              diffuseColor.rgb *= mix(.93, 1.13, fK) * (.92 + .16 * clump) * (.95 + .1 * fr);`);
+        };
+        const s = new T.SkinnedMesh(geo, m); s.name = 'furLayer'; s.bind(o.skeleton, o.bindMatrix); s.frustumCulled = false; s.castShadow = s.receiveShadow = false; s.visible = false; s.raycast = () => {}; s.renderOrder = -2 + k;   // 하트·비 같은 비치는 것보다 먼저 그린다
+        o.parent.add(s); own.push(m); pt.fur.push(s);
+      }
+    }
+  }
+  // 털층 수: 가까우면 모두, 멀면 몇 겹만, 느린 기기면 줄이거나 끈다 (st.furQ: 2 모두 → 1 내 강아지만 → 0 끔)
+  function furTick(pt, cam) {
+    if (!pt.fur || !pt.fur.length || !cam) return;
+    const q = st.furQ ?? (LOW_GFX ? 1 : 2), mine = pt === pet, e = pt.glbRoot.matrixWorld.elements, c = cam.matrixWorld.elements, d = Math.hypot(e[12] - c[12], e[13] - c[13], e[14] - c[14]) * Math.tan((cam.fov || 40) * Math.PI / 360);
+    const step = !q || (q < 2 && !mine) ? 0 : d > 9 ? 0 : q < 2 || d > 5 ? 3 : d > 3 ? 2 : 1;
+    if (pt.furNow === step) return; pt.furNow = step; pt.furOn.value = step ? 1 : 0;
+    pt.fur.forEach((s, i) => { s.visible = step > 0 && (i % FUR_LAYERS) % step === 0; });
+  }
   function glbDogInto(pt, body, tint, breed) {
     const src = glbDogs[breed];
     if (!src.vcFixed) {   // glTF 정점 색은 선형 값이라, 다른 펫 색(그대로 쓰는 값)과 맞추려고 한 번만 sRGB로 바꾼다
@@ -2678,6 +2744,7 @@ const World = (() => {
       else { const mc = o.material.color; if (o.name !== 'MB_deco' && mc && mc.b > .4 && mc.b > mc.r * 4) o.userData.ownGlasses = true; if (o.name === 'MB_glasses') o.userData.ownGlasses = true; const soft = /^MB_(suit|deco|horn|bow)$/.test(o.name) && o.material.color; o.material = glbMat(o.material, o.name === 'MB_suit' && tint || soft && '#' + soft.clone().convertLinearToSRGB().getHexString() || null); if (o.isSkinnedMesh) o.material.skinning = true; }   // 덧붙인 눈동자·안경도 머리 뼈대를 따라 움직인다
       o.castShadow = !faces[o.name]; o.receiveShadow = false;
     });
+    furCoat(pt, g, breed, own);
     const n = k => g.getObjectByName(k), eyes = ['MB_eyeL', 'MB_eyeR', 'MB_eyeShineL', 'MB_eyeShineR', 'MB_eyeShine2L', 'MB_eyeShine2R'].map(n).filter(Boolean);
     const base = new Map(eyes.map(e => [e, e.scale.y])), tongue = n('MB_tongue');
     pt.glb = true; pt.dogGlb = breed; pt.glbRoot = g; pt.glbHead = g.getObjectByName('head');   // 모자는 머리 뼈대를 따라 움직인다
@@ -2711,7 +2778,7 @@ const World = (() => {
       }
     };
     const eyeTick = () => { const k = Math.min(eyeMood, pt.eyesOpen.scale.y < .5 ? .1 : 1); for (const e of eyes) e.scale.y = base.get(e) * k; if (cute) showFace(); };
-    let fur = null; g.traverse(o => { if (!fur && o.isSkinnedMesh && !faces[o.name]) fur = o; }); if (fur) fur.onBeforeRender = eyeTick;   // 늘 보이는 몸에 건다(숨은 표정 판에 걸리면 깜빡이지 않는다)
+    let fur = null; g.traverse(o => { if (!fur && o.isSkinnedMesh && !faces[o.name]) fur = o; }); if (fur) fur.onBeforeRender = (r, sc, cam) => { eyeTick(); furTick(pt, cam); };   // 늘 보이는 몸에 건다(숨은 표정 판에 걸리면 깜빡이지 않는다)
     if (src.animations && src.animations.length) {
       const mixer = new T.AnimationMixer(g), acts = {};
       for (const c of src.animations) acts[c.name.toLowerCase()] = mixer.clipAction(c);
@@ -5897,6 +5964,7 @@ const World = (() => {
     st.fpsT = (st.fpsT || 0) + dt; st.fpsN = (st.fpsN || 0) + 1;
     if (st.fpsT > 3) {
       const slow = st.fpsN / st.fpsT < 28, pr = renderer.getPixelRatio(); st.slowN = slow ? (st.slowN || 0) + 1 : 0;
+      if (slow) st.furQ = Math.max(0, (st.furQ ?? (LOW_GFX ? 1 : 2)) - 1);   // 가장 무거운 털부터 줄인다
       if (slow && pr > 1) renderer.setPixelRatio(Math.max(1, pr - .25));
       if (st.slowN > 1 && REAL && !st.lite) { st.lite = true; if (tuftM) tuftM.visible = false; if (!LOW_GFX) sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } renderer.shadowMap.autoUpdate = false; }
       st.fpsT = 0; st.fpsN = 0;
@@ -10779,6 +10847,7 @@ function openStand() {
 function goStand() { World.area() === 'village' ? World.goVillage('garden', true, openStand) : openStand(); }
 
 const NEWS = [
+  { v: '7.5', date: '1월 2일', items: ['🐶 강아지 털이 진짜처럼 보송보송해졌어요! 포메라니안은 길게, 시바는 짧게, 비숑은 뽀글뽀글하게 품종마다 달라요', '⚡ 느린 기기에서는 털을 저절로 줄여 게임이 버벅이지 않게 해요'] },
   { v: '7.4', date: '1월 2일', items: ['🎓 "수능까지 가는 길"이 생겼어요! 중학교·고등학교·수능 레슨 20개가 늘고, 20문항 실력 점검이 약한 곳을 찾아 줘요', '💞 "함께 배우기": 엄마·아빠와 번갈아 풀고 둘이 영어로 대화하면 둘 다 레벨이 올라요', '💬 "실전 대화 미션": 주문하기, 길 묻기, 물건 바꾸기, 내 생각 말하기를 영어로 해내요'] },
   { v: '7.3', date: '1월 2일', items: ['🎵 새 노래 8곡! 내 땅, 지은 집, 캠핑장, 해변, 비 오는 날에 어울리는 곡이 나와요', '🎤 공연장에 새 댄스곡 별빛 점프, 두근두근 하트, 젤리 파티가 생겼어요', '🎧 설정 > 음악 고르기에서 집·마을·내 땅에 틀 곡을 직접 골라요'] },
   { v: '7.2', date: '1월 2일', items: ['🎤 마을에 말랑 공연장이 생겼어요! 강아지 아이돌 말랑 스타즈가 춤추고 노래해요', '🌟 내 강아지도 무대에 올라가 같이 춤출 수 있어요', '💃 화면의 JUMP, SPIN, WAVE를 보고 동작을 따라 해요'] },
