@@ -15,7 +15,7 @@ vm.runInContext(html.slice(a, b) + '\nthis.ENG = ENG;', ctx);
 const ENG = ctx.ENG;
 const units = ENG.flatMap((st, si) => st.units.map(u => Object.assign({ si }, u)));
 // 실제로 뜻이 여러 개인 단어 (orange: 오렌지·주황, cook: 요리하다·요리사)
-const HOMONYM = new Set(['orange', 'cook']);
+const HOMONYM = new Set(['orange', 'cook', 'whose']);
 const EN = /^[\x20-\x7e]+$/, KO = /[가-힣]/;
 
 test('레슨 번호가 겹치지 않는다', () => {
@@ -277,7 +277,8 @@ test('단어 산책길: 레슨 단어와 합쳐 한 낱말이 3,000개를 넘고
     assert.ok(ENG[th.si], th.t); assert.ok(th.w.length >= 10, th.t + ' ' + th.w.length);
     for (const x of th.w) {
       if (x.length !== 2 || !/^[A-Za-z][A-Za-z' -]*[a-z]$/.test(x[0]) || !KO.test(x[1]) || /[A-Za-z]/.test(x[1])) bad.push(['형식', x]);
-      if (seen.has(x[0]) || taught.has(x[0].toLowerCase())) bad.push(['겹침', x[0]]);
+      if (seen.has(x[0])) bad.push(['겹침', x[0]]);
+      const k = taught.get(x[0].toLowerCase()); if (k && k !== x[1] && !HOMONYM.has(x[0])) bad.push(['레슨과 뜻이 다름', x[0], k, x[1]]);   // 레슨에서도 배우는 단어는 뜻이 똑같아야 한다
       seen.add(x[0]); if (!x[0].includes(' ')) all.add(x[0].toLowerCase());
     }
   }
@@ -309,4 +310,22 @@ test('단어 산책길: 단어마다 그 단어가 들어간 예문과 우리말
     if (!q.q.includes('____') || q.o.length !== 2 || new Set([q.a, ...q.o]).size !== 3 || q.o.some(w => c.at({ w }).test(en))) bad.push(['빈칸', x.w, q.q, [...q.o]]);
   }
   assert.ok(n >= 2900); assert.equal(JSON.stringify(bad), '[]');
+});
+test('3~4학년·5~6학년: 레슨이 14개씩이고, 새 레슨마다 단어·문장·빈칸·대화가 있으며 5~6학년은 읽기도 있다', () => {
+  for (const si of [2, 3]) {
+    assert.ok(ENG[si].units.length >= 14, ENG[si].id);
+    for (const u of ENG[si].units.slice(6)) {
+      assert.ok(u.w.length >= 6 && u.s.length >= 4 && u.b.length >= 2 && u.talk.length >= 1, u.id);
+      if (si === 3) { assert.ok(u.r && u.r.length, u.id); for (const r of u.r) assert.ok(r.p.split(' ').length >= 20, u.id); }
+      for (const x of [...u.b, ...u.talk]) assert.equal(new Set([x[1], ...x[2]]).size, 3, x[0]);
+    }
+  }
+});
+test('레슨과 산책길에 함께 나오는 단어도 예문을 잃지 않는다', () => {
+  const c = {}; vm.createContext(c); const cut = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
+  vm.runInContext(`const engAllWords = new Map([['camera', { w: 'camera', k: '사진기', e: '📷', stage: 2 }]]);
+    ${cut('const WORD_TRAIL = {', 'const TRAIL_PACK')}
+    ${cut('const TRAIL = Object', '// 예문에서 그 단어가')}
+    this.x = engAllWords.get('camera'); this.n = TRAIL.flatMap(g => g.themes.flatMap(t => t.w)).filter(x => !x.ex).length;`, c);
+  assert.equal(c.x.e, '📷'); assert.ok(/camera/i.test(c.x.ex[0])); assert.equal(c.n, 0);
 });
