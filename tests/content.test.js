@@ -329,3 +329,27 @@ test('레슨과 산책길에 함께 나오는 단어도 예문을 잃지 않는�
     this.x = engAllWords.get('camera'); this.n = TRAIL.flatMap(g => g.themes.flatMap(t => t.w)).filter(x => !x.ex).length;`, c);
   assert.equal(c.x.e, '📷'); assert.ok(/camera/i.test(c.x.ex[0])); assert.equal(c.n, 0);
 });
+test('실력 점검 2회: 1회와 같은 기준을 지키고, 같은 자리에 같은 유형이며 지문이 겹치지 않는다', () => {
+  const c = {}; vm.createContext(c);
+  vm.runInContext(html.slice(html.indexOf('const CSAT_BANK = ['), html.indexOf('const CSAT_GOAL')) + ';this.S = CSAT_SETS;', c);
+  const ids = new Set(units.map(u => u.id)), [A, B] = c.S;
+  assert.equal(c.S.length, 2); assert.equal(B.length, 20); assert.equal(B.filter(q => q.s).length, 5);
+  B.forEach((q, i) => {
+    assert.equal(new Set([q.a, ...q.o]).size, 5, q.t); assert.ok(ids.has(q.u), q.u); assert.equal(q.u, A[i].u, q.t); assert.equal(q.t, A[i].t);
+    assert.ok(KO.test(q.w) && (q.s ? q.s.length >= 1 : q.p && KO.test(q.k)), q.t); assert.ok(!KO.test((q.p || q.s.join(' ')) + q.q + q.a + q.o.join('')), q.t);
+  });
+  assert.equal(new Set([...A, ...B].map(q => q.p || q.s.join(' '))).size, 40);
+  assert.ok(B.filter(q => q.o.every(o => o.length < q.a.length)).length <= 9);
+  // 번호를 고르는 유형은 1회와 답이 달라야 외워서 맞힐 수 없다
+  for (const t of ['어법', '어휘', '무관한 문장', '글의 순서', '문장 넣기']) assert.notEqual(A.find(q => q.t === t).a.slice(0, 13), B.find(q => q.t === t).a.slice(0, 13), t);
+});
+test('실력 점검은 1회와 2회를 번갈아 내고, 짧은 점검은 같은 유형 자리를 한 번만 낸다', () => {
+  const c = {}; vm.createContext(c); const cut = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
+  vm.runInContext(`let E = {}; const engState = () => E, shuffle = a => a.slice().sort(() => Math.random() - .5);
+    ${cut('const CSAT_BANK = [', 'const csatSolid')} ${cut('function csatPick(', 'function startCsat(')}
+    this.pick = (st, n) => { E = { csat: st }; return csatPick(n); }; this.S = CSAT_SETS;`, c);
+  const set = l => c.S.findIndex(s => s[0] === l[0] && s.length === l.length);
+  assert.equal(set(c.pick({ n: 0 }, 20)), 0); assert.equal(set(c.pick({ n: 3 }, 20)), 1, '예전에 1회를 본 아이는 2회부터');
+  assert.equal(set(c.pick({ n: 1, turn: 1 }, 20)), 1); assert.equal(set(c.pick({ n: 2, turn: 0 }, 20)), 0);
+  for (let i = 0; i < 30; i++) { const l = c.pick({ n: 0 }, 10), at = l.map(q => c.S[0].includes(q) ? c.S[0].indexOf(q) : c.S[1].indexOf(q)); assert.equal(l.length, 10); assert.equal(new Set(at).size, 10); assert.equal(l.filter(q => q.s).length, 3); }
+});

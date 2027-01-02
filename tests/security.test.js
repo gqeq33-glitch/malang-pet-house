@@ -44,6 +44,12 @@ test('정상 백업: 값이 그대로 유지된다', () => {
   assert.deepEqual(out.farm, plain(d.farm));
   assert.equal(out.coins, 30);
 });
+test('실력 점검 기록: 다음에 볼 회차가 저장되고, 잘못된 값은 고치며, 옛 기록은 그대로 둔다', () => {
+  const go = (csat, f) => plain(f(save({ eng: { stage: 1, csat } })).data.eng.csat);
+  assert.deepEqual(go({ n: 1, best: 80, last: 80, bad: ['abc1'], turn: 1 }, strict), { n: 1, best: 80, last: 80, bad: ['abc1'], turn: 1 });
+  assert.equal(go({ n: 1, best: 80, last: 80, bad: [] }, strict).turn, undefined);
+  assert.ok([0, 1].includes(go({ n: 1, best: 80, last: 80, bad: [], turn: 99 }, fix).turn));
+});
 test('옛 백업: 나중에 생긴 항목이 없어도 통과하고, 없앤 채팅 값은 지운다', () => {
   const r = strict({ v: 1, coins: 5, pets: [{ sp: 'cat', name: '콩' }], chatOK: true });
   assert.equal(r.err, undefined);
