@@ -290,3 +290,23 @@ test('단어 산책길: 뜻이 비슷한 단어는 오답 보기로 나오지 �
   const by = {}; for (const th of TR) (by[th.si] = by[th.si] || []).push(...th.w);
   for (const list of Object.values(by)) for (const x of list) assert.ok(list.filter(y => y !== x && !c.near(x[1], y[1])).length >= 20, x[0]);
 });
+test('단어 산책길: 단어마다 그 단어가 들어간 예문과 우리말 뜻이 있고, 빈칸 문제의 답이 하나다', () => {
+  const c = {}; vm.createContext(c); const cut = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
+  vm.runInContext(`const engAllWords = new Map(), shuffle = a => a.slice(), escapeHTML = s => s;
+    ${cut('const WORD_TRAIL = {', 'const TRAIL_PACK')}
+    ${cut('const TRAIL = Object', '// 예문에서 그 단어가')}
+    ${cut('const meanParts', 'function trailQuiz')}
+    ${cut('const exAt = ', 'const TRAIL_ALL')}
+    this.T = TRAIL; this.at = exAt; this.can = canBlank; this.blank = exBlank;`, c);
+  const bad = [], seen = new Set(); let n = 0;
+  for (const g of c.T) for (const t of g.themes) for (const x of t.w) {
+    n++; const [en, ko, more] = x.ex || [];
+    if (!en || !ko || more !== undefined || !/^["A-Z].*[.!?]"?$/.test(en) || KO.test(en) || !KO.test(ko) || !/[.!?]$/.test(ko) || en.length > 70) { bad.push(['형식', x.w, en, ko]); continue; }
+    if (!c.at(x).test(en)) bad.push(['단어 없음', x.w, en]);
+    if (seen.has(en)) bad.push(['같은 예문', en]); seen.add(en);
+    if (!c.can(x)) continue;
+    const q = c.blank(x);
+    if (!q.q.includes('____') || q.o.length !== 2 || new Set([q.a, ...q.o]).size !== 3 || q.o.some(w => c.at({ w }).test(en))) bad.push(['빈칸', x.w, q.q, [...q.o]]);
+  }
+  assert.ok(n >= 2900); assert.equal(JSON.stringify(bad), '[]');
+});

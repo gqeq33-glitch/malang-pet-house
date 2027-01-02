@@ -56,6 +56,13 @@ for si, text in json.loads(trail).items():
         head, body = line.split("|")
         for x in body.split(";"):
             rows.append([NAME[si], "단어 산책길 " + head.split(" ", 1)[1], "산책길 단어", *x.split("=", 1), "", ""])
+i = html.index("const TRAIL_EX = {")
+exs = subprocess.run(["node", "-"], input=html[i:html.index("\n};", i) + 3] + "\nprocess.stdout.write(JSON.stringify(TRAIL_EX));", capture_output=True, check=True, encoding="utf-8").stdout
+for si, text in json.loads(exs).items():
+    themes = json.loads(trail)[si].split("\n")
+    for line, th in zip(text.split("\n"), themes):
+        for x in line.split("¶"):
+            rows.append([NAME[si], "단어 산책길 " + th.split("|")[0].split(" ", 1)[1], "산책길 예문", *x.split("|"), "", ""])
 path = ROOT / "docs" / "content_review.csv"
 with path.open("w", encoding="utf-8-sig", newline="") as f:
     w = csv.writer(f)
