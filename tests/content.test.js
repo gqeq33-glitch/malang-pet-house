@@ -265,3 +265,28 @@ test('함께 배우기: 어른이 고르는 단계가 모두 있고 기록이 �
   for (const [s] of FAM_STAGE) assert.ok(ENG[s].units.some(u => (u.w || []).length), s);
   assert.ok(html.includes("'csat', 'fam', 'jobs']") && html.includes('if (first && !t.who && q.key) engMark(q.key, false)'));
 });
+
+/* 단어 산책길 */
+const TR = (() => {
+  const c = {}; vm.createContext(c); const i = html.indexOf('const WORD_TRAIL = {'); vm.runInContext(html.slice(i, html.indexOf('\n};', i) + 3) + '\nthis.W = WORD_TRAIL;', c);
+  return Object.entries(c.W).flatMap(([si, t]) => t.split('\n').map(l => { const [h, b] = l.split('|'); return { si: +si, t: h, w: b.split(';').map(x => x.split('=')) }; }));
+})();
+test('단어 산책길: 레슨 단어와 합쳐 한 낱말이 3,000개를 넘고, 형식이 맞고 겹치지 않는다', () => {
+  const taught = new Map(units.flatMap(u => (u.w || []).map(x => [x[0].toLowerCase(), x[1]]))), all = new Set([...taught.keys()].filter(w => /^[a-z-]+$/.test(w))), bad = [], seen = new Set();
+  for (const th of TR) {
+    assert.ok(ENG[th.si], th.t); assert.ok(th.w.length >= 10, th.t + ' ' + th.w.length);
+    for (const x of th.w) {
+      if (x.length !== 2 || !/^[A-Za-z][A-Za-z' -]*[a-z]$/.test(x[0]) || !KO.test(x[1]) || /[A-Za-z]/.test(x[1])) bad.push(['형식', x]);
+      if (seen.has(x[0]) || taught.has(x[0].toLowerCase())) bad.push(['겹침', x[0]]);
+      seen.add(x[0]); if (!x[0].includes(' ')) all.add(x[0].toLowerCase());
+    }
+  }
+  assert.deepEqual(bad, []); assert.ok(all.size >= 3000, String(all.size));
+});
+test('단어 산책길: 뜻이 비슷한 단어는 오답 보기로 나오지 않고, 어느 단어나 보기가 충분하다', () => {
+  const c = {}; vm.createContext(c);
+  vm.runInContext(html.split('\n').filter(l => /^const mean(Parts|Near) = /.test(l)).join('\n') + '\nthis.near = meanNear;', c);
+  assert.ok(c.near('금하다, 금지', '금지하다')); assert.ok(c.near('양(가축)', '양')); assert.ok(!c.near('사과', '바다'));
+  const by = {}; for (const th of TR) (by[th.si] = by[th.si] || []).push(...th.w);
+  for (const list of Object.values(by)) for (const x of list) assert.ok(list.filter(y => y !== x && !c.near(x[1], y[1])).length >= 20, x[0]);
+});

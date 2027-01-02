@@ -47,6 +47,15 @@ for i, ch in enumerate(chunk("const SAGA_WHO = {", "const SAGA_TREE", "SAGA", st
         rows.append(["이야기 모험", f"{i}장 {ch['t']}", "대사", line[1], line[2], "", ""])
     a = ch["ask"]
     rows.append(["이야기 모험", f"{i}장 {ch['t']}", "대답", a["q"], a["k"], a["a"], " / ".join(a["o"])])
+# 단어 산책길: 단계별 주제 단어
+i = html.index("const WORD_TRAIL = {")
+trail = subprocess.run(["node", "-"], input=html[i:html.index("\n};", i) + 3] + "\nprocess.stdout.write(JSON.stringify(WORD_TRAIL));", capture_output=True, check=True, encoding="utf-8").stdout
+NAME = {"2": "3~4학년", "3": "5~6학년", "6": "중학교", "7": "고등학교", "8": "수능 대비"}
+for si, text in json.loads(trail).items():
+    for line in text.split("\n"):
+        head, body = line.split("|")
+        for x in body.split(";"):
+            rows.append([NAME[si], "단어 산책길 " + head.split(" ", 1)[1], "산책길 단어", *x.split("=", 1), "", ""])
 path = ROOT / "docs" / "content_review.csv"
 with path.open("w", encoding="utf-8-sig", newline="") as f:
     w = csv.writer(f)
